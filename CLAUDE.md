@@ -6,7 +6,7 @@ Claude Code가 Ableton Live 12.4.6 Suite를 제어하게 하는 프로젝트다.
 
 - `remote_script/ClaudeBridge/`: Live 안에서 도는 Remote Script(Python 3.11, 표준 라이브러리만 사용). TCP JSON-RPC로 127.0.0.1:9890에서 요청을 받는다.
 - `mcp_server/`: Claude Code용 MCP 서버(`ableton`, mcp 2.x, stdio). 도구 32개. `.mcp.json`에 등록돼 있다.
-- `scripts/`: 설치(`install.sh`), 확인(`probe_live.py`, `smoke_live.py`), Fable 작업 세션 실행(`produce.sh`).
+- `scripts/`: 설치(`install.sh`), 확인(`probe_live.py`, `smoke_live.py`), Ableton 작업 세션 실행(`produce.sh`).
 - `docs/`: 기획(`PLAN.md`), Phase별 설계(`design/`), API 확인 결과(`api-findings.md`), 에스컬레이션(`escalations/`).
 
 ## 모델 역할
@@ -18,7 +18,7 @@ Claude Code가 Ableton Live 12.4.6 Suite를 제어하게 하는 프로젝트다.
   - Live가 멈추거나 크래시하는데 원인을 모를 때
   - 문서와 실제 API 동작이 다를 때
   - 여러 층에 걸친 설계를 바꿔야 할 때
-- **Ableton 조작:** Ableton을 실제로 조작하는 작업 세션은 `scripts/produce.sh`로 Fable 5.1 세션을 열어서 한다.
+- **Ableton 조작:** Ableton을 실제로 조작하는 작업 세션도 Opus 5.5(effort high)로 한다. `scripts/produce.sh`로 연다.
 
 ## 규칙
 

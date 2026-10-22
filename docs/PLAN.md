@@ -1,8 +1,8 @@
-# Ableton_CC — Claude Code(Fable 5.1)로 Ableton Live 12를 제어하는 프로젝트 기획
+# Ableton_CC — Claude Code로 Ableton Live 12를 제어하는 프로젝트 기획
 
 ## Context
 
-- **목표:** Claude Code에서 Fable 5.1(`claude-fable-5-1`)이 Ableton Live를 직접 다룬다. 작곡·편곡과 사운드 디자인·믹싱 작업을 대화로 시킬 수 있어야 한다. 나중에는 Live 안에 채팅 장치를 둬서 같은 일을 Live 화면에서도 하게 한다.
+- **목표:** Claude Code에서 Opus 5.5(`claude-opus-5-5`, effort high)가 Ableton Live를 직접 다룬다. 작곡·편곡과 사운드 디자인·믹싱 작업을 대화로 시킬 수 있어야 한다. 나중에는 Live 안에 채팅 장치를 둬서 같은 일을 Live 화면에서도 하게 한다.
 - **환경:**
   - Ableton Live **12.4.6 Suite**이고 Max for Live가 들어 있다. Remote Script는 Python 3.11.6에서 돈다.
   - macOS이고 `uv`와 `node`가 있다.
@@ -10,7 +10,7 @@
 - **사용자가 정한 것:**
   - 범위는 **공식 API(Live Object Model)로 되는 것만** 한다. 키 입력 같은 UI 자동화는 쓰지 않는다.
   - 기존 오픈소스는 참고만 하고 **새로 설계**한다.
-  - Fable은 **Claude Code와 Live 안 채팅 장치 두 곳**에서 쓴다.
+  - Ableton 조작은 **Claude Code와 Live 안 채팅 장치 두 곳**에서 한다. 조작 모델은 **Opus 5.5(effort high)**다(2026-10-22 변경, 처음 기획은 Fable 5.1).
   - **개발 모델:** 코드 구현은 **Opus 5.5(effort high)**가 한다. Fable 5.1은 **계획**과 **Opus가 풀지 못한 문제**만 맡는다(아래 "개발 방식" 참고).
 - **기존 프로젝트에서 배울 점:**
   - ahujasid/ableton-mcp(도구 37개)와 AbletonOSC는 Arrangement·자동화·브라우저 지원이 약하다.
@@ -28,9 +28,9 @@
 ## 아키텍처
 
 ```
-Claude Code (Fable 5.1) ──stdio──┐
+Claude Code (Opus 5.5) ──stdio──┐ 
                                  ├─▶ MCP 서버 (Python, uv) ──TCP JSON-RPC(127.0.0.1, 토큰)──▶ ClaudeBridge Remote Script ──▶ Live Object Model
-Live 패널 (M4L, Fable 5.1) ─HTTP─┘        └ theory/ 작곡 헬퍼, 장치 카탈로그, 브라우저 인덱스
+Live 패널 (M4L, Opus 5.5) ─HTTP─┘         └ theory/ 작곡 헬퍼, 장치 카탈로그, 브라우저 인덱스
 ```
 
 **1. ClaudeBridge Remote Script** (`remote_script/ClaudeBridge/`, Python 3.11, 표준 라이브러리만)
@@ -88,7 +88,7 @@ Live 패널 (M4L, Fable 5.1) ─HTTP─┘        └ theory/ 작곡 헬퍼, 장
 **3. Claude Code 층** (`.claude/`, `CLAUDE.md`)
 - `.claude/settings.json`:
   - 이 폴더의 기본 모델은 개발용 **`claude-opus-5-5`, effort `high`**로 둔다(설정 키 이름은 Phase 0에서 확인).
-  - Ableton을 조작하는 작업 세션은 Fable 5.1로 연다. `scripts/produce.sh`(`claude --model claude-fable-5-1`)로 시작하거나 세션 안에서 모델을 바꾼다.
+  - Ableton을 조작하는 작업 세션도 Opus 5.5(effort high)로 연다. `scripts/produce.sh`(`claude --model claude-opus-5-5 --effort high`)로 시작한다.
   - 파괴적인 도구(트랙·장치 삭제, 노트 전체 삭제)는 `permissions.ask`에 넣는다.
 - `CLAUDE.md` 작업 규칙:
   - 먼저 overview를 본다.
@@ -103,7 +103,7 @@ Live 패널 (M4L, Fable 5.1) ─HTTP─┘        └ theory/ 작곡 헬퍼, 장
   - `ableton-lom-reference`: 범용 LOM 도구용 경로 치트시트
 - 서브에이전트:
   - `session-auditor`: 읽기 전용이고 Sonnet 5.5로 돌린다. 세트를 분석해서 요약한다.
-  - 판단이 필요한 작곡·믹싱 결정은 메인 Fable이 맡는다.
+  - 판단이 필요한 작곡·믹싱 결정은 메인 세션(Opus 5.5)이 맡는다.
   - 개발용 `fable-planner`, `fable-escalation`은 아래 "개발 방식"에 정리했다.
 
 **4. Live 패널** (`m4l/ClaudePanel/`, Max for Live)
@@ -111,15 +111,15 @@ Live 패널 (M4L, Fable 5.1) ─HTTP─┘        └ theory/ 작곡 헬퍼, 장
   - 채팅 UI는 `jweb`(HTML)로 만든다.
   - `node.script`가 TypeScript 에이전트를 실행한다. esbuild로 번들한다.
   - `@anthropic-ai/sdk`와 `@modelcontextprotocol/sdk` 클라이언트를 쓴다. MCP 서버에 HTTP로 붙어서 MCP 도구를 Claude 도구 정의로 바꾼다. 그래서 도구는 MCP 서버 한 곳에서만 정의한다.
-- Fable 5.1 API 규칙(구현할 때 claude-api 스킬의 `typescript/` 문서를 읽고 맞춘다):
+- 모델 API 규칙(구현할 때 claude-api 스킬의 `typescript/` 문서를 읽고 맞춘다. 기본 모델 Opus 5.5는 effort 기본값이 `medium`이므로 `high`를 명시한다):
   - `thinking`은 보내지 않는다(항상 켜져 있다). 깊이는 `output_config.effort`로 조절하고 대화형은 `medium`부터 시작한다.
   - 응답은 streaming으로 받고 `finalMessage()`로 마무리한다.
   - 강제 `tool_choice`는 쓰면 400이 난다. `auto`와 `strict: true`를 쓴다.
   - `stop_reason`이 `refusal`이나 `max_tokens`인 경우를 처리한다. 기본으로 `fallbacks: "default"`와 `server-side-fallback-2026-07-01` 베타 헤더를 넣는다.
   - 대화 기록은 덧붙이기만 한다(preserved thinking 때문에 앞의 기록을 고치지 않는다).
   - 프롬프트 캐시를 위해 tools와 system은 고정한다(도구 목록은 정렬). 세션 스냅샷은 사용자 메시지 쪽에 붙인다.
-  - 사용량은 입력 $10, 출력 $50 / 1M 토큰으로 계산해 화면에 보여준다.
-- 패널이 쓰는 모델은 설정값(`ABLETON_CC_MODEL`)으로 둔다. 기본은 `claude-fable-5-1`이고, 비용을 줄이고 싶으면 `claude-opus-5-5`로 바꿀 수 있다.
+  - 사용량은 모델 단가(Opus 5.5: 입력 $4, 출력 $20 / 1M 토큰)로 계산해 화면에 보여준다.
+- 패널이 쓰는 모델은 설정값(`ABLETON_CC_MODEL`)으로 둔다. 기본은 `claude-opus-5-5`(effort high)다.
 - API 키는 macOS Keychain(`security find-generic-password`)이나 `~/.config/ableton-cc/env`에서 읽는다. `.amxd` 파일과 레포에는 절대 넣지 않는다.
 - 파괴적인 도구는 패널 UI에서 확인 버튼을 눌러야 실행된다.
 
