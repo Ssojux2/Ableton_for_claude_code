@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "model": "claude-opus-5-5",
+  "effortLevel": "high",
+  "permissions": {
+    "ask": [
+      "mcp__ableton__delete_track",
+      "mcp__ableton__delete_scene",
+      "mcp__ableton__delete_clip",
+      "mcp__ableton__remove_notes",
+      "mcp__ableton__lom_set",
+      "mcp__ableton__lom_call"
+    ]
+  }
+}

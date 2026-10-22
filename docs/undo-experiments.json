@@ -1,0 +1,491 @@
+{
+  "bridge": {
+    "bridge_version": "0.2.0",
+    "live_version": "12.4.6",
+    "python": "3.11.6",
+    "ok": true
+  },
+  "runs": [
+    {
+      "mode": "none",
+      "scenario": "s1_requests",
+      "expect_bracketed": [
+        "CC_UNDO_X"
+      ],
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_Y",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_1": [],
+      "after_undo_2": [],
+      "ok_bracketed": false
+    },
+    {
+      "mode": "none",
+      "scenario": "s2_batch_with_params",
+      "expect_bracketed": [
+        "CC_UNDO_X"
+      ],
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_A",
+          "vol": "-6.0 dB",
+          "pan": "15R"
+        }
+      ],
+      "after_undo_1": [],
+      "after_undo_2": [],
+      "ok_bracketed": false
+    },
+    {
+      "mode": "none",
+      "scenario": "s3_reads_between",
+      "expect_bracketed": [],
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_1": [],
+      "after_undo_2": [],
+      "ok_bracketed": true
+    },
+    {
+      "mode": "none",
+      "scenario": "s4_open_step_before_bracket",
+      "expect_bracketed": [
+        "CC_UNDO_X"
+      ],
+      "note": "does begin_undo_step close an already-open step?",
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_Y",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_1": [],
+      "after_undo_2": [],
+      "ok_bracketed": false
+    },
+    {
+      "mode": "none",
+      "scenario": "s5_back_to_back",
+      "expect_bracketed": [
+        "CC_UNDO_X"
+      ],
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_Y",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_1": [],
+      "after_undo_2": [],
+      "ok_bracketed": false
+    },
+    {
+      "mode": "per_job",
+      "scenario": "s1_requests",
+      "expect_bracketed": [
+        "CC_UNDO_X"
+      ],
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_Y",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_1": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_2": [],
+      "ok_bracketed": true
+    },
+    {
+      "mode": "per_job",
+      "scenario": "s2_batch_with_params",
+      "expect_bracketed": [
+        "CC_UNDO_X"
+      ],
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_A",
+          "vol": "-6.0 dB",
+          "pan": "15R"
+        }
+      ],
+      "after_undo_1": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_A",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_2": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "ok_bracketed": false
+    },
+    {
+      "mode": "per_job",
+      "scenario": "s3_reads_between",
+      "expect_bracketed": [],
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_1": [],
+      "after_undo_2": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "ok_bracketed": true
+    },
+    {
+      "mode": "per_job",
+      "scenario": "s4_open_step_before_bracket",
+      "expect_bracketed": [
+        "CC_UNDO_X"
+      ],
+      "note": "does begin_undo_step close an already-open step?",
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_Y",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_1": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_2": [],
+      "ok_bracketed": true
+    },
+    {
+      "mode": "per_job",
+      "scenario": "s5_back_to_back",
+      "expect_bracketed": [
+        "CC_UNDO_X"
+      ],
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_Y",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_1": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_2": [],
+      "ok_bracketed": true
+    },
+    {
+      "mode": "deferred_end",
+      "scenario": "s1_requests",
+      "expect_bracketed": [
+        "CC_UNDO_X"
+      ],
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_Y",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_1": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_2": [],
+      "ok_bracketed": true
+    },
+    {
+      "mode": "deferred_end",
+      "scenario": "s2_batch_with_params",
+      "expect_bracketed": [
+        "CC_UNDO_X"
+      ],
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_A",
+          "vol": "-6.0 dB",
+          "pan": "15R"
+        }
+      ],
+      "after_undo_1": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_2": [],
+      "ok_bracketed": true
+    },
+    {
+      "mode": "deferred_end",
+      "scenario": "s3_reads_between",
+      "expect_bracketed": [],
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_1": [],
+      "after_undo_2": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "ok_bracketed": true
+    },
+    {
+      "mode": "deferred_end",
+      "scenario": "s4_open_step_before_bracket",
+      "expect_bracketed": [
+        "CC_UNDO_X"
+      ],
+      "note": "does begin_undo_step close an already-open step?",
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_Y",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_1": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_2": [],
+      "ok_bracketed": true
+    },
+    {
+      "mode": "deferred_end",
+      "scenario": "s5_back_to_back",
+      "expect_bracketed": [
+        "CC_UNDO_X"
+      ],
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_Y",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_1": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_2": [],
+      "ok_bracketed": true
+    },
+    {
+      "mode": "deferred_end",
+      "scenario": "s6_duplicate",
+      "expect_bracketed": [
+        "CC_UNDO_X"
+      ],
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_1": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_2": [],
+      "ok_bracketed": true
+    },
+    {
+      "mode": "deferred_end",
+      "scenario": "s7_duplicate_in_batch",
+      "expect_bracketed": [
+        "CC_UNDO_X"
+      ],
+      "before_undo": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_D",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_1": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_2": [
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "ok_bracketed": false
+    },
+    {
+      "mode": "deferred_end",
+      "scenario": "s8_two_clients_same_tick",
+      "expect_one_left": true,
+      "before_undo": [
+        {
+          "name": "CC_UNDO_Y",
+          "vol": "0.0 dB",
+          "pan": "C"
+        },
+        {
+          "name": "CC_UNDO_X",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_1": [
+        {
+          "name": "CC_UNDO_Y",
+          "vol": "0.0 dB",
+          "pan": "C"
+        }
+      ],
+      "after_undo_2": [],
+      "ok_bracketed": true
+    }
+  ],
+  "default_mode": "deferred_end",
+  "tracks": {
+    "start": 4,
+    "end": 4
+  }
+}

@@ -1,0 +1,130 @@
+"""Shared pieces for the tool modules: tool table entry, parameter types, forwarding, error mapping."""
+
+from __future__ import annotations
+
+import inspect
+import logging
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Annotated, Any, Callable
+
+from mcp.server.mcpserver import Context
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
+from pydantic import BaseModel, Field
+
+from ..bridge_client import BridgeClient, BridgeError, BridgeTimeout, BridgeUnavailable
+
+if TYPE_CHECKING:
+    from mcp.server import MCPServer
+
+log = logging.getLogger("ableton_cc.tools")
+
+LIVE_ERROR = -32003
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    method: str
+    destructive: bool = False
+    batchable: bool = True
+    read_only: bool = False
+    # Values of the `action` param that make an otherwise batchable tool unbatchable.
+    unbatchable_actions: frozenset[str] = frozenset()
+
+    def annotations(self) -> ToolAnnotations:
+        if self.read_only:
+            return ToolAnnotations(read_only_hint=True)
+        # destructive_hint defaults to true in MCP, so say false explicitly for plain writes.
+        return ToolAnnotations(read_only_hint=False, destructive_hint=self.destructive)
+
+
+# ---------------------------------------------------------------- param types
+
+Path = Annotated[str, Field(description="LOM path, e.g. 'live_set tracks 0 clip_slots 1 clip'")]
+TrackRef = Annotated[int | str, Field(description="Track index (int) or LOM path, e.g. 'live_set return_tracks 0'")]
+SceneRef = Annotated[int | str, Field(description="Scene index (int) or LOM path, e.g. 'live_set scenes 2'")]
+ClipPath = Annotated[str, Field(description="Clip LOM path, e.g. 'live_set tracks 0 clip_slots 1 clip'")]
+ColorIndex = Annotated[int, Field(ge=0, le=69, description="Live color index 0-69")]
+Beats = Annotated[float, Field(ge=0, description="Time in beats (4/4: 1 bar = 4.0)")]
+Length = Annotated[float, Field(gt=0, description="Length in beats (4/4: 1 bar = 4.0)")]
+Pitch = Annotated[int, Field(ge=0, le=127, description="MIDI pitch 0-127 (60 = C3 in Live)")]
+
+
+# ----------------------------------------------------------------- forwarding
+
+
+def get_client(ctx: Context) -> BridgeClient:
+    return ctx.request_context.lifespan_context.client
+
+
+def to_wire(value: Any) -> Any:
+    """Turn pydantic models into plain JSON values (None fields dropped)."""
+    if isinstance(value, BaseModel):
+        return value.model_dump(exclude_none=True)
+    if isinstance(value, dict):
+        return {k: to_wire(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [to_wire(v) for v in value]
+    return value
+
+
+def clean_params(params: dict[str, Any]) -> dict[str, Any]:
+    """Drop None values (the bridge writes only the keys it is given) and serialize models."""
+    return {k: to_wire(v) for k, v in params.items() if v is not None}
+
+
+def tool_error(exc: Exception) -> ToolError:
+    if isinstance(exc, BridgeError):
+        text = f"[{exc.code}] {exc.message}"
+        if exc.code == LIVE_ERROR and isinstance(exc.data, dict):
+            detail_type = exc.data.get("type") or ""
+            detail_msg = str(exc.data.get("message") or "").strip().splitlines()
+            detail = ": ".join(p for p in (detail_type, detail_msg[0] if detail_msg else "") if p)
+            if detail:
+                text = f"{text}: {detail}"
+            if exc.data.get("traceback"):
+                log.warning("Live error traceback:\n%s", exc.data["traceback"])
+        return ToolError(text)
+    if isinstance(exc, (BridgeUnavailable, BridgeTimeout)):
+        return ToolError(str(exc))
+    return ToolError(f"unexpected error talking to ClaudeBridge: {exc}")
+
+
+def forward(ctx: Context, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Send one bridge request; map bridge failures to ToolError."""
+    try:
+        result = get_client(ctx).call(method, clean_params(params or {}))
+    except (BridgeError, BridgeUnavailable, BridgeTimeout) as e:
+        raise tool_error(e) from e
+    if isinstance(result, dict):
+        return result
+    return {"result": result}
+
+
+def call(ctx: Context, tool_name: str, args: dict[str, Any]) -> dict[str, Any]:
+    """Forward a tool's own arguments (its `locals()`) to the bridge method from the TOOLS table.
+
+    Tool param names equal bridge param names, so the arguments go over unchanged.
+    """
+    from . import TOOLS
+
+    params = {k: v for k, v in args.items() if k != "ctx"}
+    return forward(ctx, TOOLS[tool_name].method, params)
+
+
+def tool(mcp: MCPServer, name: str | None = None) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """Register a tool with annotations from the TOOLS table and a dedented docstring."""
+    from . import TOOLS
+
+    def deco(fn: Callable[..., Any]) -> Callable[..., Any]:
+        tool_name = name or fn.__name__
+        spec = TOOLS[tool_name]
+        mcp.add_tool(
+            fn,
+            name=tool_name,
+            description=inspect.cleandoc(fn.__doc__ or ""),
+            annotations=spec.annotations(),
+        )
+        return fn
+
+    return deco

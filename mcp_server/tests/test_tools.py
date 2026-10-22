@@ -1,0 +1,254 @@
+import pytest
+from fake_bridge import FakeBridgeError
+from mcp import Client
+
+from ableton_cc.server import INSTRUCTIONS, create_server
+from ableton_cc.tools import TOOLS
+
+pytestmark = pytest.mark.anyio
+
+CLIP = "live_set tracks 0 clip_slots 0 clip"
+
+# Design (phase-1.md 8.3) says "33 tools", but its table lists 32; every bridge method has one tool.
+EXPECTED_TOOL_COUNT = 32
+DESTRUCTIVE = {"delete_track", "delete_scene", "delete_clip", "remove_notes"}
+UNBATCHABLE = DESTRUCTIVE | {"lom_set", "lom_call", "batch"}
+
+# tool -> (arguments, params the bridge must receive). None-valued args must be dropped.
+SAMPLES = {
+    "bridge_status": ({}, {}),
+    "get_session_overview": ({"max_scenes": 8}, {"include_clips": True, "max_scenes": 8}),
+    "get_session_state": ({}, {}),
+    "set_session_state": (
+        {"tempo": 128.0, "root_note": 9, "scale_name": "Minor", "metronome": None, "selected_track": "live_set tracks 1"},
+        {"tempo": 128.0, "root_note": 9, "scale_name": "Minor", "selected_track": "live_set tracks 1"},
+    ),
+    "transport": ({"action": "play", "position": 16.0}, {"action": "play", "position": 16.0}),
+    "create_track": ({"kind": "midi", "name": "Bass"}, {"kind": "midi", "index": -1, "name": "Bass"}),
+    "get_track": ({"track": "live_set return_tracks 0"}, {"track": "live_set return_tracks 0"}),
+    "set_track": (
+        {"track": 0, "name": None, "mute": True, "volume_db": -6.0, "pan": -0.25},
+        {"track": 0, "mute": True, "volume_db": -6.0, "pan": -0.25},
+    ),
+    "delete_track": ({"track": 3}, {"track": 3}),
+    "duplicate_track": ({"track": 1}, {"track": 1}),
+    "create_scene": ({"name": "Verse"}, {"index": -1, "name": "Verse"}),
+    "set_scene": ({"scene": 2, "tempo": 90.0, "tempo_enabled": True}, {"scene": 2, "tempo": 90.0, "tempo_enabled": True}),
+    "delete_scene": ({"scene": "live_set scenes 4"}, {"scene": "live_set scenes 4"}),
+    "duplicate_scene": ({"scene": 0}, {"scene": 0}),
+    "fire_scene": ({"scene": 1}, {"scene": 1}),
+    "create_session_clip": (
+        {"track": 0, "slot": 0, "length_beats": 16.0, "name": "Chords"},
+        {"track": 0, "slot": 0, "length_beats": 16.0, "name": "Chords", "replace": False},
+    ),
+    "create_arrangement_clip": (
+        {"track": "live_set tracks 2", "start_beats": 0.0, "length_beats": 8.0},
+        {"track": "live_set tracks 2", "start_beats": 0.0, "length_beats": 8.0},
+    ),
+    "get_clip": ({"clip": CLIP}, {"clip": CLIP}),
+    "set_clip": (
+        {"clip": CLIP, "looping": True, "loop_start": 4.0, "loop_end": 8.0, "name": None},
+        {"clip": CLIP, "looping": True, "loop_start": 4.0, "loop_end": 8.0},
+    ),
+    "delete_clip": ({"clip": CLIP}, {"clip": CLIP}),
+    "fire_clip": ({"slot": "live_set tracks 0 clip_slots 0"}, {"slot": "live_set tracks 0 clip_slots 0", "action": "fire"}),
+    "duplicate_clip_to_arrangement": ({"clip": CLIP, "start_beats": 16.0}, {"clip": CLIP, "start_beats": 16.0}),
+    "get_notes": (
+        {"clip": CLIP, "start": 0.0, "end": 4.0},
+        {"clip": CLIP, "pitch_from": 0, "pitch_to": 127, "start": 0.0, "end": 4.0, "limit": 2000},
+    ),
+    "add_notes": (
+        {"clip": CLIP, "notes": [
+            {"pitch": 48, "start": 0.0, "duration": 4.0},
+            {"pitch": 51, "start": 0.0, "duration": 4.0, "velocity": 90.0, "probability": 0.5, "mute": None},
+        ], "replace": "all"},
+        {"clip": CLIP, "notes": [
+            {"pitch": 48, "start": 0.0, "duration": 4.0},
+            {"pitch": 51, "start": 0.0, "duration": 4.0, "velocity": 90.0, "probability": 0.5},
+        ], "replace": "all"},
+    ),
+    "modify_notes": (
+        {"clip": CLIP, "notes": [{"id": 7, "pitch": 60}]},
+        {"clip": CLIP, "notes": [{"id": 7, "pitch": 60}]},
+    ),
+    "remove_notes": (
+        {"clip": CLIP, "ids": [1, 2]},
+        {"clip": CLIP, "ids": [1, 2], "pitch_from": 0, "pitch_to": 127},
+    ),
+    "lom_get": ({"path": "live_set", "props": ["tempo"]}, {"path": "live_set", "props": ["tempo"]}),
+    "lom_describe": ({"path": "live_set tracks 0"}, {"path": "live_set tracks 0"}),
+    "lom_children": ({"path": "live_set tracks 0", "prop": "devices"},
+                     {"path": "live_set tracks 0", "prop": "devices", "offset": 0, "limit": 128}),
+    "lom_set": ({"path": "live_set", "prop": "tempo", "value": 100.5},
+                {"path": "live_set", "prop": "tempo", "value": 100.5}),
+    "lom_call": ({"path": "live_set", "method": "stop_playing"},
+                 {"path": "live_set", "method": "stop_playing", "args": []}),
+    "batch": (
+        {"ops": [{"tool": "create_track", "params": {"kind": "midi", "name": None}},
+                 {"tool": "create_session_clip", "params": {"track": "$0.path", "slot": 0, "length_beats": 16}}]},
+        {"ops": [{"method": "tracks.create", "params": {"kind": "midi"}},
+                 {"method": "clips.create_session", "params": {"track": "$0.path", "slot": 0, "length_beats": 16}}],
+         "stop_on_error": True},
+    ),
+}
+
+
+def error_text(result) -> str:
+    assert result.is_error
+    return " ".join(getattr(c, "text", "") for c in result.content)
+
+
+def test_samples_cover_every_tool():
+    assert set(SAMPLES) == set(TOOLS)
+    assert len(TOOLS) == EXPECTED_TOOL_COUNT
+
+
+@pytest.mark.parametrize("name", sorted(TOOLS))
+async def test_tool_forwards_method_and_params(name, client, fake_bridge):
+    args, expected = SAMPLES[name]
+    result = await client.call_tool(name, args)
+    assert not result.is_error, result.content
+    assert fake_bridge.requests == [{"method": TOOLS[name].method, "params": expected}]
+    if name != "batch":
+        assert result.structured_content == {"echo": TOOLS[name].method, "params": expected}
+
+
+async def test_list_tools_count_and_annotations(client):
+    tools = {t.name: t for t in (await client.list_tools()).tools}
+    assert len(tools) == EXPECTED_TOOL_COUNT
+    assert set(tools) == set(TOOLS)
+    destructive = {n for n, t in tools.items() if t.annotations and t.annotations.destructive_hint}
+    assert destructive == DESTRUCTIVE
+    for name, t in tools.items():
+        spec = TOOLS[name]
+        assert bool(t.annotations.read_only_hint) == spec.read_only, name
+        assert spec.destructive == (name in DESTRUCTIVE)
+        assert spec.batchable == (name not in UNBATCHABLE), name
+        assert 1 <= len(t.description.splitlines()) <= 3, name
+        assert not t.description.startswith(" ")
+    assert "$N.field" in tools["batch"].description
+    assert '"$0.path"' in tools["batch"].description
+    assert "Cmd+Z" in tools["batch"].description
+    assert "not rolled back" in tools["batch"].description
+
+
+async def test_server_identity(client):
+    assert client.server_info.name == "ableton"
+    assert client.instructions == INSTRUCTIONS
+
+
+async def test_add_notes_pitch_out_of_range_never_reaches_bridge(client, fake_bridge):
+    result = await client.call_tool("add_notes", {"clip": CLIP, "notes": [{"pitch": 128, "start": 0, "duration": 1}]})
+    assert "pitch" in error_text(result)
+    assert fake_bridge.requests == []
+
+
+@pytest.mark.parametrize("bad", [
+    {"pitch": 60, "start": -1, "duration": 1},
+    {"pitch": 60, "start": 0, "duration": 0},
+    {"pitch": 60, "start": 0, "duration": 1, "velocity": 0},
+    {"pitch": 60, "start": 0, "duration": 1, "probability": 1.5},
+    {"pitch": 60, "start": 0, "duration": 1, "velocty": 90},
+])
+async def test_add_notes_validation(bad, client, fake_bridge):
+    result = await client.call_tool("add_notes", {"clip": CLIP, "notes": [bad]})
+    assert result.is_error
+    assert fake_bridge.requests == []
+
+
+async def test_batch_refuses_delete_track(client, fake_bridge):
+    result = await client.call_tool("batch", {"ops": [
+        {"tool": "create_track", "params": {"kind": "midi"}},
+        {"tool": "delete_track", "params": {"track": 0}},
+    ]})
+    text = error_text(result)
+    assert "ops[1]" in text and "delete_track" in text
+    assert fake_bridge.requests == []  # nothing sent, not even the valid first op
+
+
+@pytest.mark.parametrize("op", [
+    {"tool": "lom_call", "params": {"path": "live_set", "method": "undo"}},
+    {"tool": "remove_notes", "params": {"clip": CLIP, "ids": [1]}},
+    {"tool": "batch", "params": {"ops": []}},
+    {"tool": "transport", "params": {"action": "undo"}},
+    {"tool": "no_such_tool", "params": {}},
+    {"tool": "add_notes", "params": {"clip": CLIP, "notes": [{"pitch": 128, "start": 0, "duration": 1}]}},
+])
+async def test_batch_refuses_before_sending(op, client, fake_bridge):
+    result = await client.call_tool("batch", {"ops": [op]})
+    assert result.is_error
+    assert fake_bridge.requests == []
+
+
+async def test_batch_maps_tools_to_methods_and_labels_results(client, fake_bridge):
+    def handler(method, params):
+        assert method == "batch"
+        return {
+            "results": [{"ok": True, "result": {"path": "live_set tracks 4"}}, {"ok": True, "result": {}},
+                        {"ok": False, "error": {"code": -32602, "message": "bad"}}],
+            "completed": 2,
+            "failed_at": 2,
+        }
+
+    fake_bridge.handler = handler
+    result = await client.call_tool("batch", {"ops": [
+        {"tool": "create_track", "params": {"kind": "midi"}},
+        {"tool": "transport", "params": {"action": "play"}},
+        {"tool": "add_notes", "params": {"clip": "$0.path", "notes": [{"pitch": 60, "start": 0, "duration": 1,
+                                                                        "mute": None}]}},
+    ], "stop_on_error": False})
+    assert not result.is_error, result.content
+    sent = fake_bridge.requests[0]["params"]
+    assert sent == {"ops": [
+        {"method": "tracks.create", "params": {"kind": "midi"}},
+        {"method": "session.transport", "params": {"action": "play"}},
+        {"method": "notes.add", "params": {"clip": "$0.path", "notes": [{"pitch": 60, "start": 0.0, "duration": 1.0}]}},
+    ], "stop_on_error": False}
+    out = result.structured_content
+    assert [r["tool"] for r in out["results"]] == ["create_track", "transport", "add_notes"]
+    assert out["failed_at"] == 2
+
+
+async def test_batch_op_limits(client, fake_bridge):
+    assert (await client.call_tool("batch", {"ops": []})).is_error
+    ops = [{"tool": "bridge_status", "params": {}}] * 65
+    assert (await client.call_tool("batch", {"ops": ops})).is_error
+    assert fake_bridge.requests == []
+
+
+async def test_bridge_error_surfaces_with_code(client, fake_bridge):
+    def handler(method, params):
+        raise FakeBridgeError(-32602, "expected Clip at 'live_set tracks 0', got Track")
+
+    fake_bridge.handler = handler
+    text = error_text(await client.call_tool("get_clip", {"clip": "live_set tracks 0"}))
+    assert "[-32602] expected Clip at 'live_set tracks 0', got Track" in text
+
+
+async def test_live_error_includes_type_and_first_line_only(client, fake_bridge):
+    def handler(method, params):
+        raise FakeBridgeError(-32003, "live error", {
+            "type": "RuntimeError", "message": "Invalid scale name\nsecond line",
+            "traceback": "Traceback (most recent call last): SECRET-TB",
+        })
+
+    fake_bridge.handler = handler
+    text = error_text(await client.call_tool("set_session_state", {"scale_name": "Bogus"}))
+    assert "[-32003] live error: RuntimeError: Invalid scale name" in text
+    assert "second line" not in text and "SECRET-TB" not in text
+
+
+async def test_bridge_down_mentions_live(free_port, token_file):
+    server = create_server(port=free_port, token_path=token_file)
+    async with Client(server) as c:
+        text = error_text(await c.call_tool("bridge_status", {}))
+    assert "Live" in text and "ClaudeBridge" in text
+
+
+async def test_tool_errors_do_not_break_the_connection(client, fake_bridge):
+    fake_bridge.handler = lambda m, p: (_ for _ in ()).throw(FakeBridgeError(-32004, "busy"))
+    assert "[-32004] busy" in error_text(await client.call_tool("get_session_state", {}))
+    fake_bridge.handler = lambda m, p: {"tempo": 120.0}
+    result = await client.call_tool("get_session_state", {})
+    assert result.structured_content == {"tempo": 120.0}
+    assert fake_bridge.connections == 1
