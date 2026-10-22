@@ -9,10 +9,10 @@ pytestmark = pytest.mark.anyio
 
 CLIP = "live_set tracks 0 clip_slots 0 clip"
 
-# Design (phase-1.md 8.3) says "33 tools", but its table lists 32; every bridge method has one tool.
-EXPECTED_TOOL_COUNT = 32
+# Phase 1: 32 forwarding tools (phase-1.md 8.3 said 33; its table lists 32). Phase 2 adds 6 composite tools.
+EXPECTED_TOOL_COUNT = 38
 DESTRUCTIVE = {"delete_track", "delete_scene", "delete_clip", "remove_notes"}
-UNBATCHABLE = DESTRUCTIVE | {"lom_set", "lom_call", "batch"}
+UNBATCHABLE = DESTRUCTIVE | {"lom_set", "lom_call", "batch", "transform_notes", "arrange_sections"}
 
 # tool -> (arguments, params the bridge must receive). None-valued args must be dropped.
 SAMPLES = {
@@ -90,6 +90,13 @@ SAMPLES = {
                  {"method": "clips.create_session", "params": {"track": "$0.path", "slot": 0, "length_beats": 16}}],
          "stop_on_error": True},
     ),
+    # Composite tools run their own request flow (tests in test_compose_tools.py / test_arrange_tool.py).
+    "compose_chords": None,
+    "compose_drums": None,
+    "compose_bass": None,
+    "compose_melody": None,
+    "transform_notes": None,
+    "arrange_sections": None,
 }
 
 
@@ -105,6 +112,8 @@ def test_samples_cover_every_tool():
 
 @pytest.mark.parametrize("name", sorted(TOOLS))
 async def test_tool_forwards_method_and_params(name, client, fake_bridge):
+    if TOOLS[name].composite:
+        pytest.skip("composite tool: own request flow")
     args, expected = SAMPLES[name]
     result = await client.call_tool(name, args)
     assert not result.is_error, result.content

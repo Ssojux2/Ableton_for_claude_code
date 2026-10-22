@@ -197,11 +197,10 @@ Ableton_CC/
   - `.mcp.json`과 `install.sh`
 - 완료 조건: Claude Code에서 "4마디 MIDI 클립에 C 마이너 코드 넣어줘"가 실제로 동작한다.
 
-**Phase 2. 작곡·편곡 (≈1주)**
-- `theory/` 모듈: 스케일, 코드, 보이싱, 리듬 그리드, humanize
-- compose 도구
-- Arrangement 클립 만들기와 Session→Arrangement 복제
-- take lane
+**Phase 2. 작곡·편곡 (≈1주)** — 상세: `docs/design/phase-2.md`
+- `theory/` 모듈(MCP 서버, 순수 Python): 스케일, 코드·로마 숫자, 보이싱, 리듬 그리드, 베이스·멜로디 생성, humanize·transpose·quantize
+- compose 도구 6개: `compose_chords/drums/bass/melody`(preview/commit, batch 안에서 `notes.add`로 펼침), `transform_notes`, `arrange_sections`. Remote Script는 바꾸지 않는다
+- Session→Arrangement 배치(`duplicate_clip_to_arrangement` 기반). take lane은 `lom_call create_take_lane`로 충분해 전용 도구를 두지 않는다
 - `ableton-compose` 스킬
 
 **Phase 3. 사운드 디자인·믹싱 (≈1–1.5주)**

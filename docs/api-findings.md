@@ -99,3 +99,14 @@
 결정과 측정: docs/design/phase-1-undo.md, docs/undo-experiments.json.
 - `Song.duplicate_track`(그리고 `duplicate_scene`으로 추정)은 bridge의 undo 묶음 안에서도 자기 undo 단계를 따로 만든다. batch 안에 복제가 있으면 Cmd+Z가 두 번 필요하다(undo-experiments s7).
 - `config.py`는 핫 리로드되지 않는다. 그래서 새 세트만 열면 `BRIDGE_VERSION`이 이전 값으로 보인다. 0.2.1은 Live를 재시작해야 보인다.
+
+## Phase 2 smoke (2026-10-22, `scripts/smoke_compose.py`)
+
+- `scale_intervals`는 int 목록으로 직렬화된다.
+- `theory.SCALES`의 26개 이름과 간격은 Live 12.4.6과 모두 일치한다.
+- batch 하나(클립 3개와 노트)는 `transport undo` 한 번에 사라지고, `redo` 한 번에 되살아난다.
+- `duplicate_clip_to_arrangement` 복제본의 길이는 세션 클립의 `length`(루프 길이)와 같다.
+  - 예: `loop_end=4`로 줄인 8박 클립의 복제본은 4박이다. `markers`는 `[0, 8]` 그대로다.
+  - 그래서 `arrange_sections`는 `clips.get`의 `length`로 다음 위치를 계산하면 된다.
+- 복제 40개짜리 batch는 1.1초 걸렸다. batch 시간 제한(30초)과 64개 단위 분할은 그대로 둔다.
+

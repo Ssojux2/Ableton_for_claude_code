@@ -30,6 +30,8 @@ class ToolSpec:
     read_only: bool = False
     # Values of the `action` param that make an otherwise batchable tool unbatchable.
     unbatchable_actions: frozenset[str] = frozenset()
+    # Composite tools run their own request flow instead of forwarding to `method` once.
+    composite: bool = False
 
     def annotations(self) -> ToolAnnotations:
         if self.read_only:
@@ -48,6 +50,8 @@ ColorIndex = Annotated[int, Field(ge=0, le=69, description="Live color index 0-6
 Beats = Annotated[float, Field(ge=0, description="Time in beats (4/4: 1 bar = 4.0)")]
 Length = Annotated[float, Field(gt=0, description="Length in beats (4/4: 1 bar = 4.0)")]
 Pitch = Annotated[int, Field(ge=0, le=127, description="MIDI pitch 0-127 (60 = C3 in Live)")]
+KeyStr = Annotated[str, Field(description="e.g. 'A minor', 'F# Dorian', 'C'")]
+GridStr = Annotated[str, Field(description="step grid, e.g. 'x...x...x...x...'")]
 
 
 # ----------------------------------------------------------------- forwarding
@@ -128,3 +132,25 @@ def tool(mcp: MCPServer, name: str | None = None) -> Callable[[Callable[..., Any
         return fn
 
     return deco
+
+
+# ------------------------------------------------------------------ theory glue
+
+
+def theory_error(exc: ValueError) -> ToolError:
+    return ToolError(str(exc))
+
+
+def read_key(ctx: Context, key: str | None):
+    """The given key string, or the set's key read from Live (scale_intervals, so names need not match)."""
+    from ..theory import key_from_intervals, parse_key
+
+    if key is not None:
+        try:
+            return parse_key(key)
+        except ValueError as e:
+            raise theory_error(e) from e
+    props = forward(ctx, "lom.get", {"path": "live_set", "props": ["root_note", "scale_name", "scale_intervals"]})
+    values = props.get("props", {})
+    return key_from_intervals(int(values["root_note"]), tuple(int(i) for i in values["scale_intervals"]),
+                              str(values.get("scale_name", "")))

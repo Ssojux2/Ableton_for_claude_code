@@ -5,7 +5,7 @@ Claude Code가 Ableton Live 12.4.6 Suite를 제어하게 하는 프로젝트다.
 ## 구성
 
 - `remote_script/ClaudeBridge/`: Live 안에서 도는 Remote Script(Python 3.11, 표준 라이브러리만 사용). TCP JSON-RPC로 127.0.0.1:9890에서 요청을 받는다.
-- `mcp_server/`: Claude Code용 MCP 서버(`ableton`, mcp 2.x, stdio). 도구 32개. `.mcp.json`에 등록돼 있다.
+- `mcp_server/`: Claude Code용 MCP 서버(`ableton`, mcp 2.x, stdio). 도구 38개. `.mcp.json`에 등록돼 있다.
 - `scripts/`: 설치(`install.sh`), 확인(`probe_live.py`, `smoke_live.py`), Ableton 작업 세션 실행(`produce.sh`).
 - `docs/`: 기획(`PLAN.md`), Phase별 설계(`design/`), API 확인 결과(`api-findings.md`), 에스컬레이션(`escalations/`).
 
@@ -36,6 +36,7 @@ Claude Code가 Ableton Live 12.4.6 Suite를 제어하게 하는 프로젝트다.
 4. 쓰기 도구는 바뀐 뒤의 값을 돌려준다. 그 값을 확인하고 다음으로 간다. 의심스러우면 `get_*`로 다시 읽는다.
 5. 전용 도구가 없으면 `lom_describe`로 확인한 뒤 `lom_get/lom_set/lom_call`을 쓴다. API로 안 되는 일(저장, 익스포트, freeze, 그룹 만들기)은 사용자에게 넘긴다.
 6. 트랙·씬·클립·노트 삭제는 사용자가 허락한 것만 한다(`permissions.ask`로 묻게 돼 있다).
+7. 작곡은 `compose_*`로 생성한다(preview → commit). 코드·드럼·베이스를 한 번에 만들 때는 batch 하나에 `create_track`/`create_session_clip`/`compose_*`를 넣는다. 절차와 장르 템플릿은 `.claude/skills/ableton-compose/SKILL.md`에 있다.
 
 ## 검증 명령
 
@@ -43,5 +44,5 @@ Claude Code가 Ableton Live 12.4.6 Suite를 제어하게 하는 프로젝트다.
 - 설치: `bash scripts/install.sh` (Remote Script symlink와 `~/.config/ableton-cc/token` 생성)
 - MCP 서버 테스트: `cd mcp_server && uv run pytest`
 - Live 연결 확인: `uv run --python 3.11 scripts/probe_live.py` → `docs/api-findings.md`, `docs/probe-results.json`
-- Live smoke(빈 세트에서): `uv run --python 3.11 scripts/smoke_live.py`
+- Live smoke(빈 세트에서): `uv run --python 3.11 scripts/smoke_live.py`, `uv run --python 3.11 scripts/smoke_compose.py`
 - Remote Script 코드를 바꾼 뒤에는 Live에서 새 세트를 열면 다시 읽힌다(`config.py`는 Live 재시작 필요).

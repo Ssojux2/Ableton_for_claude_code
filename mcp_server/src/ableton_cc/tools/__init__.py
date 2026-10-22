@@ -1,4 +1,5 @@
-"""MCP tools. Each tool forwards to one ClaudeBridge method with the same parameter names."""
+"""MCP tools. Most forward to one ClaudeBridge method with the same parameter names; composite tools
+(compose_*, transform_notes, arrange_sections) run their own flow of ordinary bridge requests."""
 
 from typing import TYPE_CHECKING
 
@@ -48,15 +49,22 @@ TOOLS: dict[str, ToolSpec] = {
     "lom_children": ToolSpec("lom.children", **RO),
     "lom_set": ToolSpec("lom.set", batchable=False),
     "lom_call": ToolSpec("lom.call", batchable=False),
+    # compose (Phase 2): generated server-side, written with ordinary bridge requests
+    "compose_chords": ToolSpec("notes.add", composite=True),
+    "compose_drums": ToolSpec("notes.add", composite=True),
+    "compose_bass": ToolSpec("notes.add", composite=True),
+    "compose_melody": ToolSpec("notes.add", composite=True),
+    "transform_notes": ToolSpec("notes.modify", composite=True, batchable=False),
+    "arrange_sections": ToolSpec("batch", composite=True, batchable=False),
     # batch
     "batch": ToolSpec("batch", batchable=False),
 }
 
 
 def register_all(mcp: "MCPServer") -> None:
-    from . import batch, clips, lom, notes, scenes, session, tracks
+    from . import arrange, batch, clips, compose, lom, notes, scenes, session, tracks
 
-    for module in (session, tracks, scenes, clips, notes, lom, batch):
+    for module in (session, tracks, scenes, clips, notes, lom, compose, arrange, batch):
         module.register(mcp)
 
 
