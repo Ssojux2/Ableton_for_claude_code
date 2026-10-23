@@ -391,12 +391,15 @@ class Clip(LiveObject):
 class AutomationEnvelope:
     def __init__(self, param):
         self.param = param
+        self.initial = param.value  # Live reads t=0 as the value at creation time
         self.steps = []  # (start, duration, value), later steps cover earlier ones
 
     def insert_step(self, time, duration, value):
         self.steps.append((time, duration, value))
 
     def value_at_time(self, time):
+        if time <= 1e-9:
+            return self.initial
         for start, duration, value in reversed(self.steps):
             if start - 1e-9 <= time < start + duration - 1e-9:
                 return value

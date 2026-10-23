@@ -11,6 +11,24 @@
       "mcp__ableton__lom_set",
       "mcp__ableton__lom_call",
       "mcp__ableton__delete_device"
+    ],
+    "allow": [
+      "mcp__ableton__bridge_status",
+      "mcp__ableton__get_session_overview",
+      "mcp__ableton__get_session_state",
+      "mcp__ableton__get_track",
+      "mcp__ableton__get_clip",
+      "mcp__ableton__get_notes",
+      "mcp__ableton__get_device",
+      "mcp__ableton__get_mixer_snapshot",
+      "mcp__ableton__get_meters",
+      "mcp__ableton__get_track_routing",
+      "mcp__ableton__get_automation",
+      "mcp__ableton__device_catalog",
+      "mcp__ableton__browser_search",
+      "mcp__ableton__lom_get",
+      "mcp__ableton__lom_describe",
+      "mcp__ableton__lom_children"
     ]
   }
 }

@@ -90,7 +90,7 @@ def register(mcp: MCPServer) -> None:
     ) -> dict[str, Any]:
         """Sample output meters `samples` times every interval_ms: per track peak/avg of level and l/r peaks, plus returns and master.
         tracks = indexes or paths (default all); result includes playing (transport state).
-        Raw 0-1 meter values (not dB); needs playback to be meaningful. Read-only."""
+        Raw 0-1 meter values (not dB); needs playback. After level changes wait ~2 s and re-measure (samples=10, interval_ms=300); peak may hold the previous value, compare avg. Read-only."""
         return sample_meters(ctx, tracks, samples, interval_ms, returns, master)
 
     @tool(mcp)

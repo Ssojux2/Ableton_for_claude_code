@@ -66,10 +66,11 @@ def register(mcp: MCPServer) -> None:
         mode: Literal["steps", "linear"] = "steps",
         replace: bool = True,
         end: Annotated[float | None, Field(gt=0)] = None,
+        align_start: bool = True,
     ) -> dict[str, Any]:
         """Write a clip envelope: points [{"time": 0, "norm": 0.2}, {"time": 8, "text": "5 kHz"}] (one of value/text/db/norm/item each); mode steps holds, linear ramps.
-        param = parameter path (e.g. '... mixer_device volume') or a name with device; end defaults to the clip length; replace clears first.
-        Returns the points re-read. One request = one undo step; use `batch` to group. Session clips only (Arrangement clips are refused by Live)."""
+        param = parameter path (e.g. '... mixer_device volume') or a name with device. end defaults to the clip length and is exclusive: a last point at end is moved to end-0.25 (see warnings). align_start sets the parameter to the first point's value before creating the envelope so t=0 reads correctly.
+        Returns the points re-read, aligned_start, warnings. One request = one undo step; use `batch` to group. Session clips only (Arrangement clips are refused by Live)."""
         return call(ctx, "set_automation", locals())
 
     @tool(mcp)

@@ -128,7 +128,7 @@ SAMPLES = {
          "mode": "linear"},
         {"clip": CLIP, "param": "live_set tracks 0 mixer_device volume",
          "points": [{"time": 0.0, "norm": 0.2}, {"time": 2.0, "text": "-6 dB"}, {"time": 3.0, "item": 1}],
-         "mode": "linear", "replace": True},
+         "mode": "linear", "replace": True, "align_start": True},
     ),
     "clear_automation": ({"clip": CLIP, "all": True}, {"clip": CLIP, "all": True}),
     # Composite tools run their own request flow (tests in test_compose_tools.py / test_arrange_tool.py,
@@ -306,3 +306,17 @@ async def test_tool_errors_do_not_break_the_connection(client, fake_bridge):
     result = await client.call_tool("get_session_state", {})
     assert result.structured_content == {"tempo": 120.0}
     assert fake_bridge.connections == 1
+
+
+def test_settings_permissions_match_tool_table():
+    """.claude/settings.json: read-only tools run without prompts; destructive + lom_set/lom_call ask."""
+    import json
+    from pathlib import Path
+
+    settings = json.loads((Path(__file__).resolve().parents[2] / ".claude/settings.json").read_text())
+    perms = settings["permissions"]
+    allow = {p.removeprefix("mcp__ableton__") for p in perms.get("allow", [])}
+    ask = {p.removeprefix("mcp__ableton__") for p in perms.get("ask", [])}
+    assert allow == {name for name, spec in TOOLS.items() if spec.read_only}
+    assert ask == DESTRUCTIVE | {"lom_set", "lom_call"}
+    assert not allow & ask

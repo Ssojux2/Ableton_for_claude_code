@@ -178,3 +178,26 @@
     - `display_number`는 `a/b`를 분수로 읽는다(`1/4` → 0.25).
   - Live 안에서는 다시 확인하지 않았다(새 세트를 열어 Remote Script를 다시 읽어야 한다).
 - House Stab(.adg) 랙 안에는 `Chord` 장치(−2, +2, +3, +7 st)가 있다. 노트 하나를 치면 m9 화음이 난다(F → Fm9, Bb → Bbm9).
+
+## Phase 4 확인 (2026-10-23, bridge 0.3.0 + `handlers/automation.py` 핫 리로드)
+
+- smoke: `smoke_sound` 32/0(info 11), `smoke_live` 31/31, `smoke_compose` 10/10
+- `set_automation align_start`:
+  - Auto Filter `Frequency`를 4 kHz로 둔 상태에서 `[{0, "400 Hz"}, {32, "4 kHz"}]` linear를 썼다.
+  - 결과는 `aligned_start=true`, `warnings=["last point moved from 32.0 to 31.75 (end is exclusive)"]`.
+  - 읽은 값: t=0 **400 Hz**, t=0.01 400 Hz, t=16 1.25 kHz, t=31.75 3.93 kHz. 작업 세션에서 찾은 t=0 문제는 **해결됐다**(bridge 핸들러의 `align_start`).
+- Auto Filter `LFO Rate` text: `{"text": "1/4"}` → "1/4", `"1/16"` → "1/16". 작업 세션이 고친 `common.py`가 Live에서 맞게 동작한다.
+- 미터(Operator C2 지속음, 재생 중 볼륨을 바꾸고 300 ms 간격으로 10번 샘플):
+
+| 볼륨 | 측정 시점 | peak | avg | 첫 샘플 |
+|---|---|---|---|---|
+| 0 dB | 바로 | 0.755 | 0.755 | 0.755 |
+| 0 dB | 2초 뒤 | 0.832 | 0.771 | 0.755 |
+| −6 dB | 바로 | 0.802 | 0.689 | 0.802 |
+| −6 dB | 2초 뒤 | 0.753 | 0.684 | 0.677 |
+| −12 dB | 바로 | 0.753 | 0.613 | 0.753 |
+| −12 dB | 2초 뒤 | 0.674 | 0.611 | 0.598 |
+
+  - **피크 홀드가 있다.** 볼륨을 바꾼 바로 다음 첫 샘플은 이전 단계의 값이다. 바로 잰 3초 창의 peak에는 이전 피크가 남는다. 2초 기다리면 내려간다. `avg`는 바로 따라온다. → `mix-check`의 "2초 뒤 재측정, `avg`로 판정"이 맞다.
+  - **눈금은 진폭에 비례하지 않는다.** −6 dB 단계마다 `avg`가 0.07~0.09씩 내려갔다(진폭이라면 절반이어야 한다). 약 0.013/dB인 표시 눈금이다. 트랙끼리 상대 비교에만 쓴다.
+

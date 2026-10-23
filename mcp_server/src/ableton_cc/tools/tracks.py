@@ -62,5 +62,5 @@ def register(mcp: MCPServer) -> None:
     def duplicate_track(ctx: Context, track: TrackRef) -> dict[str, Any]:
         """Duplicate a regular track; the copy is inserted right after it.
         track = index or path (return tracks are refused).
-        Returns the new track. One request = one undo step; use `batch` to group."""
+        Returns the new track. Live makes the copy its own undo step, also inside batch (one more Cmd+Z)."""
         return call(ctx, "duplicate_track", locals())

@@ -70,6 +70,38 @@ class AutomationTest(_BridgeTestBase):
             {"time": 0, "value": 0.1}]}, "expected a DeviceParameter")
         self.assertIsNone(self.env())
 
+    def test_align_start_sets_param(self):
+        start = self.freq.value
+        result = self.set_freq([{"time": 0, "norm": 0.2}, {"time": 4, "norm": 0.6}])
+        self.assertTrue(result["aligned_start"])
+        self.assertAlmostEqual(self.freq.value, 0.2)
+        self.assertAlmostEqual(result["points"][0][1], 0.2)  # t=0 reads the first point, not the old value
+        self.call("automation.clear", {"clip": self.clip, "all": True})
+        self.freq.value = start
+        result = self.set_freq([{"time": 0, "norm": 0.2}, {"time": 4, "norm": 0.6}], align_start=False)
+        self.assertFalse(result["aligned_start"])
+        self.assertAlmostEqual(self.freq.value, start)
+        self.assertAlmostEqual(result["points"][0][1], start)
+        self.call("automation.clear", {"clip": self.clip, "all": True})
+        result = self.set_freq([{"time": 1, "norm": 0.2}, {"time": 4, "norm": 0.6}])
+        self.assertFalse(result["aligned_start"])
+        self.assertAlmostEqual(self.freq.value, start)
+
+    def test_last_point_at_end_is_moved(self):
+        result = self.set_freq([{"time": 0, "norm": 0.2}, {"time": 8, "norm": 0.9}], mode="linear")
+        self.assertTrue(any("moved" in w for w in result["warnings"]))
+        self.assertEqual(self.env().steps[-1], (7.75, 0.25, 0.9))
+        self.assertEqual(result["points"][-1][0], 7.75)
+        self.assertInvalid("automation.set", {"clip": self.clip, "device": self.device, "param": "Frequency",
+                                              "points": [{"time": 7.9, "norm": 0.1}, {"time": 8, "norm": 0.2}]},
+                           "put it before end")
+
+    def test_replace_false_does_not_align(self):
+        self.set_freq([{"time": 0, "norm": 0.2}, {"time": 4, "norm": 0.6}])
+        result = self.set_freq([{"time": 0, "norm": 0.7}, {"time": 2, "norm": 0.5}], replace=False)
+        self.assertFalse(result["aligned_start"])
+        self.assertEqual(result["warnings"], [])
+
     def test_linear_cap_checked_before_expanding(self):
         # A huge span must be refused before any steps are built (it would stall Live's main thread).
         import sys
