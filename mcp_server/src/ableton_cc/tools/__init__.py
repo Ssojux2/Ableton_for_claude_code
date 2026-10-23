@@ -1,5 +1,6 @@
 """MCP tools. Most forward to one ClaudeBridge method with the same parameter names; composite tools
-(compose_*, transform_notes, arrange_sections) run their own flow of ordinary bridge requests."""
+(compose_*, transform_notes, arrange_sections, browser_search, get_meters, device_catalog) run their own
+flow of ordinary bridge requests (device_catalog makes none)."""
 
 from typing import TYPE_CHECKING
 
@@ -56,15 +57,39 @@ TOOLS: dict[str, ToolSpec] = {
     "compose_melody": ToolSpec("notes.add", composite=True),
     "transform_notes": ToolSpec("notes.modify", composite=True, batchable=False),
     "arrange_sections": ToolSpec("batch", composite=True, batchable=False),
+    # devices (Phase 3)
+    "insert_device": ToolSpec("devices.insert"),
+    "get_device": ToolSpec("devices.get", **RO),
+    "set_device": ToolSpec("devices.set"),
+    "delete_device": ToolSpec("devices.delete", destructive=True, batchable=False),
+    "move_device": ToolSpec("devices.move"),
+    "insert_chain": ToolSpec("devices.insert_chain"),
+    "set_chain": ToolSpec("devices.set_chain"),
+    "simpler_set_sample": ToolSpec("devices.simpler_sample"),
+    "device_catalog": ToolSpec("catalog", composite=True, read_only=True, batchable=False),  # no bridge call
+    # browser
+    "browser_search": ToolSpec("browser.find", composite=True, read_only=True, batchable=False),
+    "load_browser_item": ToolSpec("browser.load"),
+    # mixer / routing / meters
+    "get_track_routing": ToolSpec("tracks.routing", **RO),
+    "set_track_routing": ToolSpec("tracks.set_routing"),
+    "get_meters": ToolSpec("tracks.meters", composite=True, read_only=True, batchable=False),
+    "get_mixer_snapshot": ToolSpec("session.mixer", **RO),
+    # clip automation
+    "get_automation": ToolSpec("automation.get", **RO),
+    "set_automation": ToolSpec("automation.set"),
+    "clear_automation": ToolSpec("automation.clear"),
     # batch
     "batch": ToolSpec("batch", batchable=False),
 }
 
 
 def register_all(mcp: "MCPServer") -> None:
-    from . import arrange, batch, clips, compose, lom, notes, scenes, session, tracks
+    from . import (arrange, automation, batch, browser, clips, compose, devices, lom, mixer, notes, scenes,
+                   session, tracks)
 
-    for module in (session, tracks, scenes, clips, notes, lom, compose, arrange, batch):
+    for module in (session, tracks, scenes, clips, notes, lom, compose, arrange, devices, browser, mixer,
+                   automation, batch):
         module.register(mcp)
 
 

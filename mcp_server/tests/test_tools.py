@@ -10,9 +10,13 @@ pytestmark = pytest.mark.anyio
 CLIP = "live_set tracks 0 clip_slots 0 clip"
 
 # Phase 1: 32 forwarding tools (phase-1.md 8.3 said 33; its table lists 32). Phase 2 adds 6 composite tools.
-EXPECTED_TOOL_COUNT = 38
-DESTRUCTIVE = {"delete_track", "delete_scene", "delete_clip", "remove_notes"}
-UNBATCHABLE = DESTRUCTIVE | {"lom_set", "lom_call", "batch", "transform_notes", "arrange_sections"}
+# Phase 3 adds 18 (15 forwarding, 3 composite read-only).
+EXPECTED_TOOL_COUNT = 56
+DESTRUCTIVE = {"delete_track", "delete_scene", "delete_clip", "remove_notes", "delete_device"}
+UNBATCHABLE = DESTRUCTIVE | {"lom_set", "lom_call", "batch", "transform_notes", "arrange_sections",
+                             "browser_search", "device_catalog", "get_meters"}
+DEVICE = "live_set tracks 0 devices 1"
+CHAIN = "live_set tracks 0 devices 0 chains 0"
 
 # tool -> (arguments, params the bridge must receive). None-valued args must be dropped.
 SAMPLES = {
@@ -27,8 +31,10 @@ SAMPLES = {
     "create_track": ({"kind": "midi", "name": "Bass"}, {"kind": "midi", "index": -1, "name": "Bass"}),
     "get_track": ({"track": "live_set return_tracks 0"}, {"track": "live_set return_tracks 0"}),
     "set_track": (
-        {"track": 0, "name": None, "mute": True, "volume_db": -6.0, "pan": -0.25},
-        {"track": 0, "mute": True, "volume_db": -6.0, "pan": -0.25},
+        {"track": 0, "name": None, "mute": True, "volume_db": -6.0, "pan": -0.25,
+         "sends": {"0": 0.5}, "sends_db": {"A-Reverb": -12.0}, "crossfade_assign": "A"},
+        {"track": 0, "mute": True, "volume_db": -6.0, "pan": -0.25,
+         "sends": {"0": 0.5}, "sends_db": {"A-Reverb": -12.0}, "crossfade_assign": "A"},
     ),
     "delete_track": ({"track": 3}, {"track": 3}),
     "duplicate_track": ({"track": 1}, {"track": 1}),
@@ -90,7 +96,46 @@ SAMPLES = {
                  {"method": "clips.create_session", "params": {"track": "$0.path", "slot": 0, "length_beats": 16}}],
          "stop_on_error": True},
     ),
-    # Composite tools run their own request flow (tests in test_compose_tools.py / test_arrange_tool.py).
+    # Phase 3 devices / browser / mixer / automation
+    "insert_device": ({"name": "Operator", "track": 2}, {"name": "Operator", "track": 2, "index": -1}),
+    "get_device": ({"device": DEVICE, "names": ["Frequency", 3]},
+                   {"device": DEVICE, "names": ["Frequency", 3], "pads": False}),
+    "set_device": (
+        {"device": DEVICE, "params": {"Frequency": {"text": "1 kHz"}, "Attack": 0.2, "Device On": True}, "name": None},
+        {"device": DEVICE, "params": {"Frequency": {"text": "1 kHz"}, "Attack": 0.2, "Device On": True}},
+    ),
+    "delete_device": ({"device": DEVICE}, {"device": DEVICE}),
+    "move_device": ({"device": DEVICE, "index": 0, "chain": CHAIN}, {"device": DEVICE, "index": 0, "chain": CHAIN}),
+    "insert_chain": ({"device": "live_set tracks 0 devices 0", "name": "Wet"},
+                     {"device": "live_set tracks 0 devices 0", "index": -1, "name": "Wet"}),
+    "set_chain": ({"chain": CHAIN, "volume_db": -3.0, "mute": True, "solo": None},
+                  {"chain": CHAIN, "volume_db": -3.0, "mute": True}),
+    "simpler_set_sample": ({"device": DEVICE, "path": "/tmp/kick.wav", "playback_mode": 1},
+                           {"device": DEVICE, "path": "/tmp/kick.wav", "playback_mode": 1}),
+    "load_browser_item": (
+        {"uri": "query:AudioFx#Utility", "root": "audio_effects", "name_path": ["Utility"], "track": 1},
+        {"uri": "query:AudioFx#Utility", "root": "audio_effects", "name_path": ["Utility"], "track": 1},
+    ),
+    "get_track_routing": ({"track": "live_set master_track"}, {"track": "live_set master_track"}),
+    "set_track_routing": ({"track": 0, "output_type": "Sends Only", "monitor": "in", "input_type": None},
+                          {"track": 0, "output_type": "Sends Only", "monitor": "in"}),
+    "get_mixer_snapshot": ({}, {}),
+    "get_automation": ({"clip": CLIP, "param": "Frequency", "device": DEVICE, "times": [1.0, 3.0]},
+                       {"clip": CLIP, "param": "Frequency", "device": DEVICE, "times": [1.0, 3.0]}),
+    "set_automation": (
+        {"clip": CLIP, "param": "live_set tracks 0 mixer_device volume",
+         "points": [{"time": 0, "norm": 0.2}, {"time": 2, "text": "-6 dB"}, {"time": 3, "item": 1, "db": None}],
+         "mode": "linear"},
+        {"clip": CLIP, "param": "live_set tracks 0 mixer_device volume",
+         "points": [{"time": 0.0, "norm": 0.2}, {"time": 2.0, "text": "-6 dB"}, {"time": 3.0, "item": 1}],
+         "mode": "linear", "replace": True},
+    ),
+    "clear_automation": ({"clip": CLIP, "all": True}, {"clip": CLIP, "all": True}),
+    # Composite tools run their own request flow (tests in test_compose_tools.py / test_arrange_tool.py,
+    # test_browser_tools.py, test_mixer_tools.py, test_catalog.py).
+    "browser_search": None,
+    "get_meters": None,
+    "device_catalog": None,
     "compose_chords": None,
     "compose_drums": None,
     "compose_bass": None,

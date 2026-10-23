@@ -42,9 +42,12 @@ def register(mcp: MCPServer) -> None:
         pan: Annotated[float | None, Field(ge=-1, le=1)] = None,
         send_index: Annotated[int | None, Field(ge=0)] = None,
         send_value: Annotated[float | None, Field(ge=0, le=1)] = None,
+        sends: Annotated[dict[str, Annotated[float, Field(ge=0, le=1)]] | None, Field(min_length=1)] = None,
+        sends_db: Annotated[dict[str, float] | None, Field(min_length=1)] = None,
+        crossfade_assign: Literal["A", "none", "B"] | None = None,
     ) -> dict[str, Any]:
         """Set track properties; only the given keys are written (volume and volume_db are exclusive).
-        volume raw 0-1, volume_db in dB (e.g. -6), pan -1..1, send_value raw 0-1 with send_index, color_index 0-69.
+        volume raw 0-1, volume_db in dB (e.g. -6), pan -1..1, sends {"0"|"A"|"A-Reverb": raw 0-1}, sends_db {"A-Reverb": -12}, send_index+send_value, color_index 0-69.
         Returns the track re-read after the change. One request = one undo step; use `batch` to group."""
         return call(ctx, "set_track", locals())
 

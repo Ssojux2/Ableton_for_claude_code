@@ -37,3 +37,30 @@
   - Claude Code 세션에서 "90BPM lo-fi 8마디: 드럼·베이스·Rhodes 코드"를 시켜 본다. batch 하나로 되고, Cmd+Z 한 번에 트랙 세 개까지 사라져야 한다.
   - 이어서 "코드를 반음 올려서 verse·chorus로 Arrangement에 깔아줘"를 시켜 본다.
 
+## Phase 3 — 사운드 디자인·믹싱 (구현·자동 검증 완료, 2026-10-23)
+
+- 설계: `docs/design/phase-3.md`(fable-planner)
+- 구현:
+  - Remote Script 0.3.0: devices, browser, automation, mixer 핸들러
+  - MCP 도구 18개(합계 56개)
+  - 스크립트 3개(카탈로그, 인덱스, smoke)
+  - 스킬 2개(`ableton-sound-design`, `ableton-mix`)
+  - `delete_device`를 ask에 넣었다.
+- 자동 검증:
+  - Remote Script 오프라인 테스트 79개 통과
+  - MCP 테스트 236개 통과
+  - `smoke_sound.py` 32 pass / 0 fail / 11 info
+  - `smoke_live.py` 31/31, `smoke_compose.py` 10/10
+- 카탈로그:
+  - 장치 65개(실패 2개: Drum Sampler, Auto Pan)
+  - 브라우저 인덱스 8611개, 빌드 52.5초
+- Live에서 확인한 주요 동작(자세한 것은 `api-findings.md`):
+  - 브라우저 로드는 undo 단계를 따로 만든다.
+  - 악기 로드는 기존 악기를 교체한다.
+  - 마스터 출력 이름은 "Main"이다.
+  - 리턴 이름 앞에 글자가 붙는다.
+  - Arrangement 클립 엔벨로프는 안 된다.
+- 남은 사용자 확인:
+  - Claude Code 세션에서 "Phase 2 로파이 트랙에 드럼킷·베이스·Rhodes 악기와 리버브 리턴을 걸어서 소리 나게 해줘"를 시켜 본다. 소리가 나고 리버브가 들려야 한다. 킷 로드는 undo가 한 번 더 필요하다.
+  - "Rhodes에 필터 스윕 자동화 8마디 넣고 전체 밸런스 잡아줘"를 시켜 본다.
+

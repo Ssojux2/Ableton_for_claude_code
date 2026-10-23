@@ -25,6 +25,9 @@ SUMMARY_PROPS = {
     "DeviceParameter": ("name original_name value min max default_value is_quantized is_enabled display_value "
                         "state automation_state"),
     "View": "selected_track selected_scene detail_clip highlighted_clip_slot selected_parameter",
+    "Chain": "name mute solo color_index is_auto_colored",
+    "DrumPad": "note name mute solo",
+    "DrumChain": "name mute solo in_note out_note choke_group",
 }
 
 # class kind -> method -> argument spec. Spec types: int float bool str obj notes ids
@@ -37,6 +40,7 @@ CALL_ALLOWLIST = {
         "tap_tempo": (), "jump_by": ("float",), "capture_and_insert_scene": (),
         "move_device": ("obj", "obj", "int"), "get_current_beats_song_time": (),
         "trigger_session_record": (), "re_enable_automation": (),
+        "find_device_position": ("obj", "obj", "int"),
     },
     "View": {"select_device": ("obj",)},
     "Track": {
@@ -58,7 +62,9 @@ CALL_ALLOWLIST = {
     },
     "Scene": {"fire": (), "fire_as_selected": ()},
     "Device": {"store_chosen_bank": ("int", "int")},
-    "RackDevice": {"insert_chain": ("int",)},
+    "RackDevice": {"insert_chain": ("int",), "add_macro": (), "remove_macro": (), "copy_pad": ("int", "int")},
+    "Chain": {"delete_device": ("int",), "insert_device": ("str", "int")},
+    "DrumPad": {"delete_all_chains": ()},
     "SimplerDevice": {"replace_sample": ("str",), "crop": (), "reverse": ()},
     "DeviceParameter": {"str_for_value": ("float",), "re_enable_automation": ()},
     "Application": {"get_version_string": (), "show_message": ("str",)},
@@ -70,6 +76,8 @@ MAX_DESCRIBE_PROPS = 64
 def _kinds(obj):
     name = lom_path.type_name(obj)
     kinds = [name]
+    if name == "DrumChain":
+        kinds.append("Chain")
     if lom_path.is_device(obj) and name != "Device":
         kinds.append("Device")
     return kinds

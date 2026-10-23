@@ -6,12 +6,17 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 from ._common import clean_params, forward, tool
+from .automation import PointList
 from .notes import NoteList, NoteModList
 
 MAX_OPS = 64
 
-# Item-level validation that would otherwise only happen in the tool's own signature.
-_NOTE_ADAPTERS = {"add_notes": TypeAdapter(NoteList), "modify_notes": TypeAdapter(NoteModList)}
+# Item-level validation that would otherwise only happen in the tool's own signature: tool -> (param, adapter).
+_ITEM_ADAPTERS = {
+    "add_notes": ("notes", TypeAdapter(NoteList)),
+    "modify_notes": ("notes", TypeAdapter(NoteModList)),
+    "set_automation": ("points", TypeAdapter(PointList)),
+}
 
 
 class BatchOp(BaseModel):
@@ -54,12 +59,12 @@ def build_ops(ctx: Context, ops: list[BatchOp]) -> tuple[list[dict[str, Any]], d
             generated[i] = count
             continue
         params = dict(op.params)
-        adapter = _NOTE_ADAPTERS.get(op.tool)
-        if adapter is not None and isinstance(params.get("notes"), list):
+        field, adapter = _ITEM_ADAPTERS.get(op.tool, (None, None))
+        if adapter is not None and isinstance(params.get(field), list):
             try:
-                params["notes"] = adapter.validate_python(params["notes"])
+                params[field] = adapter.validate_python(params[field])
             except ValidationError as e:
-                raise ToolError(f"ops[{i}] ({op.tool}): invalid notes: {e}. Nothing was run.") from e
+                raise ToolError(f"ops[{i}] ({op.tool}): invalid {field}: {e}. Nothing was run.") from e
         wire.append({"method": spec.method, "params": clean_params(params)})
     return wire, generated
 
@@ -73,7 +78,7 @@ def register(mcp: MCPServer) -> None:
     ) -> dict[str, Any]:
         """Run up to 64 tool calls in order as [{"tool", "params"}]; a param string "$N.field" takes op N's result field, e.g. [{"tool":"create_track","params":{"kind":"midi"}}, {"tool":"create_session_clip","params":{"track":"$0.path","slot":0,"length_beats":16}}].
         The whole batch is one undo step: one Cmd+Z (or transport undo) reverts everything the batch changed. Ops that succeeded are not rolled back when a later op fails.
-        Refused inside batch: delete_track/scene/clip, remove_notes, lom_set, lom_call, transport undo/redo, transform_notes, arrange_sections; compose_* need clip ("$N.path"). stop_on_error skips the remaining ops after a failure. duplicate_track/duplicate_scene split the undo step (Live makes them their own step)."""
+        Refused inside batch: delete_track/scene/clip/device, remove_notes, lom_set, lom_call, transport undo/redo, transform_notes, arrange_sections, browser_search, device_catalog, get_meters; compose_* need clip ("$N.path"); load_browser_item gives "$N.loaded.path". stop_on_error skips the remaining ops after a failure. duplicate_track/duplicate_scene/load_browser_item split the undo step (Live makes them their own step)."""
         wire, generated = build_ops(ctx, ops)
         result = forward(ctx, "batch", {"ops": wire, "stop_on_error": stop_on_error})
         results = result.get("results")

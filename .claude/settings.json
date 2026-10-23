@@ -9,7 +9,8 @@
       "mcp__ableton__delete_clip",
       "mcp__ableton__remove_notes",
       "mcp__ableton__lom_set",
-      "mcp__ableton__lom_call"
+      "mcp__ableton__lom_call",
+      "mcp__ableton__delete_device"
     ]
   }
 }
