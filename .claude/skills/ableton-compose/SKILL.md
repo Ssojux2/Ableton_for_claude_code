@@ -15,7 +15,7 @@ description: Ableton Live에서 코드·드럼·베이스·멜로디를 compose_
 6. 곡 구조는 Session 클립을 만든 뒤 `arrange_sections`로 Arrangement에 깐다.
 7. 고칠 때는 `transform_notes`를 쓴다(조옮김, 퀀타이즈, 스윙, 휴먼라이즈, 벨로시티, 스케일 맞춤). 요청 하나가 undo 한 단계다.
 
-**악기 주의:** 악기·장치 로드는 아직 도구가 없다(Phase 3). MIDI 트랙에 노트만 넣는다는 것과 "악기를 올려야 소리가 난다"는 것을 먼저 말한다.
+**악기:** compose 도구는 MIDI 노트만 만든다. 소리가 나려면 악기를 싣는다. 절차와 레시피는 `ableton-sound-design` 스킬에 있다.
 
 ## 2. 도구 요약
 
@@ -62,7 +62,7 @@ batch 안에서는 `compose_*`에 `clip`이 꼭 있어야 한다(`"$N.path"` 가
     pattern="x__.x__.x__.x__." gate=0.95 velocity=80 humanize=0.4 seed=3
 ```
 
-끝나면 `get_clip` 세 번으로 note_count를 확인하고 "악기를 올려야 소리가 난다"고 말한다.
+끝나면 `get_clip` 세 번으로 note_count를 확인한다. 소리가 필요하면 `ableton-sound-design`의 레시피로 악기를 싣는다.
 
 ### 하우스 (124 BPM)
 

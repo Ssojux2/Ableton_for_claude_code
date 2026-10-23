@@ -7,7 +7,8 @@ import sys
 _MODULES = (
     "log", "dispatcher", "lom_path", "serialize",
     "handlers.common", "handlers.core", "handlers.lom", "handlers.session", "handlers.tracks",
-    "handlers.scenes", "handlers.clips", "handlers.notes", "handlers.batch", "handlers.probe",
+    "handlers.scenes", "handlers.clips", "handlers.notes", "handlers.devices", "handlers.browser",
+    "handlers.automation", "handlers.mixer", "handlers.batch", "handlers.probe",
     "handlers", "server", "surface",
 )
 

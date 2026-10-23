@@ -217,6 +217,98 @@ class HandlerTest(_BridgeTestBase):
             del config.METHOD_TIMEOUTS["tracks.get"]
 
 
+class MixerTest(_BridgeTestBase):
+    """Phase 3: sends, routing, meters, mixer snapshot (docs/design/phase-3.md 5)."""
+
+    def test_track_sends(self):
+        t = self.call("tracks.set", {"track": 0, "sends_db": {"A-Reverb": -12}})
+        self.assertEqual(t["sends"][0]["text"], "-12.0 dB")
+        self.assertEqual(self.call("tracks.set", {"track": 0, "sends": {"0": 0.5}})["sends"][0]["value"], 0.5)
+        self.assertEqual(self.call("tracks.set", {"track": 0, "sends": {"A": 0.25}})["sends"][0]["value"], 0.25)
+        self.assertEqual(self.call("tracks.set", {"track": 0, "sends": {"reverb": 0.3}})["sends"][0]["value"], 0.3)
+        self.call("tracks.create", {"kind": "return", "name": "B-Delay"})
+        t = self.call("tracks.set", {"track": 1, "sends_db": {"B": -6}, "sends": {"A-Reverb": 0.1}})
+        self.assertEqual([s["name"] for s in t["sends"]], ["A-Reverb", "B-Delay"])
+        self.assertEqual((t["sends"][0]["value"], t["sends"][1]["text"]), (0.1, "-6.0 dB"))
+        self.assertInvalid("tracks.set", {"track": 0, "sends": {"C": 0.1}}, "out of range")
+        self.assertInvalid("tracks.set", {"track": 0, "sends": {"Nope": 0.1}}, "no return track 'Nope'")
+        self.assertInvalid("tracks.set", {"track": 0, "sends": {"-": 0.1}}, "ambiguous send")
+        self.assertInvalid("tracks.set", {"track": 0, "mute": True, "sends": {"0": 2.0}}, "out of range")
+        self.assertFalse(self.song.tracks[0].mute)  # sends are validated before anything is written
+
+    def test_crossfade_assign(self):
+        t = self.call("tracks.set", {"track": 0, "crossfade_assign": "B"})
+        self.assertEqual((t["crossfade_assign"], self.song.tracks[0].mixer_device.crossfade_assign), ("B", 2))
+        self.assertInvalid("tracks.set", {"track": 0, "crossfade_assign": "C"}, "crossfade_assign")
+        self.assertInvalid("tracks.set", {"track": "live_set master_track", "crossfade_assign": "A"}, "master")
+
+    def test_track_get_routing_summary(self):
+        routing = self.call("tracks.get", {"track": 0})["routing"]
+        self.assertEqual(routing, {"input": "All Ins", "input_channel": "All Channels", "output": "Master",
+                                   "output_channel": "Track In", "monitor": "auto"})
+        master = self.call("tracks.get", {"track": "live_set master_track"})["routing"]
+        self.assertEqual((master["input"], master["output"], master["monitor"]), (None, "Master", None))
+
+    def test_routing_get_and_set(self):
+        r = self.call("tracks.routing", {"track": 0})
+        self.assertEqual(r["input"]["type"], {"name": "All Ins", "id": 1})
+        self.assertEqual(r["input"]["types"], ["All Ins", "Computer Keyboard", "No Input"])
+        self.assertEqual(r["output"]["types"], ["Master", "Sends Only"])
+        self.assertEqual((r["monitor"], r["monitors"]), ("auto", ["in", "auto", "off"]))
+        master = self.call("tracks.routing", {"track": "live_set master_track"})
+        self.assertNotIn("input", master)
+        self.assertIsNone(master["monitor"])
+        r = self.call("tracks.set_routing", {"track": 0, "output_type": "sends only", "input_type": "All Ins",
+                                             "input_channel": "ch. 1", "monitor": "in"})
+        self.assertEqual((r["output"]["type"]["name"], r["output"]["channel"]), ("Sends Only", None))
+        self.assertEqual((r["input"]["channel"]["name"], r["monitor"]), ("Ch. 1", "in"))
+        self.assertEqual(self.song.tracks[0].current_monitoring_state, 0)
+        r = self.call("tracks.set_routing", {"track": 0, "input_type": "computer"})  # unique substring
+        self.assertEqual(r["input"]["type"]["name"], "Computer Keyboard")
+        self.assertInvalid("tracks.set_routing", {"track": 0, "input_type": "in"},
+                           "ambiguous input type 'in': All Ins, No Input")
+        self.assertInvalid("tracks.set_routing", {"track": 0, "output_type": "Bus"}, "available: Master, Sends Only")
+        self.assertInvalid("tracks.set_routing", {"track": 0, "monitor": "maybe"}, "monitor")
+        self.assertInvalid("tracks.set_routing", {"track": "live_set return_tracks 0", "monitor": "in"},
+                           "no monitoring")
+        self.assertEqual(self.song.tracks[0].input_routing_type.display_name, "Computer Keyboard")
+
+    def test_meters(self):
+        track = self.song.tracks[0]
+        track.output_meter_left, track.output_meter_right, track.output_meter_level = 0.51234, 0.4, 0.51234
+        self.song.tracks[1].has_audio_output = False
+        self.song.tracks[1].output_meter_level = 0.9
+        m = self.call("tracks.meters")
+        self.assertEqual(m["tracks"][0], {"i": 0, "name": "1-MIDI", "l": 0.5123, "r": 0.4, "level": 0.5123})
+        self.assertEqual(m["tracks"][1]["level"], 0.0)
+        self.assertEqual(m["returns"], [{"i": 0, "name": "A-Reverb", "l": 0.0, "r": 0.0, "level": 0.0}])
+        self.assertEqual(m["master"], {"l": 0.0, "r": 0.0, "level": 0.0})
+        only = self.call("tracks.meters", {"tracks": [1, "live_set tracks 0"], "returns": False, "master": False})
+        self.assertEqual([t["i"] for t in only["tracks"]], [1, 0])
+        self.assertEqual(set(only), {"tracks"})
+        self.assertFalse(self.bridge._dispatcher._meta["tracks.meters"]["undo_step"])
+
+    def test_mixer_snapshot(self):
+        self.call("devices.insert", {"track": 0, "name": "Auto Filter"})
+        self.call("devices.set", {"device": "live_set tracks 0 devices 0", "on": False})
+        self.song.tracks[1].mute = True
+        for _ in range(6):
+            self.call("tracks.create", {"kind": "midi"})
+        snap = self.call("session.mixer")
+        self.assertEqual(snap["return_names"], ["A-Reverb"])
+        t0, t1 = snap["tracks"][:2]
+        self.assertEqual(t0, {"i": 0, "name": "1-MIDI", "kind": "midi", "vol": "0.0 dB", "vol_raw": 0.85, "pan": "C",
+                              "sends": ["-59.5 dB"], "out": "Master", "devices": [["Auto Filter", False]]})
+        self.assertTrue(t1["mute"])
+        self.assertNotIn("solo", t1)
+        self.assertEqual(snap["returns"][0]["out"], "Master")
+        self.assertEqual(set(snap["master"]), {"vol", "vol_raw", "pan", "devices"})
+        self.assertEqual(len(snap["tracks"]), 8)
+        self.assertLess(len(json.dumps(snap)), 3072)
+        for name in ("session.mixer", "tracks.routing"):
+            self.assertFalse(self.bridge._dispatcher._meta[name]["undo_step"])
+
+
 class UndoModeTest(_BridgeTestBase):
     """docs/design/phase-1-undo.md section 5, tests (a)-(h)."""
 

@@ -131,7 +131,7 @@ Ableton_CC/
   mcp_server/{pyproject.toml, src/ableton_cc/{server.py, bridge_client.py, tools/*.py, theory/*.py}, tests/}
   m4l/ClaudePanel/{ClaudePanel.amxd, agent/src/*.ts, ui/index.html}
   catalog/{devices.json, browser_index.json}
-  scripts/{install.sh, produce.sh, dump_device_catalog.py, smoke_live.py}
+  scripts/{install.sh, produce.sh, dump_device_catalog.py, build_browser_index.py, smoke_live.py, smoke_compose.py, smoke_sound.py}
   .claude/{settings.json, skills/*, agents/{session-auditor, fable-planner, fable-escalation}.md}
   docs/{PLAN.md, api-findings.md, design/phase-N.md, escalations/NNN-*.md}
   .mcp.json  CLAUDE.md
@@ -203,13 +203,14 @@ Ableton_CC/
 - Session→Arrangement 배치(`duplicate_clip_to_arrangement` 기반). take lane은 `lom_call create_take_lane`로 충분해 전용 도구를 두지 않는다
 - `ableton-compose` 스킬
 
-**Phase 3. 사운드 디자인·믹싱 (≈1–1.5주)**
-- 브라우저 인덱스, 장치 삽입·로드, 파라미터 읽기·쓰기
-- rack/chain/drum, Simpler 샘플 교체
-- 믹서·라우팅·센드·미터
-- clip envelope 자동화
-- 장치 카탈로그 생성
-- `ableton-sound-design`, `ableton-mix` 스킬
+**Phase 3. 사운드 디자인·믹싱 (≈1–1.5주)** — 상세: `docs/design/phase-3.md`
+- Remote Script를 바꾼다(bridge 0.3.0): `devices.*`(get/set/insert/delete/move/insert_chain/set_chain/simpler_sample/dump), `browser.*`(list/find/load), `automation.*`(get/set/clear), `tracks.routing/set_routing/meters`, `session.mixer`
+- 브라우저 인덱스는 `catalog/browser_index.json`(`scripts/build_browser_index.py`가 `browser.list`를 반복 호출). `browser_search`는 인덱스를 쓰고 없으면 `browser.find`로 Live에서 찾는다. 로드는 `selected_track`을 바꿨다가 되돌리고 `device_index`로 위치를 맞춘다
+- 파라미터는 Remote Script가 이름으로 푼다(퍼지 매칭, 값은 raw·`text`·`db`·`norm`·`item`). `catalog/devices.json`(`scripts/dump_device_catalog.py`)은 모델·스킬이 이름을 미리 알기 위한 것
+- MCP 도구 18개 추가(합계 56): browser 2, devices 9(`device_catalog` 포함), mixer 4, automation 3. `delete_device`만 `permissions.ask`에 추가
+- 비목표: Arrangement 자동화 녹음, 드럼 패드에 샘플 넣기(hotswap). 드럼은 `drums` 루트의 킷 프리셋을 로드한다
+- `ableton-sound-design`, `ableton-mix` 스킬; `scripts/smoke_sound.py`가 미검증 API마다 단계를 둔다(소리 확인 = 미터 > 0)
+- 완료 조건: "Phase 2 로파이 트랙에 드럼킷·베이스·Rhodes 악기와 리버브 리턴을 걸어서 소리 나게 해줘"가 batch 하나로 되고 소리가 난다
 
 **Phase 4. Claude Code 다듬기 (≈3일)**
 - `CLAUDE.md`, 권한 설정, `session-auditor`

@@ -110,3 +110,51 @@
   - 그래서 `arrange_sections`는 `clips.get`의 `length`로 다음 위치를 계산하면 된다.
 - 복제 40개짜리 batch는 1.1초 걸렸다. batch 시간 제한(30초)과 64개 단위 분할은 그대로 둔다.
 
+## Phase 3 smoke (2026-10-23, `scripts/smoke_sound.py` 32 pass / 0 fail / 11 info)
+
+- `Device.type`의 `to_json` 값은 `'instrument'`(enum `.name`)다.
+- Live 내장 Python에는 `difflib`이 있다(`'volme'`가 Volume으로 풀렸다).
+- 파라미터 쓰기:
+  - Operator 파라미터는 195개다.
+  - `{"db": -12}` → "-12 dB", `{"item": "High-pass"}`, `{"norm": 0.5}` 모두 정확하다.
+  - text 왕복 오차는 0.01 % 이내다.
+- Rack:
+  - `Chain.insert_device`, `Chain.delete_device`가 된다. `move_device`로 체인 안에 넣을 수도 있다.
+  - `ChainMixerDevice`의 volume/mute 쓰기가 된다.
+  - **장치를 옮기면 뒤 장치들의 인덱스(경로)가 바뀐다.** 옮긴 뒤에는 결과의 `target`과 `devices` 경로를 쓴다.
+- 브라우저:
+  - `audio_effects` 1단계 목록은 47개이고 2 ms 걸렸다.
+  - `find Utility`는 1059번 방문해서 찾았다.
+  - `drums` 2단계 목록은 146개(pending 17)이고 5 ms 걸렸다.
+- `browser.load`:
+  - 악기가 있는 트랙에 악기를 로드하면 **교체된다**(`replaced=true`, 300~770 ms).
+  - batch 안에서도 **undo 단계를 따로 만든다**. batch를 undo 한 번 하면 로드만 되돌아가고, 같은 batch에서 만든 트랙은 남는다. `load_browser_item`·`batch` 도구 설명과 sound-design 스킬에 적었다.
+- `insert_device`로 악기가 있는 트랙에 두 번째 악기를 넣으면 Live가 거부한다("Device chains cannot have more than one instrument each").
+- Drum Rack 킷(`505 Core Kit.adg`) 로드 뒤 채워진 패드는 16개다. DrumPad 멤버는 `chains, mute, name, note, solo`다.
+- Simpler `replace_sample`이 된다. `playback_mode` 쓰기도 된다.
+- 리턴 트랙:
+  - 이름을 주면 Live가 글자를 붙인다(`CC_SOUND_RET` → `C-CC_SOUND_RET`). 이름으로 정리할 때는 부분 일치로 찾는다.
+  - 리턴 트랙에 `insert_device`가 된다. `crossfade_assign` 쓰기도 된다.
+- 라우팅:
+  - Live 12의 마스터 출력 이름은 **"Main"**이다(출력 목록: Ext. Out, Main, 다른 트랙들, Sends Only).
+  - routing 객체의 `identifier`는 None으로 나온다. `display_name`은 정상이다.
+  - 모니터 in/auto/off 쓰기가 된다.
+- 미터:
+  - Operator로 C3를 재생하는 중 트랙 `output_meter_level` 피크는 0.87이었다(raw).
+  - `tracks.create`는 새 트랙을 선택 트랙으로 만든다.
+- 자동화:
+  - Session 클립 엔벨로프의 steps·linear·clear, 믹서 볼륨 엔벨로프가 된다.
+  - **Arrangement 클립 엔벨로프는 Live가 거부한다**("Not a session clip"). 도구 설명과 스킬에 적었다.
+
+## Phase 3 카탈로그 (2026-10-23)
+
+- `catalog/devices.json`: 장치 65개를 덤프했다. 실패는 2개다.
+  - `Drum Sampler`, `Auto Pan`이 "Device ... not found"로 실패했다. Live 12.4.6에서 이름이 다르거나 없다. 확인되면 `scripts/dump_device_catalog.py`의 목록을 고친다.
+- 레시피 이름 확인:
+  - Utility의 게인 파라미터는 `Output`이다(`Gain` 없음).
+  - Echo의 믹스 파라미터는 `Dry Wet`이고, Reverb·Redux는 `Dry/Wet`이다.
+- `catalog/browser_index.json`: 항목 8611개, 52.5초, 1.9 MB.
+  - 루트별: instruments 2500, drums 2998, audio_effects 1032, midi_effects 150, sounds 1856, plugins 42, max_for_live 3, user_library 30.
+  - user_library는 30개인데 41초 걸렸다. 폴더를 펼치는 비용이 크다.
+- `browser_search`가 인덱스만으로 `Utility`, `Electric`, `505 Core Kit.adg`를 찾는다(Live 요청 없음).
+

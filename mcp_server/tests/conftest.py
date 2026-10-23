@@ -20,6 +20,15 @@ def anyio_backend():
     return "asyncio"
 
 
+@pytest.fixture(autouse=True)
+def catalog_dir(tmp_path: Path, monkeypatch) -> Path:
+    """An empty catalog folder per test, so the repo's catalog/*.json never leaks into tests."""
+    path = tmp_path / "catalog"
+    path.mkdir()
+    monkeypatch.setenv("ABLETON_CC_CATALOG_DIR", str(path))
+    return path
+
+
 @pytest.fixture
 def token_file(tmp_path: Path) -> Path:
     path = tmp_path / "token"

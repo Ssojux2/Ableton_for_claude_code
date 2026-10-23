@@ -48,9 +48,27 @@ class MidiNote:
         return MidiNote(**{f: getattr(self, f) for f in self.FIELDS})
 
 
+class LiveEnum(int):
+    """Like Boost.Python enums: an int subclass with a `name`."""
+
+    def __new__(cls, value, name):
+        obj = int.__new__(cls, value)
+        obj.name = name
+        return obj
+
+
+DEVICE_TYPES = {"instrument": LiveEnum(1, "instrument"), "audio_effect": LiveEnum(2, "audio_effect"),
+                "midi_effect": LiveEnum(4, "midi_effect")}
+INSTRUMENTS = ("Operator", "Electric", "Simpler", "Drum Rack", "Instrument Rack", "Wavetable", "Drift",
+               "Analog", "Sampler")
+MIDI_EFFECTS = ("Arpeggiator", "Chord", "MIDI Effect Rack", "Scale", "Velocity")
+RACK_CLASSES = {"Drum Rack": "DrumGroupDevice", "Instrument Rack": "InstrumentGroupDevice",
+                "MIDI Effect Rack": "MidiEffectGroupDevice"}
+
+
 @_live_class
 class DeviceParameter(LiveObject):
-    def __init__(self, parent, name, value, low, high, kind="volume"):
+    def __init__(self, parent, name, value, low, high, kind="volume", items=None):
         self.canonical_parent = parent
         self.name = name
         self.original_name = name
@@ -58,17 +76,28 @@ class DeviceParameter(LiveObject):
         self.min = low
         self.max = high
         self.default_value = value
-        self.is_quantized = False
+        self.is_quantized = items is not None
+        self.value_items = list(items or [])
         self.is_enabled = True
         self.kind = kind
+        self.state = LiveEnum(0, "enabled")
+        self.automation_state = LiveEnum(0, "none")
 
     def str_for_value(self, value):
+        if self.is_quantized and self.value_items:
+            return self.value_items[int(round(value - self.min))]
         if self.kind == "volume":
-            return "%.1f dB" % round((value - 0.85) * 70.0, 1)
+            return "%.1f dB" % (round((value - 0.85) * 70.0, 1) + 0.0)
         if self.kind == "pan":
             if abs(value) < 1e-9:
                 return "C"
             return "%d%s" % (round(abs(value) * 50), "L" if value < 0 else "R")
+        if self.kind == "hz":
+            return "%.0f Hz" % (20 + value * 980)
+        if self.kind == "percent":
+            return "%.0f %%" % (value * 100)
+        if self.kind == "label":
+            return "Off" if value < 0.5 else "Fast"
         return "%.2f" % value
 
     @property
@@ -83,20 +112,157 @@ class MixerDevice(LiveObject):
         self.volume = DeviceParameter(self, "Track Volume", 0.85, 0.0, 1.0, "volume")
         self.panning = DeviceParameter(self, "Track Panning", 0.0, -1.0, 1.0, "pan")
         self.sends = []
+        self.crossfade_assign = 1
+
+
+def device_type(name):
+    base = name
+    if base in INSTRUMENTS:
+        return DEVICE_TYPES["instrument"]
+    if base in MIDI_EFFECTS:
+        return DEVICE_TYPES["midi_effect"]
+    return DEVICE_TYPES["audio_effect"]
 
 
 @_live_class
 class Device(LiveObject):
-    def __init__(self, track, name, class_name):
+    def __init__(self, track, name, class_name, rich=False, kind=None):
         self.canonical_parent = track
         self.name = name
         self.class_name = class_name
         self.class_display_name = name
-        self.type = 1
+        self.type = device_type(kind or name)
         self.is_active = True
         self.can_have_chains = False
         self.can_have_drum_pads = False
         self.parameters = [DeviceParameter(self, "Device On", 1.0, 0.0, 1.0, "plain")]
+        if rich:
+            gain = DeviceParameter(self, "Volume", 0.85, 0.0, 1.0, "volume")
+            gain.original_name = "Gain"
+            self.parameters += [
+                DeviceParameter(self, "Frequency", 0.5, 0.0, 1.0, "hz"),
+                DeviceParameter(self, "Filter Type", 0.0, 0.0, 2.0, items=["Lowpass", "Highpass", "Bandpass"]),
+                gain,
+                DeviceParameter(self, "Dry/Wet", 1.0, 0.0, 1.0, "percent"),
+            ]
+
+
+@_live_class
+class ChainMixerDevice(LiveObject):
+    def __init__(self, chain):
+        self.canonical_parent = chain
+        self.volume = DeviceParameter(self, "Chain Volume", 0.85, 0.0, 1.0, "volume")
+        self.panning = DeviceParameter(self, "Chain Pan", 0.0, -1.0, 1.0, "pan")
+        self.sends = []
+        self.chain_activator = DeviceParameter(self, "Chain Activator", 1.0, 0.0, 1.0, "plain")
+
+
+class _DeviceContainer:
+    def insert_device(self, name, index):
+        if name.startswith("No Such"):
+            raise RuntimeError("Unknown device: '%s'" % name)
+        device = make_device(self, name)
+        self.devices.insert(index, device)
+        return device
+
+    def delete_device(self, index):
+        del self.devices[index]
+
+
+@_live_class
+class Chain(LiveObject, _DeviceContainer):
+    def __init__(self, rack, name="Chain"):
+        self.canonical_parent = rack
+        self.name = name
+        self.mute = False
+        self.solo = False
+        self.color_index = 0
+        self.is_auto_colored = True
+        self.devices = []
+        self.mixer_device = ChainMixerDevice(self)
+
+
+@_live_class
+class DrumChain(Chain):
+    def __init__(self, rack, name="Chain", note=36):
+        Chain.__init__(self, rack, name)
+        self.in_note = note
+        self.out_note = 60
+        self.choke_group = 0
+
+
+@_live_class
+class DrumPad(LiveObject):
+    def __init__(self, rack, note):
+        self.canonical_parent = rack
+        self.note = note
+        self.name = "Empty"
+        self.mute = False
+        self.solo = False
+        self.chains = []
+
+
+@_live_class
+class RackDevice(Device):
+    def __init__(self, parent, name, class_name, drums=False):
+        Device.__init__(self, parent, name, class_name, kind=name)
+        self.can_have_chains = True
+        self.can_have_drum_pads = drums
+        self.chains = []
+        self.return_chains = []
+        self.drum_pads = [DrumPad(self, note) for note in range(128)] if drums else []
+        self.parameters += [DeviceParameter(self, "Macro %d" % (i + 1), 0.0, 0.0, 127.0, "plain")
+                            for i in range(8)]
+
+    def insert_chain(self, index):
+        chain = (DrumChain if self.can_have_drum_pads else Chain)(self)
+        self.chains.insert(index, chain)
+        return chain
+
+    def add_pad_chain(self, note, name):
+        """Test helper: what loading a kit does to one pad."""
+        pad = self.drum_pads[note]
+        pad.name = name
+        chain = DrumChain(pad, name, note)
+        pad.chains.append(chain)
+        return pad
+
+
+class Sample:
+    def __init__(self, path):
+        self.file_path = path
+        self.length = 44100
+
+
+@_live_class
+class SimplerDevice(Device):
+    def __init__(self, parent, name="Simpler"):
+        Device.__init__(self, parent, name, "OriginalSimpler", rich=True, kind="Simpler")
+        self.sample = None
+        self.playback_mode = LiveEnum(0, "classic")
+
+    def replace_sample(self, path):
+        self.sample = Sample(path)
+
+
+@_live_class
+class PluginDevice(Device):
+    def __init__(self, parent, name):
+        Device.__init__(self, parent, name, "PluginDevice", kind="Operator")
+
+
+def make_device(parent, name, display_name=None):
+    """What Track/Chain.insert_device builds for `name` (also used by Browser.load_item)."""
+    label = display_name or name
+    if "Rack" in name:
+        rack_class = RACK_CLASSES.get(name, "AudioEffectGroupDevice")
+        return RackDevice(parent, label, rack_class, drums=(name == "Drum Rack"))
+    if name == "Simpler":
+        return SimplerDevice(parent, label)
+    if name.startswith("Plugin"):
+        return PluginDevice(parent, label)
+    device = Device(parent, label, name.replace(" ", ""), rich=True, kind=name)
+    return device
 
 
 @_live_class
@@ -120,6 +286,8 @@ class Clip(LiveObject):
         self.signature_denominator = 4
         self._notes = {}
         self._next_id = 1
+        self.envelopes = {}
+        self.envelope_log = []
 
     @property
     def end_time(self):
@@ -177,6 +345,57 @@ class Clip(LiveObject):
     def stop(self):
         self.is_triggered = False
 
+    # ---- envelopes: keyed by parameter identity; params must belong to the clip's track ----
+
+    def _track(self):
+        parent = self.canonical_parent
+        return parent.canonical_parent if type(parent).__name__ == "ClipSlot" else parent
+
+    def _check_param(self, param):
+        node = param
+        for _ in range(12):
+            node = getattr(node, "canonical_parent", None)
+            if node is None or type(node).__name__ == "Track":
+                break
+        if node is not self._track():
+            raise RuntimeError("Invalid parameter")
+
+    def automation_envelope(self, param):
+        self._check_param(param)
+        return self.envelopes.get(id(param))
+
+    def create_automation_envelope(self, param):
+        self._check_param(param)
+        if id(param) in self.envelopes:
+            raise RuntimeError("Envelope already exists")
+        env = AutomationEnvelope(param)
+        self.envelopes[id(param)] = env
+        return env
+
+    def clear_envelope(self, param):
+        self.envelope_log.append("clear")
+        self.envelopes.pop(id(param), None)
+
+    def clear_all_envelopes(self):
+        self.envelope_log.append("clear_all")
+        self.envelopes.clear()
+
+
+@_live_class
+class AutomationEnvelope:
+    def __init__(self, param):
+        self.param = param
+        self.steps = []  # (start, duration, value), later steps cover earlier ones
+
+    def insert_step(self, time, duration, value):
+        self.steps.append((time, duration, value))
+
+    def value_at_time(self, time):
+        for start, duration, value in reversed(self.steps):
+            if start - 1e-9 <= time < start + duration - 1e-9:
+                return value
+        return self.param.value
+
 
 @_live_class
 class ClipSlot(LiveObject):
@@ -209,7 +428,32 @@ class ClipSlot(LiveObject):
 
 
 @_live_class
-class Track(LiveObject):
+class RoutingType:
+    def __init__(self, display_name, identifier, channels=()):
+        self.display_name = display_name
+        self.identifier = identifier
+        self.channels = [RoutingChannel(c, "%s/%s" % (identifier, i)) for i, c in enumerate(channels)]
+
+
+@_live_class
+class RoutingChannel:
+    def __init__(self, display_name, identifier):
+        self.display_name = display_name
+        self.identifier = identifier
+
+
+def _routing_types(kind, midi):
+    if kind == "input":
+        if midi:
+            return [RoutingType("All Ins", 1, ["All Channels", "Ch. 1", "Ch. 2"]),
+                    RoutingType("Computer Keyboard", 2, ["All Channels"]), RoutingType("No Input", 3)]
+        return [RoutingType("Ext. In", 11, ["1", "2", "1/2"]), RoutingType("Resampling", 12, ["Post Mixer"]),
+                RoutingType("No Input", 13)]
+    return [RoutingType("Master", 21, ["Track In"]), RoutingType("Sends Only", 22)]
+
+
+@_live_class
+class Track(LiveObject, _DeviceContainer):
     def __init__(self, song, name, midi=True, n_slots=8):
         self.canonical_parent = song
         self.name = name
@@ -231,6 +475,54 @@ class Track(LiveObject):
         self.arrangement_clips = []
         self.take_lanes = []
         self.mixer_device = MixerDevice(self)
+        self.has_audio_output = True
+        self.output_meter_left = 0.0
+        self.output_meter_right = 0.0
+        self.output_meter_level = 0.0
+        self.no_input = False       # master: input routing raises
+        self.no_monitoring = False  # return/master: monitoring raises
+        self._monitoring = 1
+        self._routing = {}
+        for side in ("input", "output"):
+            types = _routing_types(side, midi)
+            self._routing[side] = {"types": types, "type": types[0], "channel": (types[0].channels or [None])[0]}
+
+    def _side(self, side):
+        if side == "input" and self.no_input:
+            raise RuntimeError("Master track has no input routing")
+        return self._routing[side]
+
+    def _set_type(self, side, value):
+        state = self._side(side)
+        state["type"] = value
+        state["channel"] = (value.channels or [None])[0]
+
+    def _set_channel(self, side, value):
+        self._side(side)["channel"] = value
+
+    input_routing_type = property(lambda self: self._side("input")["type"],
+                                  lambda self, v: self._set_type("input", v))
+    output_routing_type = property(lambda self: self._side("output")["type"],
+                                   lambda self, v: self._set_type("output", v))
+    input_routing_channel = property(lambda self: self._side("input")["channel"],
+                                     lambda self, v: self._set_channel("input", v))
+    output_routing_channel = property(lambda self: self._side("output")["channel"],
+                                      lambda self, v: self._set_channel("output", v))
+    available_input_routing_types = property(lambda self: list(self._side("input")["types"]))
+    available_output_routing_types = property(lambda self: list(self._side("output")["types"]))
+    available_input_routing_channels = property(lambda self: list(self._side("input")["type"].channels))
+    available_output_routing_channels = property(lambda self: list(self._side("output")["type"].channels))
+
+    def _get_monitoring(self):
+        if self.no_monitoring:
+            raise RuntimeError("no monitoring on this track")
+        return self._monitoring
+
+    def _set_monitoring(self, value):
+        self._get_monitoring()
+        self._monitoring = value
+
+    current_monitoring_state = property(_get_monitoring, _set_monitoring)
 
     def create_midi_clip(self, start, length):
         clip = Clip(self, length, arrangement=True, start_time=start)
@@ -246,10 +538,6 @@ class Track(LiveObject):
         self.arrangement_clips.append(copy)
         return copy
 
-    def insert_device(self, name, index):
-        device = Device(self, name, name.replace(" ", ""))
-        self.devices.insert(index, device)
-        return device
 
 
 @_live_class
@@ -307,11 +595,15 @@ class Song(LiveObject):
         self.can_redo = False
         self.undo_calls = 0
         self.undo_log = []  # "begin" / "end" calls, for undo bracketing tests
+        self.move_log = []
         self.scenes = [Scene(self, str(i + 1)) for i in range(n_scenes)]
         self.tracks = [Track(self, "%d-MIDI" % (i + 1), True, n_scenes) for i in range(n_tracks)]
-        self.return_tracks = [Track(self, "A-Reverb", False, 0)]
+        self.return_tracks = []
         self.master_track = Track(self, "Master", False, 0)
         self.master_track.can_be_armed = False
+        self.master_track.no_input = True
+        self.master_track.no_monitoring = True
+        self.create_return_track().name = "A-Reverb"
         self.view = View(self)
         self.view.selected_track = self.tracks[0] if self.tracks else None
         self.view.selected_scene = self.scenes[0]
@@ -325,6 +617,8 @@ class Song(LiveObject):
 
     def _new_track(self, index, midi):
         track = Track(self, "%d-%s" % (len(self.tracks) + 1, "MIDI" if midi else "Audio"), midi, len(self.scenes))
+        for n in range(len(self.return_tracks)):
+            track.mixer_device.sends.append(DeviceParameter(track.mixer_device, "%s-Send" % chr(65 + n), 0.0, 0.0, 1.0))
         self.tracks.insert(len(self.tracks) if index == -1 else index, track)
         return track
 
@@ -336,8 +630,20 @@ class Song(LiveObject):
 
     def create_return_track(self):
         track = Track(self, "R", False, 0)
+        track.no_monitoring = True
         self.return_tracks.append(track)
+        for t in self.tracks + self.return_tracks:  # like Live: every track gets a send per return
+            while len(t.mixer_device.sends) < len(self.return_tracks):
+                n = len(t.mixer_device.sends)
+                t.mixer_device.sends.append(DeviceParameter(t.mixer_device, "%s-Send" % chr(65 + n), 0.0, 0.0, 1.0))
         return track
+
+    def move_device(self, device, target, index):
+        self.move_log.append((device.name, index))
+        device.canonical_parent.devices.remove(device)
+        target.devices.insert(min(index, len(target.devices)), device)
+        device.canonical_parent = target
+        return index
 
     def create_scene(self, index):
         scene = Scene(self, "")
@@ -408,9 +714,92 @@ class Application(LiveObject):
         return 6
 
 
+@_live_class
+class BrowserItem:
+    def __init__(self, name, uri, children=(), is_device=False, is_folder=False, is_loadable=True, makes=None):
+        self.name = name
+        self.uri = uri
+        self._children = list(children)
+        self.is_device = is_device
+        self.is_folder = is_folder
+        self.is_loadable = is_loadable
+        self.makes = makes  # device name load_item builds
+        self.children_reads = 0
+
+    @property
+    def children(self):
+        self.children_reads += 1
+        return list(self._children)
+
+
+def _folder(name, children=()):
+    return BrowserItem(name, "folder:" + name, children, is_folder=True, is_loadable=False)
+
+
+@_live_class
+class Browser:
+    """Tree used by the browser tests; load_item puts a device on song.view.selected_track.
+
+    replace_instrument=True mimics Live replacing a track's instrument; False appends (both are
+    tested because which one Live does is unverified, docs/design/phase-3.md 4 (a)).
+    """
+
+    def __init__(self, song, replace_instrument=False):
+        self.song = song
+        self.replace_instrument = replace_instrument
+        self.loads = []          # (item name, selected track name at load time)
+        self.fail_next = False   # raise from load_item once
+        self.ignore_loads = False
+        self.audio_effects = _folder("Audio Effects", [
+            BrowserItem("Utility", "query:AudioFx#Utility", is_device=True, makes="Utility"),
+            BrowserItem("Reverb", "query:AudioFx#Reverb", is_device=True, makes="Reverb", children=[
+                BrowserItem("Hall.adv", "query:AudioFx#Reverb:FileId_1", makes="Reverb")]),
+        ])
+        self.instruments = _folder("Instruments", [
+            BrowserItem("Electric", "query:Synths#Electric", is_device=True, makes="Electric"),
+            BrowserItem("Operator", "query:Synths#Operator", is_device=True, makes="Operator"),
+        ])
+        self.drums = _folder("Drums", [
+            BrowserItem("Drum Rack", "query:Drums#Drum%20Rack", is_device=True, makes="Drum Rack", children=[
+                BrowserItem("Kit-Core 808.adg", "query:Drums#FileId_808", makes="Drum Rack")]),
+        ])
+        for root in ("midi_effects", "max_for_live", "plugins", "sounds", "samples", "packs", "user_library"):
+            setattr(self, root, _folder(root))
+        self.user_folders = []
+
+    def load_item(self, item):
+        track = self.song.view.selected_track
+        self.loads.append((item.name, track.name))
+        if self.fail_next:
+            self.fail_next = False
+            raise RuntimeError("load failed")
+        if self.ignore_loads:
+            return
+        label = item.name.rsplit(".", 1)[0] if "." in item.name else item.name
+        device = make_device(track, item.makes, label)
+        if item.name.endswith(".adg"):
+            device.add_pad_chain(36, "Kick 808")
+        if self.replace_instrument and device.type == DEVICE_TYPES["instrument"]:
+            for index, old in enumerate(track.devices):
+                if old.type == DEVICE_TYPES["instrument"]:
+                    track.devices[index] = device
+                    return
+        track.devices.append(device)
+
+
+def install_browser(song, replace_instrument=False):
+    """Give the fake Application a fresh browser bound to `song`."""
+    APP.browser = Browser(song, replace_instrument)
+    return APP.browser
+
+
+APP = Application()
+APP.browser = None
+
+
 def install_stubs():
     live = types.ModuleType("Live")
-    app = Application()
+    app = APP
 
     class CapSong:  # what probe.capabilities introspects
         def begin_undo_step(self):
