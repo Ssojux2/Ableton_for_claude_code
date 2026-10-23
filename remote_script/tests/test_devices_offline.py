@@ -82,6 +82,17 @@ class ParamHelperTest(_DeviceTestBase):
         self.assertInvalidCall(spec, freq, {"foo": 1}, fragment="expected a number")
         self.assertInvalidCall(spec, freq, {"text": "1", "norm": 0.1}, fragment="expected a number")
 
+    def test_text_on_sync_rate_without_items(self):
+        # Live's Auto Filter LFO Rate is quantized but has no value_items; "1/4" used to land on 1/64.
+        rate = fake_live.DeviceParameter(self.device, "LFO Rate", 21.0, 0.0, 21.0, kind="rate", items=[])
+        spec = common.value_from_spec
+        self.assertEqual(rate.str_for_value(spec(rate, {"text": "1/4"})), "1/4")
+        self.assertEqual(rate.str_for_value(spec(rate, {"text": "1 / 6"})), "1/6")
+        self.assertEqual(rate.str_for_value(spec(rate, {"text": "1/64"})), "1/64")
+        self.assertEqual(rate.str_for_value(spec(rate, {"text": "8"})), "8")
+        self.assertEqual(common.display_number("1/4"), 0.25)
+        self.assertEqual(common.display_number("16 / 16"), 1.0)
+
     def test_display_helpers(self):
         self.assertEqual(common.display_number("1.02 kHz"), 1020.0)
         self.assertEqual(common.display_number("1.20 s"), 1200.0)
