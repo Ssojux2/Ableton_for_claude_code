@@ -158,3 +158,12 @@
   - user_library는 30개인데 41초 걸렸다. 폴더를 펼치는 비용이 크다.
 - `browser_search`가 인덱스만으로 `Utility`, `Electric`, `505 Core Kit.adg`를 찾는다(Live 요청 없음).
 
+
+## 작업 세션: 로파이 8마디 (2026-10-23)
+
+- 클립 엔벨로프의 시작값:
+  - `create_automation_envelope(param)` 뒤 `insert_step(0, 0.25, v)`를 넣어도 `value_at_time(0)`은 **엔벨로프를 만들 때의 파라미터 값**을 돌려준다. 0.01부터는 `v`가 나온다. Auto Filter `Frequency`가 4 kHz인 상태에서 0.45(448 Hz)로 시작하는 스윕을 쓰자 t=0만 4.00 kHz로 읽혔다.
+  - 루프 시작에서 잠깐 튈 수 있다. 우회: 엔벨로프를 쓰기 전에 `set_device`로 파라미터를 첫 포인트 값에 맞춘다(같은 batch에서 `clear_automation` → `set_device` → `set_automation`). 이렇게 하면 t=0도 448 Hz로 읽힌다.
+  - 들리는 차이가 있는지는 확인하지 않았다(사용자 확인 필요).
+- `set_automation` 마지막 포인트를 클립 길이(32.0)와 같게 주면 `end must be after the last point time`으로 거부된다. 마지막 포인트는 길이보다 앞(예: 31.75)에 둔다.
+- 미터: 트랙 볼륨을 −3 dB 내린 직후 20회(300 ms 간격) 샘플의 peak는 거의 그대로였고 avg만 내려갔다. 미터가 이전 피크를 잠깐 들고 있는 것으로 보인다. 변경 뒤에는 한 번 더 재서 비교한다.
