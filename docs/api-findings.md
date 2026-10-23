@@ -201,3 +201,23 @@
   - **피크 홀드가 있다.** 볼륨을 바꾼 바로 다음 첫 샘플은 이전 단계의 값이다. 바로 잰 3초 창의 peak에는 이전 피크가 남는다. 2초 기다리면 내려간다. `avg`는 바로 따라온다. → `mix-check`의 "2초 뒤 재측정, `avg`로 판정"이 맞다.
   - **눈금은 진폭에 비례하지 않는다.** −6 dB 단계마다 `avg`가 0.07~0.09씩 내려갔다(진폭이라면 절반이어야 한다). 약 0.013/dB인 표시 눈금이다. 트랙끼리 상대 비교에만 쓴다.
 
+
+## AV 트랙 (2026-10-23, AV-1 진행 중)
+
+설계: `docs/design/av-1.md`. Live에서 아직 확인하지 않은 항목에는 [미검증]을 붙인다.
+
+- **번들 Max는 9.1.5다.** `Ableton Live 12 Suite.app/Contents/App-Resources/Max/Max.app/Contents/Info.plist`에서 읽었다. 설계 1.3절의 "9.1 이상" 조건을 만족한다. `v8.codebox`도 있다.
+- **`.amxd`는 생성기가 직접 만든다(설계 0절 4번과 다름).** Live 템플릿 장치(`App-Resources/Misc/Max Devices/Max Audio Effect.amxd`)를 열어 형식을 확인했다.
+  - 형식: `ampf` + u32(4) + 타입(`aaaa` 오디오 이펙트, `mmmm` MIDI 이펙트, `iiii` 악기) + `meta` + u32(4) + u32(0) + `ptch` + u32(길이) + 패처 JSON + `"\n\0"`. 길이에는 끝의 `\n\0`가 들어간다.
+  - 그래서 사용자가 Max 에디터에서 껍데기를 저장하는 단계가 필요 없다. bpatcher도 쓰지 않으므로 "bpatcher 안의 `live.*`가 LOM에 보이는가" 문제도 없다.
+  - JS는 `v8.codebox`에 넣는다. 그래서 "`.amxd` 폴더가 검색 경로에 들어가는가" 문제도 없다.
+  - [미검증] Live가 생성된 `.amxd`를 열고 `live.*` 파라미터를 LOM에 보이는지. 실패하면 설계대로 사용자가 Max에서 저장한 껍데기로 돌아간다.
+- **`jit.world`의 `displaylink`(Mac 전용)는 기본값이 1이다.** 이 값이 1이면 렌더가 디스플레이 스왑에 맞춰 돌고 `fps`·`interval`은 무시된다(refpage). 설계 2절은 `@fps 60 @sync 0`을 가정했다. 그래서 AV-1 fps 게이트에서는 `Display Link`·`Sync`·`Target FPS`를 측정용 파라미터로 두고 조합별로 잰다. [미검증] displaylink 렌더가 Live UI 스레드 밖에서 도는지.
+- **`jit.world` `esc_fullscreen`은 기본값이 1이다.** ESC를 누르면 창이 전체화면으로 간다(refpage는 "sends the window to fullscreen"이라고만 쓴다). 설계 3.3절의 `key 27` 처리는 필요 없다. [미검증] 전체화면에서 ESC를 누르면 해제되는지, 이때 장치의 `Fullscreen` 값이 따라 바뀌지 않는 문제.
+- `jit.world`에는 실제 fps를 돌려주는 `getrunning_fps`가 있다. AV-1에서는 draw bang(가운데 아웃렛) 시각으로 `fps.js`가 fps와 최악 프레임 간격을 직접 계산한다.
+- `jit.displays`: `count` → `count N`, `coords i` → `coords i …`. refpage는 순서를 "left top bottom right"라고 쓰는데, 다른 도형 순서와 다르다. `window.js`는 두 해석 중 가로형인 쪽을 고른다. [미검증] 실제 순서.
+- **Live 확인 (2026-10-23, 생성된 `AV Render.amxd` 첫 로드):**
+  - **생성된 `.amxd`가 그대로 열린다.** `browser.load`로 마스터에 올렸다(`MxDeviceAudioEffect`, `live_set master_track devices 0`). `live.*` 파라미터 5개가 LOM에 보이고, `live.menu`의 `items`(`Main, 2, 3, 4`)와 `live.toggle`의 `items`(`off, on`)도 채워진다.
+  - **LOM `DeviceParameter.name`은 `parameter_shortname`이다.** longname "Display Link"가 아니라 short "DispLink"가 보였다. 그래서 `resolve_param("Display Link")`가 "ambiguous: Display, DispLink"로 실패했다. → 생성기는 shortname을 longname과 같게 쓴다. LOM 순서는 longname 알파벳순이었다(`Display, Display Link, Fullscreen, …`).
+  - **`live.toggle`은 bang을 받으면 값이 뒤집힌다.** init에서 모든 파라미터에 bang을 보냈더니 `Display Link`·`Sync`가 off, `Fullscreen`이 on으로 바뀌었다. → 생성기는 파라미터 값을 `[i]`/`[f]`에 담아 두고 init에서 그것을 다시 보낸다. 패치 안에서 파라미터 박스로 가는 선을 금지하는 테스트를 추가했다(`test_parameters_are_not_driven_from_the_patch`). 바뀐 세 값은 `devices.set`으로 되돌렸다(undo 1단계).
+  - **Live 브라우저는 파일 symlink를 목록에 넣지 않는다.** `Max Audio Effect` 폴더가 비어 보였고, 복사본은 바로 보였다(폴더 symlink인 Remote Script는 된다). → `install.sh`는 `.amxd`를 복사한다. 빌드한 뒤에는 `install.sh`를 다시 실행한다.

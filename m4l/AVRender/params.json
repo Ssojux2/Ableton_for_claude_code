@@ -1,0 +1,11 @@
+{
+ "device": "AV Render",
+ "note": "AV-1 step 3 (fps gate). Display Link, Sync and Target FPS are measurement parameters; whether they stay is decided after the gate (docs/api-findings.md, AV section).",
+ "params": [
+  {"name": "Display", "type": "enum", "items": ["Main", "2", "3", "4"], "default": "2"},
+  {"name": "Fullscreen", "type": "toggle", "default": 0},
+  {"name": "Display Link", "type": "toggle", "default": 1},
+  {"name": "Sync", "type": "toggle", "default": 1},
+  {"name": "Target FPS", "type": "int", "min": 15, "max": 120, "default": 60, "unit": "int"}
+ ]
+}

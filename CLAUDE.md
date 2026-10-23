@@ -8,6 +8,7 @@ Claude Code가 Ableton Live 12.4.6 Suite를 제어하게 하는 프로젝트다.
 - `mcp_server/`: Claude Code용 MCP 서버(`ableton`, mcp 2.x, stdio). 도구 56개. `.mcp.json`에 등록돼 있다.
 - `scripts/`: 설치(`install.sh`), 확인(`probe_live.py`, `smoke_*.py`), 카탈로그 생성, Ableton 작업 세션 실행(`produce.sh`).
 - `.claude/`: 에이전트(`fable-planner`, `fable-escalation`, `session-auditor`), 스킬 6개(`skills/<name>/SKILL.md`), 설정.
+- `m4l/`: AV 트랙 M4L 장치(`docs/design/av-1.md`). `m4l/gen/build.py`가 `m4l/spec/*.py`, `js/*.js`, `params.json`으로 `.amxd`를 생성한다. 생성된 `.amxd`를 Max에서 저장하지 않는다. 설치·확인은 `docs/av-setup.md`.
 - `catalog/`: 장치 카탈로그(`devices.json`)와 브라우저 인덱스(`browser_index.json`). Live에서 생성한다.
 - `docs/`: 기획(`PLAN.md`), Phase별 설계(`design/`), API 확인 결과(`api-findings.md`), 에스컬레이션(`escalations/`).
 
@@ -50,6 +51,7 @@ Claude Code가 Ableton Live 12.4.6 Suite를 제어하게 하는 프로젝트다.
 - 오프라인 테스트(Live 없이): `uv run --python 3.11 python -m unittest discover -s remote_script/tests -v`
 - 설치: `bash scripts/install.sh` (Remote Script symlink와 `~/.config/ableton-cc/token` 생성)
 - MCP 서버 테스트: `cd mcp_server && uv run pytest`
+- M4L 장치: `uv run --python 3.11 m4l/gen/build.py` → `uv run --python 3.11 --with pytest pytest m4l/tests`, `node --test m4l/AVRender/js/`
 - Live 연결 확인: `uv run --python 3.11 scripts/probe_live.py` → `docs/api-findings.md`, `docs/probe-results.json`
 - Live smoke(빈 세트에서): `uv run --python 3.11 scripts/smoke_live.py`, `scripts/smoke_compose.py`, `scripts/smoke_sound.py`
 - 카탈로그 생성(Live 열린 상태): `uv run --python 3.11 scripts/dump_device_catalog.py`, `scripts/build_browser_index.py` → `catalog/`

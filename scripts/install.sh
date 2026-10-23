@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# ClaudeBridge Remote Script를 Live User Library에 설치하고 인증 토큰을 만든다.
+# ClaudeBridge Remote Script와 AV 트랙 M4L 장치를 Live User Library에 설치하고 인증 토큰을 만든다.
 #   scripts/install.sh          symlink로 설치 (기본)
 #   scripts/install.sh --copy   Live가 symlink를 따라가지 않을 때 복사로 설치
-#   scripts/install.sh --uninstall  설치한 Remote Script만 지운다 (토큰은 둔다)
+#   scripts/install.sh --uninstall  설치한 Remote Script와 M4L 장치만 지운다 (토큰은 둔다)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -11,6 +11,11 @@ DEST_DIR="$HOME/Music/Ableton/User Library/Remote Scripts"
 DEST="$DEST_DIR/ClaudeBridge"
 CONF_DIR="$HOME/.config/ableton-cc"
 TOKEN_FILE="$CONF_DIR/token"
+PRESETS="$HOME/Music/Ableton/User Library/Presets"
+# AV 트랙 장치(docs/design/av-1.md 5): "m4l 안의 .amxd|User Library Presets 아래 폴더". 빌드한 뒤 다시 실행한다.
+M4L_DEVICES=(
+  "AVRender/AV Render.amxd|Audio Effects/Max Audio Effect"
+)
 
 mode="link"
 [[ "${1:-}" == "--copy" ]] && mode="copy"
@@ -20,6 +25,12 @@ if [[ "$mode" == "uninstall" ]]; then
   if [[ -L "$DEST" ]]; then rm "$DEST"; echo "removed $DEST"
   elif [[ -e "$DEST" ]]; then echo "error: $DEST is not a symlink; remove it by hand" >&2; exit 1
   else echo "nothing to remove"; fi
+  for entry in "${M4L_DEVICES[@]}"; do
+    src="$ROOT/m4l/${entry%%|*}"
+    dest="$PRESETS/${entry#*|}/$(basename "$src")"
+    if [[ -L "$dest" ]] || { [[ -f "$dest" ]] && cmp -s "$src" "$dest"; }; then rm "$dest"; echo "removed $dest"
+    elif [[ -e "$dest" ]]; then echo "kept    $dest (differs from $src; remove it by hand)"; fi
+  done
   exit 0
 fi
 
@@ -47,6 +58,21 @@ else
   echo "copied  $SRC -> $DEST"
 fi
 
+# .amxd는 항상 복사한다: Live 브라우저는 파일 symlink를 목록에 넣지 않는다(docs/api-findings.md AV 절).
+for entry in "${M4L_DEVICES[@]}"; do
+  src="$ROOT/m4l/${entry%%|*}"
+  dest_dir="$PRESETS/${entry#*|}"
+  dest="$dest_dir/$(basename "$src")"
+  mkdir -p "$dest_dir"
+  if [[ -f "$dest" && ! -L "$dest" ]] && cmp -s "$src" "$dest"; then
+    echo "kept    $dest"
+    continue
+  fi
+  rm -f "$dest"
+  cp "$src" "$dest"
+  echo "copied  $src -> $dest"
+done
+
 mkdir -p "$CONF_DIR"
 chmod 700 "$CONF_DIR"
 if [[ ! -s "$TOKEN_FILE" ]]; then
@@ -67,6 +93,7 @@ cat <<'EOF'
   1. Live를 재시작한다 (Remote Script 목록은 시작할 때 읽는다).
   2. Settings > Link, Tempo & MIDI > Control Surface에서 ClaudeBridge를 고른다 (Input/Output은 None).
   3. 빈 세트를 연다.
+  4. AV 장치는 브라우저 User Library > Presets > Audio Effects > Max Audio Effect에 있다 (docs/av-setup.md).
 확인:
   grep -n ClaudeBridge "$HOME/Library/Preferences/Ableton/Live 12.4.6/Log.txt" | tail -5
   uv run --python 3.11 scripts/probe_live.py
