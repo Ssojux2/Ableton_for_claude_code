@@ -108,6 +108,9 @@ def _steps(points, end, mode, quantized):
             steps.append((t, nxt[0] - t, v))
         else:
             n = max(1, int(math.ceil((nxt[0] - t) / LINEAR_GRID - 1e-9)))
+            # Check the cap before expanding, so a huge time span cannot stall Live's main thread.
+            if len(steps) + n > MAX_STEPS:
+                raise invalid("too many steps (max %d); use fewer points or mode=steps" % MAX_STEPS)
             width = (nxt[0] - t) / n
             for k in range(n):
                 value = v + (nxt[1] - v) * k / n
@@ -124,7 +127,10 @@ def set_envelope(song, params):
         raise invalid("mode must be steps or linear")
     replace = opt(params, "replace", "bool", True)
     points = _points(param, params.get("points"))
-    end = opt(params, "end", "float", float(clip.length))
+    length = float(clip.length)
+    end = opt(params, "end", "float", length)
+    if end > length + 1e-6 or points[-1][0] > length + 1e-6:
+        raise invalid("point times and end must be within the clip length (%s beats)" % length)
     if end <= points[-1][0]:
         raise invalid("end (%s) must be after the last point time (%s)" % (end, points[-1][0]))
     steps = _steps(points, end, mode, bool(common.safe(param, "is_quantized", False)))

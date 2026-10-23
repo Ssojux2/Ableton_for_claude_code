@@ -63,12 +63,23 @@ class AutomationTest(_BridgeTestBase):
                                               "points": [{"time": 8, "value": 0.3}]}, "end")
         self.assertInvalid("automation.set", {"clip": self.clip, "device": self.device, "param": "Frequency",
                                               "points": [{"time": 0, "value": 0.1}, {"time": 600, "value": 0.2}],
-                                              "mode": "linear", "end": 1000}, "too many steps")
+                                              "mode": "linear", "end": 1000}, "within the clip length")
         self.assertInvalid("automation.set", {"clip": self.clip, "device": self.device, "param": "Frequency",
                                               "points": []}, "points")
         self.assertInvalid("automation.set", {"clip": self.clip, "param": "live_set tracks 0", "points": [
             {"time": 0, "value": 0.1}]}, "expected a DeviceParameter")
         self.assertIsNone(self.env())
+
+    def test_linear_cap_checked_before_expanding(self):
+        # A huge span must be refused before any steps are built (it would stall Live's main thread).
+        import sys
+        import time
+        automation = sys.modules["ClaudeBridge.handlers.automation"]
+        started = time.monotonic()
+        with self.assertRaises(sys.modules["ClaudeBridge.dispatcher"].RpcError) as ctx:
+            automation._steps([(0.0, 0.1), (1e12, 0.2)], 1e12 + 1, "linear", False)
+        self.assertIn("too many steps", ctx.exception.message)
+        self.assertLess(time.monotonic() - started, 0.5)
 
     def test_replace_clears_first(self):
         self.set_freq([{"time": 0, "value": 0.1}])
