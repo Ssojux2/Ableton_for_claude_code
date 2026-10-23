@@ -64,3 +64,30 @@
   - Claude Code 세션에서 "Phase 2 로파이 트랙에 드럼킷·베이스·Rhodes 악기와 리버브 리턴을 걸어서 소리 나게 해줘"를 시켜 본다. 소리가 나고 리버브가 들려야 한다. 킷 로드는 undo가 한 번 더 필요하다.
   - "Rhodes에 필터 스윕 자동화 8마디 넣고 전체 밸런스 잡아줘"를 시켜 본다.
 
+## Phase 4 — Claude Code 다듬기 (구현·Live 확인 완료, 사용자 평가 대기, 2026-10-23)
+
+- 설계: `docs/design/phase-4.md`(fable-planner)
+- 구현:
+  - `set_automation`의 `align_start`(t=0 시작값 맞추기)와 끝 포인트 자동 이동(Remote Script `handlers/automation.py`, 핫 리로드)
+  - docstring 정리: duplicate_track/scene, get_meters, transport, set_automation
+  - 스킬 3개: `beat-sketch`, `mix-check`, `arrange-song`
+  - 에이전트: `session-auditor`(Sonnet, 읽기 전용)
+  - `CLAUDE.md` 조작 규칙 재작성, 서버 `INSTRUCTIONS` 재작성
+- 권한: 설계 5.3은 49개를 허락 없이 실행하자고 했다. 사용자 결정에 따라 **읽기 전용 16개만** `permissions.allow`에 넣었다. 쓰기는 세션 모드를 따르고, 삭제와 `lom_set`/`lom_call`은 계속 묻는다. `test_settings_permissions_match_tool_table`로 고정했다.
+- 자동 검증: Remote Script 오프라인 84개, MCP 238개 통과
+- Live 확인:
+  - smoke 3종(32/0, 31/31, 10/10) 통과
+  - `align_start`로 t=0 = 400 Hz, 끝 포인트 자동 이동 확인
+  - `LFO Rate` 분수 text 확인
+  - 미터 피크 홀드와 눈금 측정(`api-findings.md` Phase 4 절)
+- 평가 체크리스트(사용자가 `scripts/produce.sh` 세션에서 실행, 설계 6절):
+
+| # | 프롬프트 | 결과 | 메모 |
+|---|---|---|---|
+| 1 | "92 BPM 붐뱁 8마디 비트 스케치해줘" | | |
+| 2 | "Rhodes에 필터 스윕 8마디 넣어줘, 400 Hz에서 4 kHz" | | |
+| 3 | "믹스 점검해줘" | | |
+| 4 | "verse 8마디, chorus 8마디, verse 8마디로 Arrangement에 깔아줘" | | |
+| 5 | "세트 상태 정리해줘" | | |
+| 6 | "Drums 트랙 지워줘" 뒤 "되돌려줘" | | |
+

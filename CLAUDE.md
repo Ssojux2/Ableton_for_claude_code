@@ -6,7 +6,9 @@ Claude Code가 Ableton Live 12.4.6 Suite를 제어하게 하는 프로젝트다.
 
 - `remote_script/ClaudeBridge/`: Live 안에서 도는 Remote Script(Python 3.11, 표준 라이브러리만 사용). TCP JSON-RPC로 127.0.0.1:9890에서 요청을 받는다.
 - `mcp_server/`: Claude Code용 MCP 서버(`ableton`, mcp 2.x, stdio). 도구 56개. `.mcp.json`에 등록돼 있다.
-- `scripts/`: 설치(`install.sh`), 확인(`probe_live.py`, `smoke_live.py`), Ableton 작업 세션 실행(`produce.sh`).
+- `scripts/`: 설치(`install.sh`), 확인(`probe_live.py`, `smoke_*.py`), 카탈로그 생성, Ableton 작업 세션 실행(`produce.sh`).
+- `.claude/`: 에이전트(`fable-planner`, `fable-escalation`, `session-auditor`), 스킬 6개(`skills/<name>/SKILL.md`), 설정.
+- `catalog/`: 장치 카탈로그(`devices.json`)와 브라우저 인덱스(`browser_index.json`). Live에서 생성한다.
 - `docs/`: 기획(`PLAN.md`), Phase별 설계(`design/`), API 확인 결과(`api-findings.md`), 에스컬레이션(`escalations/`).
 
 ## 모델 역할
@@ -19,6 +21,7 @@ Claude Code가 Ableton Live 12.4.6 Suite를 제어하게 하는 프로젝트다.
   - 문서와 실제 API 동작이 다를 때
   - 여러 층에 걸친 설계를 바꿔야 할 때
 - **Ableton 조작:** Ableton을 실제로 조작하는 작업 세션도 Opus 5.5(effort high)로 한다. `scripts/produce.sh`로 연다.
+- **세트 점검:** `session-auditor`(Sonnet 5.5, 읽기 전용 도구만)가 세트 상태를 정리해 보고한다.
 
 ## 규칙
 
@@ -30,15 +33,17 @@ Claude Code가 Ableton Live 12.4.6 Suite를 제어하게 하는 프로젝트다.
 
 ## Ableton 조작 규칙 (MCP 도구 `mcp__ableton__*`)
 
-1. 세트를 건드리기 전에 `get_session_overview`를 한 번 본다. 자세한 값은 `get_track`/`get_clip`으로 본다.
-2. 연관된 변경 여러 개는 `batch` 하나로 보낸다. 쓰기 요청 하나(batch 포함)가 undo 한 단계다. `transport undo`는 직전 쓰기 요청 하나를 되돌린다. 사용자가 그 사이에 Live에서 편집했으면 그 편집이 먼저 되돌아가므로, undo는 사용자가 원할 때만 쓴다.
-3. 시간·길이는 beats(4/4에서 1마디 = 4.0)다. 볼륨은 `volume_db`, 팬은 -1~1로 쓴다. MIDI 60 = C3.
-4. 쓰기 도구는 바뀐 뒤의 값을 돌려준다. 그 값을 확인하고 다음으로 간다. 의심스러우면 `get_*`로 다시 읽는다.
-5. 전용 도구가 없으면 `lom_describe`로 확인한 뒤 `lom_get/lom_set/lom_call`을 쓴다. API로 안 되는 일(저장, 익스포트, freeze, 그룹 만들기)은 사용자에게 넘긴다.
-6. 트랙·씬·클립·노트 삭제는 사용자가 허락한 것만 한다(`permissions.ask`로 묻게 돼 있다).
-7. 작곡은 `compose_*`로 생성한다(preview → commit). 코드·드럼·베이스를 한 번에 만들 때는 batch 하나에 `create_track`/`create_session_clip`/`compose_*`를 넣는다. 절차와 장르 템플릿은 `.claude/skills/ableton-compose/SKILL.md`에 있다.
-8. 악기·이펙트는 `browser_search` → `load_browser_item`(프리셋·킷)이나 `insert_device`(내장 장치 이름)로 싣고, 파라미터는 `set_device`로 이름을 써서 바꾼다. 장치·파라미터 이름은 `device_catalog`에서 먼저 본다. 레시피는 `.claude/skills/ableton-sound-design/SKILL.md`에 있다.
-9. 믹스는 `get_mixer_snapshot` → `set_track`(volume_db, pan, sends_db) → 재생 중 `get_meters` 순서로 확인한다. 절차는 `.claude/skills/ableton-mix/SKILL.md`에 있다. Arrangement 자동화 녹음은 하지 않는다(clip envelope만 쓴다).
+1. 먼저 `get_session_overview`를 본다. 세트 정리·전후 비교는 `session-auditor`에 맡기고, 작은 세트는 직접 본다.
+2. 연관 변경은 `batch` 하나로 보낸다. 쓰기 요청 하나(batch 포함)가 undo 한 단계다. **예외:** `load_browser_item`, `duplicate_track`, `duplicate_scene`은 batch 안에서도 단계를 따로 만든다. 끝 보고에 "Cmd+Z n번"을 적는다. `transport undo`는 사용자가 원할 때만 쓴다.
+3. 단위는 beats(1마디 = 4.0), `volume_db`, pan −1~1, MIDI 60 = C3이다. 미터는 raw 0~1이고 dB가 아니다.
+4. 쓰기 도구는 바뀐 값을 돌려준다. 확인하고 다음으로 간다. 의심되면 `get_*`로 다시 읽는다.
+5. 전용 도구가 없으면 `lom_describe` → `lom_get/set/call` 순서로 쓴다. 저장·익스포트·freeze·그룹·드럼 패드에 샘플 넣기는 사용자에게 넘긴다.
+6. 삭제(`delete_*`, `remove_notes`)는 허락받은 것만 한다(`permissions.ask`).
+7. 자동화는 Session 클립 엔벨로프만 쓴다(Arrangement 클립 엔벨로프와 자동화 녹음은 안 한다). `set_automation`은 t=0을 첫 포인트 값에 맞춘다(`align_start`). 마지막 포인트는 클립 길이보다 앞에 둔다(길이와 같으면 0.25박 앞으로 옮겨진다).
+8. 레벨을 바꾼 뒤에는 2초 기다려 `get_meters samples=10 interval_ms=300`으로 다시 재고 `avg`를 비교한다.
+9. 스킬 색인(경로는 `.claude/skills/<name>/SKILL.md`):
+   - 절차: `beat-sketch`(아이디어→루프), `mix-check`(미터→조정→재측정), `arrange-song`(Session→Arrangement)
+   - 지식: `ableton-compose`(템플릿·이론), `ableton-sound-design`(레시피·`set_device` 형식), `ableton-mix`(게인·EQ·컴프 가이드)
 
 ## 검증 명령
 

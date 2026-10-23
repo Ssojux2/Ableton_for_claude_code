@@ -58,9 +58,11 @@ description: Ableton Live에 악기·이펙트를 싣고(browser_search/load_bro
 
 ## 4. 자동화
 
-- 필터 스윕: `set_automation clip=... device=<Auto Filter path> param="Frequency" mode="linear" points=[{"time":0,"norm":0.2},{"time":32,"norm":0.9}]`
+- 필터 스윕: `set_automation clip=... device=<Auto Filter path> param="Frequency" mode="linear" points=[{"time":0,"text":"400 Hz"},{"time":31.75,"text":"4 kHz"}]`
 - 볼륨 페이드: `param="live_set tracks N mixer_device volume"`, `points=[{"time":0,"db":-30},{"time":8,"db":0}]`
 - 시간은 클립 기준 beats다. 파라미터는 그 클립 트랙의 것이어야 한다. Session 클립만 된다(Arrangement 클립은 Live가 거부한다).
+- 새 엔벨로프의 t=0은 Live가 "만들 때의 파라미터 값"으로 읽는다. `set_automation`은 기본으로 파라미터를 첫 포인트 값에 맞춘 뒤 엔벨로프를 만든다(`align_start=true`, 결과의 `aligned_start`).
+- 끝(`end`, 기본 클립 길이)은 포함되지 않는다. 마지막 포인트를 클립 길이와 같게 주면 0.25박 앞으로 옮겨지고 `warnings`에 적힌다. 처음부터 길이보다 앞(예: 32박 클립이면 31.75)에 둔다.
 - Arrangement 자동화 녹음은 하지 않는다. 세션 클립을 Arrangement로 복제하면 엔벨로프가 따라간다.
 
 ## 5. 규칙

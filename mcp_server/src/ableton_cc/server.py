@@ -15,13 +15,15 @@ from .tools import register_all
 log = logging.getLogger("ableton_cc")
 
 INSTRUCTIONS = """\
-Controls Ableton Live through the ClaudeBridge Remote Script.
-1. Look at get_session_overview once before changing the set; use get_track / get_clip for detail.
-2. Send related changes as one `batch`: one batch = one undo step; separate calls = separate undo steps.
-3. Times and lengths are beats (4/4: 1 bar = 4.0). Volume via volume_db, pan -1..1.
-4. Write tools return the re-read result; check it before the next step, re-read with get_* when unsure.
-5. Without a dedicated tool, check lom_describe, then use lom_get / lom_set / lom_call. Saving, export, \
-freeze and grouping are not possible: hand them to the user. Delete only what the user allowed."""
+Controls Ableton Live 12 through the ClaudeBridge Remote Script (56 tools).
+1. Read get_session_overview once before changing the set; get_track / get_clip for detail.
+2. Group related changes in one `batch`: one write request (or batch) = one undo step. Exceptions: \
+load_browser_item, duplicate_track and duplicate_scene always make their own undo step. Tell the user how many Cmd+Z a job needs.
+3. Units: beats (4/4: 1 bar = 4.0), volume_db, pan -1..1, MIDI 60 = C3; meters are raw 0-1, not dB.
+4. Write tools return the re-read result: check it. Clip envelopes: Session clips only; the last point must be before the \
+clip end (a point at the end is moved 0.25 beat earlier).
+5. No dedicated tool: lom_describe, then lom_get / lom_set / lom_call. Saving, export, freeze, grouping and filling drum \
+pads are not possible: hand them to the user. Delete only what the user allowed."""
 
 
 @dataclass

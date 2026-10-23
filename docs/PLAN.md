@@ -212,9 +212,12 @@ Ableton_CC/
 - `ableton-sound-design`, `ableton-mix` 스킬; `scripts/smoke_sound.py`가 미검증 API마다 단계를 둔다(소리 확인 = 미터 > 0)
 - 완료 조건: "Phase 2 로파이 트랙에 드럼킷·베이스·Rhodes 악기와 리버브 리턴을 걸어서 소리 나게 해줘"가 batch 하나로 되고 소리가 난다
 
-**Phase 4. Claude Code 다듬기 (≈3일)**
-- `CLAUDE.md`, 권한 설정, `session-auditor`
-- 자주 쓰는 흐름을 스킬로 만든다(예: "비트 스케치", "믹스 점검").
+**Phase 4. Claude Code 다듬기 (≈3일)** — 상세: `docs/design/phase-4.md`
+- 새 도구는 없다(56개 유지). Remote Script 변경은 `handlers/automation.py` 하나(핫 리로드, `config.py` 변경 없음): `set_automation`이 새 엔벨로프를 만들기 전에 파라미터를 첫 포인트 값으로 맞추고(`align_start`, t=0 읽기 오류 해결), 클립 길이와 같은 마지막 포인트는 0.25 beat 앞으로 옮긴다(`warnings`). 미터 피크 홀드는 코드가 아니라 docstring·스킬·평가 측정으로 다룬다
+- `session-auditor`(Sonnet 5.5, 읽기 전용 도구 16개만, 재생 안 함, 고정 보고 5절·600 토큰 이내). 메인 세션은 세트 정리 요청과 큰 작업 전후 비교에만 부른다
+- 절차 스킬 3개: `beat-sketch`(아이디어→템포·키→작곡 batch→악기 batch→재생·미터→보고), `mix-check`(스냅샷→재생→미터→batch 조정→2초 뒤 재측정·`avg` 비교), `arrange-song`(Session→구조 표→`arrange_sections`→확인). 지식은 기존 `ableton-compose/sound-design/mix` 스킬을 참조한다
+- `CLAUDE.md` 조작 규칙 9개(undo 분리 예외: `load_browser_item`·`duplicate_track/scene`, 스킬 색인), MCP `INSTRUCTIONS` 6줄, `settings.json`: 읽기 전용·되돌릴 수 있는 쓰기 도구 49개를 `permissions.allow`, 파괴 5개와 `lom_set/lom_call`을 `ask`(합 56, 테스트로 고정)
+- 평가: 사용자가 `produce.sh` 세션에서 프롬프트 6개(비트 스케치, 필터 스윕, 믹스 점검, Arrangement 배치, 세트 정리, 삭제·undo)를 돌리고 기대 도구 흐름·통과 기준으로 채점한다. 완료 조건: 5개 이상 pass, auditor가 쓰기 도구를 안 부름
 
 **Phase 5. Live 패널 (≈1–1.5주)**
 - MCP 서버 HTTP 모드

@@ -126,3 +126,15 @@ async def test_clear_automation_needs_param_or_all(client, fake_bridge):
     assert not result.is_error, result.content
     assert fake_bridge.requests == [{"method": "automation.clear", "params": {
         "clip": CLIP, "param": "live_set tracks 0 mixer_device volume", "all": False}}]
+
+
+async def test_set_automation_forwards_align_start(client, fake_bridge):
+    result = await client.call_tool("set_automation", {"clip": CLIP, "param": "Frequency", "device": DEVICE,
+                                                        "points": [{"time": 0, "norm": 0.2}], "align_start": False})
+    assert not result.is_error, result.content
+    sent = fake_bridge.requests[0]["params"]
+    assert sent["align_start"] is False
+    default = await client.call_tool("set_automation", {"clip": CLIP, "param": "Frequency", "device": DEVICE,
+                                                         "points": [{"time": 0, "norm": 0.2}]})
+    assert not default.is_error
+    assert fake_bridge.requests[1]["params"]["align_start"] is True

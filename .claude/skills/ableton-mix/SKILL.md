@@ -10,13 +10,14 @@ description: Ableton Live 믹싱·게인 스테이징·리턴/센드 구성·EQ�
 1. `get_mixer_snapshot`으로 트랙·리턴·마스터의 볼륨, 팬, 센드, 출력, 장치를 본다.
 2. 목표를 한 줄로 정한다. 기준은 킥과 베이스다. 코드·패드는 그보다 6~10 dB 아래, 멜로디는 코드보다 조금 위다.
 3. **batch 하나**로 `set_track volume_db/pan/sends_db`를 보낸다. 그래야 Cmd+Z 한 번에 되돌릴 수 있다.
-4. 재생(`fire_scene` 또는 `transport action=play`) → `get_meters samples=10` → 결과를 보고 조정한다 → `transport action=stop`.
+4. 재생 → 측정 → 조정 → 재측정 → 정지 순서는 `mix-check` 스킬을 따른다.
 5. 바꾼 내용을 표로 보고한다(트랙, 이전 → 이후).
 
 ## 2. 게인 스테이징
 
 - 미터 값은 **raw 0~1**이며 dB가 아니다. 트랙끼리 비교하는 용도로만 쓴다.
 - 미터는 재생 중에만 의미가 있다. `playing`이 false면 먼저 재생한다.
+- 레벨을 바꾼 직후 `peak`는 이전 값을 잠깐 들고 있을 수 있다. 2초 기다린 뒤 `get_meters samples=10 interval_ms=300`으로 다시 재고 `avg`로 비교한다.
 - 마스터 peak가 1.0에 붙으면 각 트랙을 고르게 내린다. 마스터 볼륨을 내리는 것보다 낫다.
 - 마스터에 리미터를 걸어 숨기지 말고 헤드룸을 남긴다. 마스터링은 사용자에게 알린다.
 

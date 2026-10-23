@@ -40,7 +40,7 @@ def register(mcp: MCPServer) -> None:
     def duplicate_scene(ctx: Context, scene: SceneRef) -> dict[str, Any]:
         """Duplicate a scene with its clips; the copy is inserted right after it.
         scene = index or path.
-        Returns the new scene. One request = one undo step; use `batch` to group."""
+        Returns the new scene. Live makes the copy its own undo step, also inside batch (one more Cmd+Z)."""
         return call(ctx, "duplicate_scene", locals())
 
     @tool(mcp)

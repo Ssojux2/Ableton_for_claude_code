@@ -1,4 +1,4 @@
-"""automation.get / set / clear: clip envelopes (session or arrangement clips).
+"""automation.get / set / clear: clip envelopes (Session clips; Live refuses Arrangement clips).
 
 `param` is a DeviceParameter path ("live_set tracks 0 devices 1 parameters 2",
 "live_set tracks 0 mixer_device volume") or, with `device`, a parameter name/index resolved like
@@ -126,11 +126,20 @@ def set_envelope(song, params):
     if mode not in ("steps", "linear"):
         raise invalid("mode must be steps or linear")
     replace = opt(params, "replace", "bool", True)
+    align_start = opt(params, "align_start", "bool", True)
     points = _points(param, params.get("points"))
     length = float(clip.length)
     end = opt(params, "end", "float", length)
     if end > length + 1e-6 or points[-1][0] > length + 1e-6:
         raise invalid("point times and end must be within the clip length (%s beats)" % length)
+    warnings = []
+    # `end` is exclusive: a last point placed at the end is pulled one grid step earlier.
+    if len(points) >= 2 and points[-1][0] >= end - 1e-6:
+        moved = end - LINEAR_GRID
+        if moved <= points[-2][0]:
+            raise invalid("last point (%s) is at end (%s); put it before end" % (points[-1][0], end))
+        warnings.append("last point moved from %s to %s (end is exclusive)" % (points[-1][0], moved))
+        points[-1] = (moved, points[-1][1])
     if end <= points[-1][0]:
         raise invalid("end (%s) must be after the last point time (%s)" % (end, points[-1][0]))
     steps = _steps(points, end, mode, bool(common.safe(param, "is_quantized", False)))
@@ -139,13 +148,24 @@ def set_envelope(song, params):
         _live(clip.clear_envelope, param)
         env = None
     # [unverified] whether clear_envelope leaves an envelope object behind; `or` covers both cases.
-    env = env or _live(clip.automation_envelope, param) or _live(clip.create_automation_envelope, param)
+    env = env or _live(clip.automation_envelope, param)
+    aligned = False
+    if env is None:
+        # Live reads t=0 of a new envelope as the parameter's value at creation time, so set the
+        # parameter to the first point first (api-findings, working session 2026-10-23).
+        if align_start and points[0][0] <= 1e-6:
+            try:
+                param.value = points[0][1]
+                aligned = True
+            except Exception as e:
+                warnings.append("could not set the start value: %s" % e)
+        env = _live(clip.create_automation_envelope, param)
     if env is None:
         raise invalid("could not create an automation envelope for this parameter")
     for t, duration, value in steps:
         _live(env.insert_step, t, duration, value)
     return {"param": ref, "mode": mode, "steps_written": len(steps),
-            "points": [_read(env, param, t) for t, _ in points]}
+            "points": [_read(env, param, t) for t, _ in points], "aligned_start": aligned, "warnings": warnings}
 
 
 def clear(song, params):

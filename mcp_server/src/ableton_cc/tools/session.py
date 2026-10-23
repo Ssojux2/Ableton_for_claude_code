@@ -63,5 +63,5 @@ def register(mcp: MCPServer) -> None:
     ) -> dict[str, Any]:
         """Transport control: play (optionally from position), stop, continue, stop_all_clips, undo, redo, tap_tempo.
         position in beats (play only).
-        undo reverts the most recent undo step: the last write request or batch, unless the user edited in Live since. undo/redo cannot run inside `batch`."""
+        undo reverts the most recent undo step: the last write request or batch, unless the user edited in Live since. undo/redo cannot run inside `batch`. Cmd+Z in Live is the same stack."""
         return call(ctx, "transport", locals())
