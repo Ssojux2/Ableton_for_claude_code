@@ -1,0 +1,707 @@
+{
+ "max_version": "9.1.5 (3db35fa476d)",
+ "objects": {
+  "!=": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "int"
+   ]
+  },
+  "*": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "*~": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "signal"
+   ]
+  },
+  "+": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "+~": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "signal"
+   ]
+  },
+  "-": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "/": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "int"
+   ]
+  },
+  "==": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "int"
+   ]
+  },
+  "atodb": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "average~": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    "signal"
+   ]
+  },
+  "cartopol~": {
+   "inlets": 2,
+   "outlets": 2,
+   "outlettype": [
+    "signal",
+    "signal"
+   ]
+  },
+  "change": {
+   "inlets": 1,
+   "outlets": 3,
+   "outlettype": [
+    "",
+    "int",
+    "int"
+   ]
+  },
+  "click~": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    "signal"
+   ]
+  },
+  "clip": {
+   "inlets": 3,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "comment": {
+   "inlets": 1,
+   "outlets": 0,
+   "outlettype": []
+  },
+  "count~": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "signal"
+   ]
+  },
+  "dbtoa": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "deferlow": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "delay": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "bang"
+   ]
+  },
+  "delay~": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "signal"
+   ]
+  },
+  "f": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "float"
+   ]
+  },
+  "fftin~": {
+   "inlets": 1,
+   "outlets": 3,
+   "outlettype": [
+    "signal",
+    "signal",
+    "signal"
+   ]
+  },
+  "fftout~": {
+   "inlets": 2,
+   "outlets": 0,
+   "outlettype": []
+  },
+  "gate": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "i": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "int"
+   ]
+  },
+  "jit.catch~": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "jit_matrix",
+    ""
+   ]
+  },
+  "jit.displays": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "jit.fill": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "",
+    ""
+   ]
+  },
+  "jit.findbounds": {
+   "inlets": 1,
+   "outlets": 3,
+   "outlettype": [
+    "",
+    "",
+    ""
+   ]
+  },
+  "jit.gl.camera": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "jit_gl_texture",
+    ""
+   ]
+  },
+  "jit.gl.graph": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "jit_matrix",
+    ""
+   ]
+  },
+  "jit.gl.gridshape": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "jit_matrix",
+    ""
+   ]
+  },
+  "jit.gl.layer": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "jit_matrix",
+    ""
+   ]
+  },
+  "jit.gl.mesh": {
+   "inlets": 9,
+   "outlets": 2,
+   "outlettype": [
+    "",
+    ""
+   ]
+  },
+  "jit.gl.node": {
+   "inlets": 1,
+   "outlets": 3,
+   "outlettype": [
+    "jit_gl_texture",
+    "",
+    ""
+   ]
+  },
+  "jit.gl.pix": {
+   "inlets": 1,
+   "outlets": 4,
+   "outlettype": [
+    "jit_gl_texture",
+    "jit_gl_texture",
+    "jit_gl_texture",
+    ""
+   ]
+  },
+  "jit.gl.sketch": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "",
+    ""
+   ]
+  },
+  "jit.gl.slab": {
+   "inlets": 2,
+   "outlets": 2,
+   "outlettype": [
+    "jit_gl_texture",
+    ""
+   ]
+  },
+  "jit.gl.text": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "jit_matrix",
+    ""
+   ]
+  },
+  "jit.gl.texture": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "jit_gl_texture",
+    ""
+   ]
+  },
+  "jit.gl.videoplane": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "jit_matrix",
+    ""
+   ]
+  },
+  "jit.grab": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "jit_matrix",
+    ""
+   ]
+  },
+  "jit.matrix": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "jit_matrix",
+    ""
+   ]
+  },
+  "jit.op": {
+   "inlets": 2,
+   "outlets": 2,
+   "outlettype": [
+    "jit_matrix",
+    ""
+   ]
+  },
+  "jit.poke~": {
+   "inlets": 3,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "jit.release~": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "signal",
+    ""
+   ]
+  },
+  "jit.spill": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "",
+    ""
+   ]
+  },
+  "jit.world": {
+   "inlets": 1,
+   "outlets": 3,
+   "outlettype": [
+    "jit_matrix",
+    "bang",
+    ""
+   ]
+  },
+  "line~": {
+   "inlets": 2,
+   "outlets": 2,
+   "outlettype": [
+    "signal",
+    "bang"
+   ]
+  },
+  "live.comment": {
+   "inlets": 0,
+   "outlets": 0,
+   "outlettype": []
+  },
+  "live.dial": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "",
+    "float"
+   ]
+  },
+  "live.menu": {
+   "inlets": 1,
+   "outlets": 3,
+   "outlettype": [
+    "",
+    "",
+    "float"
+   ]
+  },
+  "live.numbox": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "",
+    "float"
+   ]
+  },
+  "live.object": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "live.observer": {
+   "inlets": 2,
+   "outlets": 2,
+   "outlettype": [
+    "",
+    ""
+   ]
+  },
+  "live.path": {
+   "inlets": 1,
+   "outlets": 3,
+   "outlettype": [
+    "",
+    "",
+    ""
+   ]
+  },
+  "live.text": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "",
+    ""
+   ]
+  },
+  "live.thisdevice": {
+   "inlets": 1,
+   "outlets": 3,
+   "outlettype": [
+    "bang",
+    "int",
+    "int"
+   ]
+  },
+  "live.toggle": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "loadbang": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    "bang"
+   ]
+  },
+  "message": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "metro": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "bang"
+   ]
+  },
+  "pack": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "peakamp~": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "float"
+   ]
+  },
+  "pfft~": {
+   "inlets": 2,
+   "outlets": 2,
+   "outlettype": [
+    "signal",
+    ""
+   ]
+  },
+  "phasor~": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "signal"
+   ]
+  },
+  "pipe": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "plugin~": {
+   "inlets": 2,
+   "outlets": 2,
+   "outlettype": [
+    "signal",
+    "signal"
+   ]
+  },
+  "plugout~": {
+   "inlets": 2,
+   "outlets": 2,
+   "outlettype": [
+    "signal",
+    "signal"
+   ]
+  },
+  "plugsync~": {
+   "inlets": 1,
+   "outlets": 9,
+   "outlettype": [
+    "int",
+    "int",
+    "int",
+    "float",
+    "list",
+    "float",
+    "float",
+    "int",
+    "int"
+   ]
+  },
+  "prepend": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "print": {
+   "inlets": 1,
+   "outlets": 0,
+   "outlettype": []
+  },
+  "qmetro": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "bang"
+   ]
+  },
+  "r": {
+   "inlets": 0,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "rampsmooth~": {
+   "inlets": 3,
+   "outlets": 1,
+   "outlettype": [
+    "signal"
+   ]
+  },
+  "receive": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "route": {
+   "inlets": 2,
+   "outlets": 2,
+   "outlettype": [
+    "",
+    ""
+   ]
+  },
+  "s": {
+   "inlets": 1,
+   "outlets": 0,
+   "outlettype": []
+  },
+  "scale": {
+   "inlets": 6,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "sel": {
+   "inlets": 2,
+   "outlets": 2,
+   "outlettype": [
+    "bang",
+    ""
+   ]
+  },
+  "send": {
+   "inlets": 1,
+   "outlets": 0,
+   "outlettype": []
+  },
+  "sig~": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    "signal"
+   ]
+  },
+  "slide~": {
+   "inlets": 3,
+   "outlets": 1,
+   "outlettype": [
+    "signal"
+   ]
+  },
+  "snapshot~": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "float"
+   ]
+  },
+  "speedlim": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "sprintf": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "svf~": {
+   "inlets": 3,
+   "outlets": 4,
+   "outlettype": [
+    "signal",
+    "signal",
+    "signal",
+    "signal"
+   ]
+  },
+  "t": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "",
+    ""
+   ]
+  },
+  "trigger": {
+   "inlets": 1,
+   "outlets": 3,
+   "outlettype": [
+    "float",
+    "int",
+    "float"
+   ]
+  },
+  "unpack": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "int",
+    "int"
+   ]
+  },
+  "v8": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "v8.codebox": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "zl": {
+   "inlets": 2,
+   "outlets": 2,
+   "outlettype": [
+    "",
+    ""
+   ]
+  }
+ }
+}

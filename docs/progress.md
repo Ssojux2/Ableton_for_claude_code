@@ -91,3 +91,17 @@
 | 5 | "세트 상태 정리해줘" | | |
 | 6 | "Drums 트랙 지워줘" 뒤 "되돌려줘" | | |
 
+
+## AV 트랙 — 라이브 오디오 비주얼 (AV-1 구현 중, 2026-10-23)
+
+- 설계: `docs/design/av-1.md`(fable-planner, AV-1~AV-5 전체)
+- 결정: M4L Jitter 렌더(장치 3개, named `jit.matrix` 공유), Claude는 파라미터만, 새 MCP 도구 없음, ML 검출만 외부 Python
+- 확인한 것:
+  - 번들 Max 9.1.5
+  - `.amxd` 형식. 생성기가 `.amxd`를 직접 만들고 JS는 `v8.codebox`에 넣는다(사용자가 껍데기를 저장할 필요 없음, `api-findings.md` AV 절).
+- AV-1 진행:
+  - 완료: `m4l/gen/`(`build.py`, `maxpat.py`, `extract_objects.py` → `objects.json`), `m4l/spec/av_render.py`, `m4l/AVRender/`(`window.js`, `fps.js`, `params.json`, 생성된 `AV Render.amxd`/`.maxpat`), `install.sh` symlink, `docs/av-setup.md`
+  - 자동 검증: `m4l/tests` pytest 15개, `node --test m4l/AVRender/js/` 9개 통과
+  - Live 첫 로드(2026-10-23): 생성된 `.amxd`가 열리고 파라미터와 `items`가 LOM에 보인다. 이름이 shortname으로 보이는 문제, init bang이 toggle을 뒤집는 문제, 브라우저가 symlink를 무시하는 문제를 고쳤다(`api-findings.md`). 고친 빌드를 다시 올려 확인했다: 이름 5개가 params.json과 같고(`Display Link`가 정확히 풀림), 로드 3초 뒤에도 값이 기본값 그대로다(init이 toggle을 뒤집지 않음). quantized 파라미터는 LOM `default_value`가 비어 있다(`None`).
+  - 사용자 체크포인트(`docs/av-setup.md`): 장치 로드, 버퍼 128/256/512 fps, 전체화면 진입·해제, 크래시, Max Console 오류, `get_device` 파라미터
+  - 다음 단계: AV Send 분석 공유, 스코프 4종, Audio Delay·Test Pulse (체크포인트 결과에 따라 진행)
