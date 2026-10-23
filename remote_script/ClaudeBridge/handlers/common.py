@@ -149,13 +149,14 @@ def param_payload(param, full=False):
 
 
 _DISPLAY_RE = re.compile(r"(-?\d+(?:\.\d+)?)\s*([A-Za-z%]*)")
+_FRACTION_RE = re.compile(r"^(-?\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)")
 
 
 def display_number(text):
     """Number shown in a parameter's display text, in a unit-consistent scale.
 
     "1.02 kHz" -> 1020, "1.20 s" -> 1200 (ms scale, so "999 ms" < "1.00 s"), "25L" -> -25, "C" -> 0,
-    "-inf dB" -> -inf. None when the text has no number.
+    "-inf dB" -> -inf, "1/4" -> 0.25 (sync rates). None when the text has no number.
     """
     if not isinstance(text, str):
         return None
@@ -164,6 +165,9 @@ def display_number(text):
         return 0.0
     if "inf" in stripped.lower():
         return -math.inf if "-" in stripped else math.inf
+    fraction = _FRACTION_RE.match(stripped)
+    if fraction and float(fraction.group(2)) != 0:
+        return float(fraction.group(1)) / float(fraction.group(2))
     match = _DISPLAY_RE.search(stripped)
     if not match:
         return None
@@ -408,6 +412,22 @@ def _item_index(param, item, label):
     return None
 
 
+def _text_raw(param, text):
+    """Raw step of a quantized parameter whose display text is `text` (case and spaces ignored).
+
+    Some quantized parameters (sync rates) have no value_items, so their texts are only reachable
+    through str_for_value.
+    """
+    low, high = int(round(float(param.min))), int(round(float(param.max)))
+    if high - low > 1024:
+        return None
+    key = re.sub(r"\s+", "", text).lower()
+    for raw in range(low, high + 1):
+        if re.sub(r"\s+", "", param.str_for_value(float(raw))).lower() == key:
+            return float(raw)
+    return None
+
+
 def value_from_spec(param, spec, label=None):
     """number | bool | {"text"|"db"|"norm"|"item"|"default": ...} -> raw float for `param`."""
     label = label or "'%s'" % param.name
@@ -452,6 +472,10 @@ def value_from_spec(param, spec, label=None):
         index = _item_index(param, text, label)
         if index is not None:
             return low + index
+    if quantized:
+        raw = _text_raw(param, text)
+        if raw is not None:
+            return raw
     number = display_number(text)
     if number is None:
         if quantized:

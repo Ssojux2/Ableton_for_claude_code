@@ -66,6 +66,10 @@ RACK_CLASSES = {"Drum Rack": "DrumGroupDevice", "Instrument Rack": "InstrumentGr
                 "MIDI Effect Rack": "MidiEffectGroupDevice"}
 
 
+SYNC_RATES = ["8", "6", "4", "3", "2", "1.5", "1", "3/4", "1/2", "3/8", "1/3", "5/16", "1/4", "3/16",
+              "1/6", "1/8", "1/12", "1/16", "1/24", "1/32", "1/48", "1/64"]
+
+
 @_live_class
 class DeviceParameter(LiveObject):
     def __init__(self, parent, name, value, low, high, kind="volume", items=None):
@@ -98,6 +102,8 @@ class DeviceParameter(LiveObject):
             return "%.0f %%" % (value * 100)
         if self.kind == "label":
             return "Off" if value < 0.5 else "Fast"
+        if self.kind == "rate":  # quantized with no value_items, like Auto Filter's LFO Rate
+            return SYNC_RATES[int(round(value - self.min))]
         return "%.2f" % value
 
     @property

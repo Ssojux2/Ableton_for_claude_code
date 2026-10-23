@@ -167,3 +167,14 @@
   - 들리는 차이가 있는지는 확인하지 않았다(사용자 확인 필요).
 - `set_automation` 마지막 포인트를 클립 길이(32.0)와 같게 주면 `end must be after the last point time`으로 거부된다. 마지막 포인트는 길이보다 앞(예: 31.75)에 둔다.
 - 미터: 트랙 볼륨을 −3 dB 내린 직후 20회(300 ms 간격) 샘플의 peak는 거의 그대로였고 avg만 내려갔다. 미터가 이전 피크를 잠깐 들고 있는 것으로 보인다. 변경 뒤에는 한 번 더 재서 비교한다.
+
+
+## 작업 세션: 테크 하우스 드랍 16마디 (2026-10-23)
+
+- Auto Filter(`AutoFilter2`)의 `LFO Rate`는 quantized(0~21)인데 **`value_items`가 비어 있다**. 표시 문자열은 `str_for_value`로만 나온다(8=`1/2`, 10=`1/3`, 12=`1/4`, 14=`1/6`, 21=`1/64`).
+  - 그래서 `set_device {"LFO Rate": {"text": "1/4"}}`가 항목 매칭을 건너뛰고 숫자로 읽혔다. `display_number`가 `1/4`와 `1/64`를 모두 1로 읽어 범위 끝인 21(`1/64`)로 갔다.
+  - 고침(`handlers/common.py`):
+    - quantized 파라미터는 각 단계의 `str_for_value`와 text를 먼저 그대로 비교한다(대소문자·공백 무시).
+    - `display_number`는 `a/b`를 분수로 읽는다(`1/4` → 0.25).
+  - Live 안에서는 다시 확인하지 않았다(새 세트를 열어 Remote Script를 다시 읽어야 한다).
+- House Stab(.adg) 랙 안에는 `Chord` 장치(−2, +2, +3, +7 st)가 있다. 노트 하나를 치면 m9 화음이 난다(F → Fm9, Bb → Bbm9).
