@@ -177,6 +177,13 @@
     "int"
    ]
   },
+  "inlet": {
+   "inlets": 0,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
   "jit.catch~": {
    "inlets": 1,
    "outlets": 2,
@@ -364,6 +371,13 @@
     ""
    ]
   },
+  "jweb": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
   "line~": {
    "inlets": 2,
    "outlets": 2,
@@ -471,8 +485,20 @@
     "bang"
    ]
   },
+  "outlet": {
+   "inlets": 1,
+   "outlets": 0,
+   "outlettype": []
+  },
   "pack": {
    "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    ""
+   ]
+  },
+  "pcontrol": {
+   "inlets": 1,
    "outlets": 1,
    "outlettype": [
     ""
@@ -662,6 +688,15 @@
    "outlettype": [
     "",
     ""
+   ]
+  },
+  "textbutton": {
+   "inlets": 1,
+   "outlets": 3,
+   "outlettype": [
+    "",
+    "",
+    "int"
    ]
   },
   "trigger": {

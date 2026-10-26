@@ -1,0 +1,11 @@
+{
+  "confirm": [
+    "delete_track",
+    "delete_scene",
+    "delete_clip",
+    "remove_notes",
+    "lom_set",
+    "lom_call",
+    "delete_device"
+  ]
+}

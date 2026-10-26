@@ -1,9 +1,10 @@
-"""stdio MCP server `ableton`: forwards tool calls to the ClaudeBridge Remote Script in Live."""
+"""MCP server `ableton` (stdio; `--http` for the Live panel): forwards tool calls to the ClaudeBridge Remote Script in Live."""
 
+import argparse
 import logging
 import os
 import sys
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
@@ -57,11 +58,53 @@ def create_server(port: int | None = None, token_path: str | os.PathLike[str] | 
 mcp = create_server()
 
 
-def main() -> None:
-    # stdout carries the MCP protocol; logs go to stderr only.
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """No arguments = stdio (Claude Code, `.mcp.json`). `--http` = streamable HTTP for the Live panel."""
+    from .http import DEFAULT_HTTP_PORT, LOOPBACK_HOSTS
+
+    parser = argparse.ArgumentParser(prog="ableton-cc-mcp", description="ableton MCP server (stdio by default)")
+    parser.add_argument("--http", action="store_true", help="serve streamable HTTP at /mcp instead of stdio")
+    parser.add_argument("--port", type=int, default=None,
+                        help=f"HTTP port (default: $ABLETON_CC_HTTP_PORT or {DEFAULT_HTTP_PORT})")
+    parser.add_argument("--host", default=None, help="HTTP bind host, loopback only (default: 127.0.0.1)")
+    parser.add_argument("--exit-with-stdin", action="store_true", help="exit when stdin is closed (panel spawn)")
+    args = parser.parse_args(argv)
+    if not args.http:
+        if args.port is not None or args.host is not None or args.exit_with_stdin:
+            parser.error("--port, --host and --exit-with-stdin need --http")
+        return args
+    if args.host is None:
+        args.host = "127.0.0.1"
+    if args.host not in LOOPBACK_HOSTS:
+        parser.error("panel HTTP mode binds loopback only")
+    if args.port is None:
+        env_port = os.environ.get("ABLETON_CC_HTTP_PORT", "")
+        try:
+            args.port = int(env_port) if env_port else DEFAULT_HTTP_PORT
+        except ValueError:
+            parser.error(f"ABLETON_CC_HTTP_PORT is not a number: {env_port!r}")
+    if not 1 <= args.port <= 65535:
+        parser.error(f"invalid port {args.port}")
+    return args
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    args = parse_args(argv)
+    # stdout carries the MCP protocol in stdio mode; logs go to stderr only.
     logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
     log.info("starting ableton MCP server (bridge port %s)", os.environ.get("ABLETON_CC_PORT", DEFAULT_PORT))
-    mcp.run()
+    if not args.http:
+        mcp.run()
+        return
+    from .http import run_http
+
+    run_http(
+        mcp,
+        host=args.host,
+        port=args.port,
+        token_path=os.environ.get("ABLETON_CC_TOKEN_PATH", DEFAULT_TOKEN_PATH),
+        exit_with_stdin=args.exit_with_stdin,
+    )
 
 
 if __name__ == "__main__":

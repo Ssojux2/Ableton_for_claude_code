@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Panel</title>
+<style>
+  :root {
+    --bg: #1e1e1e;
+    --panel: #2a2a2a;
+    --panel-2: #333;
+    --line: #444;
+    --text: #e6e6e6;
+    --muted: #9a9a9a;
+    --accent: #ff9f2e;
+    --ok: #6cc070;
+    --err: #ff6b6b;
+    --warn: #e8c547;
+    --user: #3a4a5e;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Helvetica Neue", sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    padding: 6px 10px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 8px;
+    align-items: center;
+  }
+  #status { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #status .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 6px; vertical-align: 1px; }
+  #status.ok .dot { background: var(--ok); }
+  #status.busy .dot { background: var(--accent); animation: pulse 1s infinite alternate; }
+  #status.bad .dot { background: var(--err); }
+  @keyframes pulse { from { opacity: 1; } to { opacity: .3; } }
+  #meta { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #cost { color: var(--muted); font-size: 12px; text-align: right; cursor: default; white-space: nowrap; }
+  .controls { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+  button {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 3px 9px;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  button.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
+  button.danger { color: var(--err); }
+  label.check { font-size: 12px; color: var(--muted); display: flex; gap: 4px; align-items: center; cursor: pointer; white-space: nowrap; }
+  #banner { display: none; background: #4a3b12; color: #f4e3a4; padding: 6px 10px; font-size: 12px; border-bottom: 1px solid var(--line); }
+  #banner code { background: rgba(0,0,0,.3); padding: 1px 4px; border-radius: 3px; font-family: var(--mono); user-select: all; }
+  #log { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .msg { max-width: 92%; padding: 6px 10px; border-radius: 6px; word-wrap: break-word; overflow-wrap: anywhere; }
+  .msg.user { align-self: flex-end; background: var(--user); white-space: pre-wrap; }
+  .msg.assistant { align-self: flex-start; background: var(--panel); }
+  .msg.error { align-self: stretch; max-width: 100%; background: rgba(255,107,107,.12); color: var(--err); border: 1px solid rgba(255,107,107,.35); }
+  .msg pre { background: #151515; padding: 6px 8px; border-radius: 4px; overflow-x: auto; margin: 6px 0; }
+  .msg code { font-family: var(--mono); font-size: 12px; }
+  .msg :not(pre) > code { background: rgba(0,0,0,.3); padding: 0 3px; border-radius: 3px; }
+  .chip {
+    align-self: flex-start;
+    max-width: 100%;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--muted);
+    border-radius: 3px;
+    padding: 2px 8px;
+    cursor: pointer;
+  }
+  .chip .name { color: var(--text); font-weight: 600; }
+  .chip.ok { border-left-color: var(--ok); }
+  .chip.error { border-left-color: var(--err); }
+  .chip.running { border-left-color: var(--accent); }
+  .chip .args, .chip .res { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 440px; }
+  .chip.open .args, .chip.open .res { white-space: pre-wrap; overflow: visible; }
+  .chip .res { color: var(--muted); }
+  .chip.error .res { color: var(--err); }
+  .card {
+    align-self: stretch;
+    background: #3a2f1c;
+    border: 1px solid var(--warn);
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+  .card .title { font-weight: 600; color: var(--warn); margin-bottom: 4px; }
+  .card pre { background: #151515; margin: 4px 0 8px; padding: 6px 8px; border-radius: 4px; font: 11.5px/1.4 var(--mono); max-height: 220px; overflow: auto; white-space: pre-wrap; }
+  .card .actions { display: flex; gap: 8px; }
+  .card.done { opacity: .55; border-color: var(--line); background: var(--panel); }
+  .card.done .title { color: var(--muted); }
+  .msg.assistant .body { min-height: 1em; }
+  .msgbar { display: flex; justify-content: flex-end; gap: 4px; margin-top: 2px; opacity: .55; }
+  .msg.assistant:hover .msgbar, .msgbar:focus-within { opacity: 1; }
+  button.mini { padding: 1px 7px; font-size: 11px; line-height: 1.5; }
+  button.mini.flash { border-color: var(--ok); color: var(--ok); }
+  .chip .copy { display: none; margin: 3px 0 1px; font-family: inherit; }
+  .chip.open .copy { display: inline-block; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+  .thumbs img { height: 56px; max-width: 120px; object-fit: cover; border-radius: 3px; border: 1px solid rgba(255,255,255,.15); display: block; }
+  .thumbs .ph { font-size: 11px; color: var(--muted); border: 1px dashed var(--line); border-radius: 3px; padding: 2px 6px; }
+  footer { border-top: 1px solid var(--line); background: var(--panel); padding: 6px 8px 6px; display: flex; flex-direction: column; gap: 5px; }
+  .inputrow { display: flex; gap: 6px; align-items: flex-end; }
+  .toolbar { display: flex; gap: 6px; align-items: center; min-height: 20px; }
+  #hint { flex: 1; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; gap: 6px; align-items: center; }
+  #hint.err { color: var(--err); }
+  #hint .t { overflow: hidden; text-overflow: ellipsis; }
+  #attachments { display: none; flex-wrap: wrap; gap: 6px; }
+  .att { position: relative; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); padding: 2px; }
+  .att img { display: block; height: 52px; max-width: 110px; object-fit: cover; border-radius: 2px; }
+  .att .sz { position: absolute; left: 3px; bottom: 3px; font-size: 9.5px; background: rgba(0,0,0,.65); color: #ddd; padding: 0 3px; border-radius: 2px; }
+  .att .x { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; padding: 0; line-height: 15px; border-radius: 50%; font-size: 12px; background: #111; }
+  .att.loading { width: 60px; height: 58px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11px; }
+  body.dragging #log { outline: 2px dashed var(--accent); outline-offset: -6px; }
+  body.dragging #log::after { content: "여기에 놓으면 첨부합니다 (이미지 · .txt · .md)"; position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); background: var(--panel); border: 1px solid var(--accent); padding: 8px 14px; border-radius: 6px; color: var(--accent); pointer-events: none; }
+  textarea {
+    flex: 1;
+    resize: none;
+    min-height: 36px;
+    max-height: 176px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 7px 8px;
+    font: inherit;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  #empty { color: var(--muted); text-align: center; margin: auto; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <div id="status"><span class="dot"></span><span id="statusText">connecting…</span></div>
+  <div id="cost" title="">turn $0.00 · session $0.00</div>
+  <div id="meta"></div>
+  <div class="controls">
+    <label class="check" title="체크하면 읽기 전용이 아닌 모든 도구 호출에 확인을 받습니다"><input type="checkbox" id="confirmAll"> 모든 쓰기 확인</label>
+    <button id="stop" class="danger" disabled>Stop</button>
+    <button id="newChat">New chat</button>
+  </div>
+</header>
+<div id="banner"></div>
+<main id="log"><div id="empty">Live 세트에 할 일을 적어 보내세요. 예: “템포 100으로 바꿔줘”</div></main>
+<footer>
+  <div id="attachments"></div>
+  <div class="inputrow">
+    <textarea id="input" rows="1" placeholder="메시지 (Enter 전송, Shift+Enter 줄바꿈)"></textarea>
+    <button id="send" class="primary">보내기</button>
+  </div>
+  <div class="toolbar">
+    <button id="pasteBtn" class="mini" title="클립보드의 텍스트나 이미지를 붙여넣습니다 (⌘V가 안 될 때)">붙여넣기</button>
+    <button id="imageBtn" class="mini" title="이미지 파일을 첨부합니다 (한 메시지에 5장까지). 끌어다 놓아도 됩니다">이미지</button>
+    <div id="hint"><span class="t">⌘V 붙여넣기 · 이미지를 끌어다 놓기</span></div>
+  </div>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+</footer>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var log = $("log"), input = $("input");
+  var nonce = new URLSearchParams(location.search).get("k") || "";
+  var ws = null, state = null, busy = false, openAssistant = null, retry = 0;
+  var chips = {}, cards = {};
+  var pendingClip = {}, clipSeq = 0;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function inline(s) {
+    return esc(s)
+      .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\n/g, "<br>");
+  }
+  // Minimal markdown: fenced code, inline code, bold, line breaks.
+  function md(text) {
+    var parts = String(text).split(/```/);
+    var out = "";
+    for (var i = 0; i < parts.length; i++) {
+      if (i % 2 === 1) {
+        var body = parts[i].replace(/^[\w+-]*\n/, "");
+        out += "<pre><code>" + esc(body.replace(/\n$/, "")) + "</code></pre>";
+      } else {
+        out += inline(parts[i]);
+      }
+    }
+    return out;
+  }
+  function brief(v, n) {
+    var s = typeof v === "string" ? v : JSON.stringify(v);
+    if (s === undefined) s = "";
+    return s.length > n ? s.slice(0, n - 1) + "…" : s;
+  }
+  function atBottom() { return log.scrollHeight - log.scrollTop - log.clientHeight < 40; }
+  function add(el) {
+    var stick = atBottom();
+    var empty = $("empty");
+    if (empty) empty.remove();
+    log.appendChild(el);
+    if (stick) log.scrollTop = log.scrollHeight;
+    return el;
+  }
+  function div(cls, html) {
+    var d = document.createElement("div");
+    d.className = cls;
+    if (html !== undefined) d.innerHTML = html;
+    return d;
+  }
+  function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+  function money(v) { return v === null || v === undefined ? "n/a" : "$" + Number(v).toFixed(2); }
+  function tok(t) {
+    if (!t) return "-";
+    return "in " + t.input + " · out " + t.output + " · cache read " + t.cacheRead + " · cache write " + t.cacheWrite;
+  }
+
+  // ---------------------------------------------------------------- rendering
+  function userMsg(text, images) {
+    var d = div("msg user");
+    if (images && images.length) {
+      var t = div("thumbs");
+      images.forEach(function (im) {
+        if (im.thumb) {
+          var img = document.createElement("img");
+          img.src = im.thumb;
+          img.alt = "image";
+          img.title = im.media_type + (im.bytes ? " · " + kb(im.bytes) : "");
+          t.appendChild(img);
+        } else {
+          var ph = document.createElement("span");
+          ph.className = "ph";
+          ph.textContent = "[image" + (im.bytes ? " " + kb(im.bytes) : "") + "]";
+          t.appendChild(ph);
+        }
+      });
+      d.appendChild(t);
+    }
+    if (text) d.appendChild(document.createTextNode(text));
+    add(d);
+  }
+  function miniButton(label, title, onclick) {
+    var b = document.createElement("button");
+    b.className = "mini";
+    b.textContent = label;
+    if (title) b.title = title;
+    b.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    b.addEventListener("click", function (e) { e.stopPropagation(); onclick(b); });
+    return b;
+  }
+  function assistantDelta(text) {
+    if (!openAssistant) {
+      var el = div("msg assistant");
+      el._text = "";
+      el._body = div("body");
+      el.appendChild(el._body);
+      var bar = div("msgbar");
+      bar.appendChild(miniButton("복사", "이 답변을 클립보드로 복사", function (b) { copyText(el._text, b); }));
+      el.appendChild(bar);
+      openAssistant = add(el);
+    }
+    var stick = atBottom();
+    openAssistant._text += text;
+    openAssistant._body.innerHTML = md(openAssistant._text);
+    if (stick) log.scrollTop = log.scrollHeight;
+  }
+  function assistantDone() {
+    if (openAssistant && !openAssistant._text.trim()) openAssistant.remove();
+    openAssistant = null;
+  }
+  function errorMsg(m) { assistantDone(); add(div("msg error", esc(m))); }
+  function toolChip(id, name, args, kind, status, summary) {
+    assistantDone();
+    var c = div("chip " + (status || "running"));
+    c.innerHTML = '<span class="name">' + esc(name) + '</span> <span class="kind">' + esc(kind || "") + "</span>" +
+      '<span class="args">' + esc(brief(args, 2000)) + '</span><span class="res">' + esc(summary || "") + "</span>";
+    c.appendChild(miniButton("복사", "도구 이름·인자·결과를 복사", function (b) {
+      var argText;
+      try { argText = JSON.stringify(args, null, 2); } catch (_) { argText = String(args); }
+      copyText(name + "\n" + argText + "\n=> " + c.querySelector(".res").textContent, b);
+    }));
+    c.lastChild.classList.add("copy");
+    c.title = "클릭하면 펼칩니다";
+    c.onclick = function () { if (!String(window.getSelection() || "")) c.classList.toggle("open"); };
+    chips[id] = c;
+    add(c);
+  }
+  function toolResult(id, ok, summary) {
+    var c = chips[id];
+    if (c) {
+      c.classList.remove("running", "ok", "error");
+      c.classList.add(ok ? "ok" : "error");
+      c.querySelector(".res").textContent = summary || (ok ? "ok" : "error");
+    }
+    var card = cards[id];
+    if (card && !card.classList.contains("done")) closeCard(card, ok ? "실행함" : (summary || "거부됨"));
+  }
+  function closeCard(card, label) {
+    card.classList.add("done");
+    var a = card.querySelector(".actions");
+    if (a) a.innerHTML = "<span>" + esc(label) + "</span>";
+  }
+  function confirmCard(id, name, args, pending) {
+    assistantDone();
+    var card = div("card");
+    card.innerHTML = '<div class="title">확인 필요: ' + esc(name) + "</div><pre>" + esc(JSON.stringify(args, null, 2)) +
+      '</pre><div class="actions"><button class="primary">실행</button><button class="danger">거부</button></div>';
+    var btns = card.querySelectorAll("button");
+    btns[0].onclick = function () { send({ type: "confirm", id: id, ok: true }); closeCard(card, "실행 요청함"); };
+    btns[1].onclick = function () { send({ type: "confirm", id: id, ok: false }); closeCard(card, "거부함"); };
+    cards[id] = card;
+    add(card);
+    if (!pending) closeCard(card, "닫힘");
+    else btns[0].focus();
+  }
+  function renderHistory(items) {
+    log.innerHTML = "";
+    chips = {}; cards = {}; openAssistant = null;
+    if (!items || !items.length) {
+      log.innerHTML = '<div id="empty">Live 세트에 할 일을 적어 보내세요. 예: “템포 100으로 바꿔줘”</div>';
+      return;
+    }
+    items.forEach(function (it) {
+      if (it.kind === "user") userMsg(it.text, it.images);
+      else if (it.kind === "assistant") { assistantDelta(it.text); assistantDone(); }
+      else if (it.kind === "tool") toolChip(it.id, it.name, it.args, it.toolKind, it.status, it.summary);
+      else if (it.kind === "confirm") confirmCard(it.id, it.name, it.args, it.pending);
+      else if (it.kind === "error") errorMsg(it.message);
+    });
+    log.scrollTop = log.scrollHeight;
+  }
+  function renderState(s) {
+    state = s;
+    busy = !!s.busy;
+    var st = $("status");
+    st.className = busy ? "busy" : (/^ready/.test(s.status) && s.bridge === "ok" && s.keySource !== "missing" ? "ok" : (/^ready/.test(s.status) ? "" : "bad"));
+    $("statusText").textContent = s.status + (s.bridge === "down" ? " · bridge down" : "");
+    $("meta").textContent = s.model + " · effort " + s.effort + " · " + s.tools + " tools · key " + s.keySource;
+    $("confirmAll").checked = !!s.confirmAllWrites;
+    $("stop").disabled = !busy;
+    var banner = $("banner");
+    if (s.keySource === "missing") {
+      banner.style.display = "block";
+      banner.innerHTML = "API 키가 없습니다. 터미널에서 <code>" + esc(s.keyHelp || "security add-generic-password -s ableton-cc -a \"$USER\" -w") +
+        "</code> 를 실행해 등록한 뒤 장치를 다시 올리세요.";
+    } else if (s.bridge === "down" && /^ready/.test(s.status)) {
+      banner.style.display = "block";
+      banner.textContent = "Live에 연결되지 않았습니다. Live 설정 > Link, Tempo & MIDI에서 Control Surface ClaudeBridge를 선택하세요.";
+    } else {
+      banner.style.display = "none";
+    }
+  }
+  function renderUsage(u) {
+    $("cost").textContent = "turn " + money(u.costTurn) + " · session " + money(u.costSession);
+    $("cost").title = "turn: " + tok(u.turn) + "\nsession: " + tok(u.session);
+  }
+
+  // ---------------------------------------------------------------- socket
+  function send(obj) {
+    if (ws && ws.readyState === 1) { ws.send(JSON.stringify(obj)); return true; }
+    errorMsg("패널에 연결되어 있지 않습니다. 잠시 뒤 다시 시도하세요.");
+    return false;
+  }
+  function connect() {
+    var proto = location.protocol === "https:" ? "wss://" : "ws://";
+    ws = new WebSocket(proto + location.host + "/?k=" + encodeURIComponent(nonce));
+    ws.onopen = function () { retry = 0; };
+    ws.onmessage = function (e) {
+      var ev;
+      try { ev = JSON.parse(e.data); } catch (_) { return; }
+      switch (ev.type) {
+        case "state": renderState(ev); break;
+        case "history": renderHistory(ev.items); break;
+        case "assistant_delta": assistantDelta(ev.text); break;
+        case "assistant_done": assistantDone(); break;
+        case "tool_call": toolChip(ev.id, ev.name, ev.args, ev.kind); break;
+        case "tool_result": toolResult(ev.id, ev.ok, ev.summary); break;
+        case "confirm_request": confirmCard(ev.id, ev.name, ev.args, true); break;
+        case "usage": renderUsage(ev); break;
+        case "error": errorMsg(ev.message); break;
+        case "clipboard": if (pendingClip[ev.id]) pendingClip[ev.id](ev); break;
+      }
+    };
+    ws.onclose = function () {
+      $("status").className = "bad";
+      $("statusText").textContent = "panel disconnected, retrying…";
+      setTimeout(connect, Math.min(5000, 500 * Math.pow(2, retry++)));
+    };
+  }
+
+  // ---------------------------------------------------------------- clipboard bridge
+  // Inside Live the jweb (CEF) page often gets no Cmd+V/C/X (Max menus take them) and has no async
+  // Clipboard API, so paste/copy go through node (pbpaste/osascript/pbcopy) over the WebSocket.
+  var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  var MAX_IMAGES = 5, MAX_B64 = Math.floor(3.5 * 1024 * 1024), MAX_SIDE = 1568, THUMB_SIDE = 160;
+  var IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+  var attachments = [], preparing = 0, lastKeyPaste = 0, hintTimer = null;
+  var TIP = (isMac ? "⌘V" : "Ctrl+V") + " 붙여넣기 · 이미지를 끌어다 놓기";
+
+  function clipRequest(msg, cb) {
+    if (!ws || ws.readyState !== 1) { cb({ error: "패널에 연결되어 있지 않습니다" }); return; }
+    var id = "c" + (++clipSeq);
+    var timer = setTimeout(function () {
+      if (pendingClip[id]) { delete pendingClip[id]; cb({ error: "응답이 없습니다(시간 초과)" }); }
+    }, 15000);
+    pendingClip[id] = function (ev) { clearTimeout(timer); delete pendingClip[id]; cb(ev); };
+    msg.id = id;
+    ws.send(JSON.stringify(msg));
+  }
+  function hint(text, kind, action) {
+    var h = $("hint");
+    clearTimeout(hintTimer);
+    h.className = kind === "err" ? "err" : "";
+    h.innerHTML = "";
+    var t = document.createElement("span");
+    t.className = "t";
+    t.textContent = text || TIP;
+    t.title = text || "";
+    h.appendChild(t);
+    if (action) h.appendChild(miniButton(action.label, "", function () { hint(""); action.fn(); }));
+    if (text && kind !== "sticky") hintTimer = setTimeout(function () { hint(""); }, kind === "err" ? 9000 : 6000);
+  }
+  function flash(btn, label) {
+    if (!btn) return;
+    var old = btn._label || btn.textContent;
+    btn._label = old;
+    btn.textContent = label;
+    btn.classList.add("flash");
+    setTimeout(function () { btn.textContent = old; btn.classList.remove("flash"); }, 1200);
+  }
+  /** Copy button: navigator.clipboard where it works (browser), and always pbcopy through node. */
+  function copyText(text, btn) {
+    var nativeP = Promise.resolve(false);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        nativeP = navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; });
+      }
+    } catch (_) { /* not allowed in this host */ }
+    if (text.length > 1000000) {
+      nativeP.then(function (ok) { ok ? flash(btn, "복사됨") : hint("너무 길어 복사하지 못했습니다.", "err"); });
+      return;
+    }
+    clipRequest({ type: "clipboard_write", text: text }, function (ev) {
+      if (ev.ok) return flash(btn, "복사됨");
+      nativeP.then(function (ok) {
+        if (ok) flash(btn, "복사됨");
+        else { flash(btn, "실패"); hint("복사하지 못했습니다: " + ev.error, "err"); }
+      });
+    });
+  }
+  function selectedText() {
+    if (document.activeElement === input) return input.value.slice(input.selectionStart, input.selectionEnd);
+    return String(window.getSelection() || "");
+  }
+  /** Inserts at the caret, keeping the textarea's undo stack where execCommand is available. */
+  function insertText(text) {
+    text = String(text).replace(/\r\n?/g, "\n");
+    input.focus();
+    var ok = false;
+    try { ok = document.execCommand("insertText", false, text); } catch (_) { ok = false; }
+    if (!ok) {
+      var a = input.selectionStart, b = input.selectionEnd;
+      input.setRangeText(text, a, b, "end");
+    }
+    autosize();
+    input.scrollTop = input.scrollHeight;
+  }
+  function deleteSelection() {
+    input.focus();
+    var ok = false;
+    try { ok = document.execCommand("delete", false); } catch (_) { ok = false; }
+    if (!ok) input.setRangeText("", input.selectionStart, input.selectionEnd, "end");
+    autosize();
+  }
+  function pasteFromNode() {
+    hint("클립보드 읽는 중…", "sticky");
+    clipRequest({ type: "clipboard_read" }, function (ev) {
+      if (ev.error) { hint("클립보드를 읽지 못했습니다: " + ev.error, "err"); return; }
+      if (ev.text) {
+        insertText(ev.text);
+        if (ev.image) hint("클립보드에 이미지도 있습니다.", "", { label: "이미지로 붙이기", fn: function () { addImageB64(ev.image.media_type, ev.image.data); } });
+        else hint("");
+      } else if (ev.image) {
+        hint("");
+        addImageB64(ev.image.media_type, ev.image.data);
+      } else {
+        hint("클립보드가 비어 있습니다(텍스트·이미지 없음).");
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------- attachments
+  function roomFor(n) {
+    if (attachments.length + preparing + n <= MAX_IMAGES) return true;
+    hint("이미지는 한 메시지에 " + MAX_IMAGES + "장까지 붙일 수 있습니다.", "err");
+    return false;
+  }
+  function renderAttachments() {
+    var box = $("attachments");
+    box.innerHTML = "";
+    attachments.forEach(function (a, i) {
+      var d = div("att");
+      var img = document.createElement("img");
+      img.src = a.thumb || ("data:" + a.media_type + ";base64," + a.data);
+      img.alt = "attachment";
+      img.title = a.media_type + " · " + kb(a.data.length) + (a.width ? " · " + a.width + "×" + a.height : "");
+      d.appendChild(img);
+      var sz = document.createElement("span");
+      sz.className = "sz";
+      sz.textContent = kb(a.data.length);
+      d.appendChild(sz);
+      var x = miniButton("×", "첨부 삭제", function () { attachments.splice(i, 1); renderAttachments(); input.focus(); });
+      x.className = "x";
+      d.appendChild(x);
+      box.appendChild(d);
+    });
+    for (var k = 0; k < preparing; k++) box.appendChild(div("att loading", "…"));
+    box.style.display = attachments.length || preparing ? "flex" : "none";
+  }
+  function loadImage(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error("decode failed")); };
+      img.src = src;
+    });
+  }
+  function readAs(file, how) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(r.result); };
+      r.onerror = function () { reject(r.error || new Error("read failed")); };
+      if (how === "text") r.readAsText(file); else r.readAsDataURL(file);
+    });
+  }
+  /** Bitmap of a File (createImageBitmap needs no URL, so it works under the img-src data: CSP). */
+  function decodeFile(file) {
+    var viaUrl = function () { return readAs(file, "url").then(loadImage); };
+    if (window.createImageBitmap) return createImageBitmap(file).catch(viaUrl);
+    return viaUrl();
+  }
+  function dims(src) { return { w: src.naturalWidth || src.width, h: src.naturalHeight || src.height }; }
+  function canvasOf(src, maxSide, bg) {
+    var d = dims(src);
+    var scale = Math.min(1, maxSide / Math.max(d.w, d.h));
+    var c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(d.w * scale));
+    c.height = Math.max(1, Math.round(d.h * scale));
+    var g = c.getContext("2d");
+    if (bg) { g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); }
+    g.imageSmoothingQuality = "high";
+    g.drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  }
+  function b64of(dataUrl) { return dataUrl.slice(dataUrl.indexOf(",") + 1); }
+  function thumbOf(src) { return canvasOf(src, THUMB_SIDE, "#2a2a2a").toDataURL("image/jpeg", 0.7); }
+  /**
+   * Max 1568 px on the long side. Already-small PNG/JPEG/GIF/WebP files go as they are; everything else is
+   * re-encoded as PNG, or JPEG q0.9 for photos (JPEG over 1 MB) and PNGs that stay over the size limit.
+   */
+  function encode(src, file) {
+    var d = dims(src);
+    var fits = Math.max(d.w, d.h) <= MAX_SIDE;
+    if (fits && file && IMAGE_TYPES.indexOf(file.type) >= 0 && Math.ceil(file.size / 3) * 4 <= MAX_B64) {
+      return readAs(file, "url").then(function (url) { return { media_type: file.type, data: b64of(url), w: d.w, h: d.h }; });
+    }
+    var c = canvasOf(src, MAX_SIDE, null);
+    var photo = file && file.type === "image/jpeg" && file.size > 1048576;
+    var url = photo ? c.toDataURL("image/jpeg", 0.9) : c.toDataURL("image/png");
+    var type = photo ? "image/jpeg" : "image/png";
+    if (b64of(url).length > MAX_B64 && !photo) { url = canvasOf(src, MAX_SIDE, "#ffffff").toDataURL("image/jpeg", 0.9); type = "image/jpeg"; }
+    if (b64of(url).length > MAX_B64) { url = canvasOf(src, MAX_SIDE, "#ffffff").toDataURL("image/jpeg", 0.8); type = "image/jpeg"; }
+    return Promise.resolve({ media_type: type, data: b64of(url), w: c.width, h: c.height });
+  }
+  function pushImage(img, thumb, name) {
+    if (img.data.length > MAX_B64) { hint((name || "이미지") + ": " + kb(img.data.length) + "로 한도 3.5 MB를 넘습니다.", "err"); return; }
+    if (attachments.length >= MAX_IMAGES) { hint("이미지는 한 메시지에 " + MAX_IMAGES + "장까지 붙일 수 있습니다.", "err"); return; }
+    attachments.push({ media_type: img.media_type, data: img.data, thumb: thumb, width: img.w, height: img.h });
+  }
+  function track(p) {
+    preparing++;
+    renderAttachments();
+    return p.then(function () { }, function (e) { hint("이미지를 붙이지 못했습니다: " + (e && e.message || e), "err"); })
+      .then(function () { preparing--; renderAttachments(); });
+  }
+  function addImageFile(file) {
+    if (!roomFor(1)) return;
+    track(decodeFile(file).then(function (bmp) {
+      return encode(bmp, file).then(function (img) { pushImage(img, thumbOf(bmp), file.name); if (bmp.close) bmp.close(); });
+    }, function () { throw new Error((file.name || "파일") + " 형식을 읽을 수 없습니다(PNG·JPEG·GIF·WebP)"); }));
+  }
+  /** An image from the node clipboard (already PNG/JPEG at most 1568 px). */
+  function addImageB64(type, data) {
+    if (!roomFor(1)) return;
+    track(loadImage("data:" + type + ";base64," + data).then(function (im) {
+      var d = dims(im);
+      if (Math.max(d.w, d.h) > MAX_SIDE || IMAGE_TYPES.indexOf(type) < 0) {
+        return encode(im, null).then(function (img) { pushImage(img, thumbOf(im), "클립보드 이미지"); });
+      }
+      pushImage({ media_type: type, data: data, w: d.w, h: d.h }, thumbOf(im), "클립보드 이미지");
+    }));
+  }
+  var TEXT_FILE = /\.(txt|md|markdown|csv|json|log)$/i;
+  function addFiles(list) {
+    var files = Array.prototype.slice.call(list || []);
+    var images = files.filter(function (f) { return /^image\//.test(f.type); });
+    if (images.length && !roomFor(images.length)) images = images.slice(0, Math.max(0, MAX_IMAGES - attachments.length - preparing));
+    images.forEach(addImageFile);
+    files.forEach(function (f) {
+      if (/^image\//.test(f.type)) return;
+      if (TEXT_FILE.test(f.name) || /^text\//.test(f.type)) {
+        if (f.size > 500000) { hint(f.name + ": 텍스트 파일이 너무 큽니다(500 KB 한도).", "err"); return; }
+        readAs(f, "text").then(insertText, function () { hint(f.name + "을 읽지 못했습니다.", "err"); });
+      } else {
+        hint("지원하지 않는 파일입니다: " + f.name + " (이미지, .txt, .md만)", "err");
+      }
+    });
+    input.focus();
+  }
+
+  // ---------------------------------------------------------------- input
+  function submit() {
+    var text = input.value.trim();
+    if (!text && !attachments.length) return;
+    if (preparing) { hint("이미지를 준비하는 중입니다. 잠시 뒤 보내세요."); return; }
+    if (busy) { errorMsg("이전 요청을 처리하는 중입니다. 끝나거나 Stop을 누른 뒤 보내세요."); return; }
+    var msg = { type: "user", text: text };
+    if (attachments.length) {
+      msg.images = attachments.map(function (a) { return { media_type: a.media_type, data: a.data, thumb: a.thumb }; });
+    }
+    if (!send(msg)) return;
+    userMsg(text, attachments.map(function (a) { return { media_type: a.media_type, bytes: a.data.length, thumb: a.thumb }; }));
+    input.value = "";
+    attachments = [];
+    renderAttachments();
+    hint("");
+    autosize();
+    input.focus();
+  }
+  var maxInputHeight = 0;
+  function autosize() {
+    if (!maxInputHeight) {
+      var cs = getComputedStyle(input);
+      var lh = parseFloat(cs.lineHeight) || 19.5;
+      maxInputHeight = Math.round(lh * 8 + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2);
+    }
+    input.style.height = "auto";
+    input.style.height = Math.min(maxInputHeight, input.scrollHeight + 2) + "px";
+    input.style.overflowY = input.scrollHeight + 2 > maxInputHeight ? "auto" : "hidden";
+  }
+  input.addEventListener("keydown", function (e) {
+    // isComposing / 229: Enter that commits a Hangul/IME composition must not send.
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); submit(); }
+  });
+  input.addEventListener("input", autosize);
+
+  // Cmd (mac) / Ctrl shortcuts. Whether these keydowns reach the page inside Live depends on Max; the
+  // 붙여넣기 button is the fallback path.
+  document.addEventListener("keydown", function (e) {
+    if (e.isComposing || e.keyCode === 229 || e.altKey) return;
+    var mod = isMac ? e.metaKey : e.ctrlKey;
+    var key = (e.key || "").toLowerCase();
+    var is = function (ch) { return key === ch || e.code === "Key" + ch.toUpperCase(); };
+    if (is("v") && (mod || (isMac && e.ctrlKey))) {
+      e.preventDefault(); // no native paste on top of ours (see the paste listener)
+      lastKeyPaste = Date.now();
+      pasteFromNode();
+    } else if (mod && (is("c") || is("x"))) {
+      var sel = selectedText();
+      if (!sel) return;
+      // Native copy/cut stays enabled where it works; pbcopy makes it work where it does not.
+      clipRequest({ type: "clipboard_write", text: sel }, function (ev) { if (ev.error) hint("복사하지 못했습니다: " + ev.error, "err"); });
+      if (is("x") && document.activeElement === input) {
+        var before = input.value, a = input.selectionStart, b = input.selectionEnd;
+        setTimeout(function () {
+          // Cut only if the native cut did not already remove the selection.
+          if (input.value === before && input.selectionStart === a && input.selectionEnd === b) deleteSelection();
+        }, 60);
+      }
+    } else if (mod && is("a") && document.activeElement === input) {
+      e.preventDefault();
+      input.select();
+    }
+  });
+  // Native paste (browser mode, Edit menu, context menu): image files become attachments, text goes in once.
+  document.addEventListener("paste", function (e) {
+    if (Date.now() - lastKeyPaste < 1500) { e.preventDefault(); return; } // the keydown already pasted via node
+    var cd = e.clipboardData;
+    if (!cd) return;
+    var files = [];
+    for (var i = 0; i < (cd.items ? cd.items.length : 0); i++) {
+      var it = cd.items[i];
+      if (it.kind === "file" && /^image\//.test(it.type)) { var f = it.getAsFile(); if (f) files.push(f); }
+    }
+    if (files.length) { e.preventDefault(); addFiles(files); return; }
+    if (e.target === input) return; // the browser inserts the text itself
+    var t = cd.getData("text/plain");
+    if (t) { e.preventDefault(); insertText(t); }
+  });
+
+  // Drag and drop onto the chat: images attach, .txt/.md insert as text.
+  var dragDepth = 0;
+  function hasFiles(e) { var t = e.dataTransfer && e.dataTransfer.types; return !!t && Array.prototype.indexOf.call(t, "Files") >= 0; }
+  document.addEventListener("dragenter", function (e) { if (hasFiles(e)) { dragDepth++; document.body.classList.add("dragging"); } });
+  document.addEventListener("dragleave", function (e) {
+    if (hasFiles(e) && --dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); }
+  });
+  document.addEventListener("dragover", function (e) { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } });
+  document.addEventListener("drop", function (e) {
+    dragDepth = 0;
+    document.body.classList.remove("dragging");
+    if (hasFiles(e)) { e.preventDefault(); addFiles(e.dataTransfer.files); return; }
+    var t = e.dataTransfer && e.dataTransfer.getData("text/plain");
+    if (t && e.target !== input) { e.preventDefault(); insertText(t); }
+  });
+
+  function keepFocus(btn) { btn.addEventListener("mousedown", function (e) { e.preventDefault(); }); }
+  keepFocus($("pasteBtn"));
+  keepFocus($("imageBtn"));
+  $("pasteBtn").onclick = function () { pasteFromNode(); };
+  $("imageBtn").onclick = function () { if (roomFor(1)) $("file").click(); };
+  $("file").onchange = function (e) { addFiles(e.target.files); e.target.value = ""; };
+  $("send").onclick = submit;
+  $("stop").onclick = function () { send({ type: "abort" }); };
+  $("newChat").onclick = function () { send({ type: "new" }); };
+  $("confirmAll").onchange = function (e) { send({ type: "settings", confirmAllWrites: e.target.checked }); };
+  hint("");
+
+  if (!nonce) errorMsg("URL에 접속 키(k)가 없습니다. 장치의 Open chat 또는 Browser 버튼으로 여세요.");
+  else connect();
+  input.focus();
+})();
+</script>
+</body>
+</html>

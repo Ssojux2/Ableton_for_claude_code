@@ -40,6 +40,8 @@ NAMES = [
     "jit.release~", "jit.findbounds", "jit.op", "jit.grab",
     # js
     "v8", "v8.codebox",
+    # Claude Panel (docs/design/phase-5.md 1)
+    "jweb", "node.script", "textbutton", "pcontrol", "inlet", "outlet",
 ]
 
 

@@ -1,0 +1,61 @@
+// USD per million tokens (docs/design/phase-5.md 4.2; claude-api skill shared/model-migration.md
+// "Migrating to Claude Opus 5.5" -> Pricing: $4 / $20, 5-minute cache writes $5, cache reads $0.20).
+export interface Price {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+}
+
+export const PRICES: Record<string, Price> = {
+  "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+};
+
+/** Field names as on Anthropic `Message.usage`. */
+export interface UsageLike {
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  cache_read_input_tokens?: number | null;
+  cache_creation_input_tokens?: number | null;
+}
+
+/** Token totals kept by the agent and sent to the UI. */
+export interface Tokens {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+}
+
+export function zeroTokens(): Tokens {
+  return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+}
+
+export function toTokens(usage: UsageLike | null | undefined): Tokens {
+  return {
+    input: usage?.input_tokens ?? 0,
+    output: usage?.output_tokens ?? 0,
+    cacheRead: usage?.cache_read_input_tokens ?? 0,
+    cacheWrite: usage?.cache_creation_input_tokens ?? 0,
+  };
+}
+
+export function addTokens(a: Tokens, b: Tokens): Tokens {
+  return {
+    input: a.input + b.input,
+    output: a.output + b.output,
+    cacheRead: a.cacheRead + b.cacheRead,
+    cacheWrite: a.cacheWrite + b.cacheWrite,
+  };
+}
+
+export function tokensCost(t: Tokens, model: string): number | null {
+  const p = PRICES[model];
+  if (!p) return null;
+  return (t.input * p.input + t.output * p.output + t.cacheRead * p.cacheRead + t.cacheWrite * p.cacheWrite) / 1e6;
+}
+
+/** Cost in USD of one response's usage, or null when the model has no price entry. */
+export function computeCost(usage: UsageLike | null | undefined, model: string): number | null {
+  return tokensCost(toTokens(usage), model);
+}

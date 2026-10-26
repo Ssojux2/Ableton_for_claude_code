@@ -78,7 +78,7 @@ def test_codebox_io_matches_code(device):
 
 def test_every_object_is_known(device):
     _, _, patcher = device
-    for b in (b["box"] for b in patcher["boxes"] if b["box"]["maxclass"] == "newobj"):
+    for b in (b["box"] for b in patcher["boxes"] if b["box"]["maxclass"] == "newobj" and "patcher" not in b["box"]):
         ins, outs, _ = _layout(b["text"])
         assert (b["numinlets"], b["numoutlets"]) == (ins, outs)
 
