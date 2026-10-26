@@ -252,4 +252,4 @@
 
 - 문제: 패널이 `GET /health`에 bearer 토큰을 실어 보냈다. 다른 로컬 프로세스가 8765 포트를 먼저 잡고 있으면 토큰을 받아 갈 수 있었다.
 - 수정: `GET /health?nonce=<hex 32~128자>`는 인증 없이 `proof = HMAC-SHA256(token, "ableton-cc-health:" + nonce)`를 돌려준다(loopback만). 패널은 토큰 없이 nonce를 보내고 proof를 `timingSafeEqual`로 확인한 뒤에만 MCP에 토큰을 보낸다. proof가 틀리면 토큰을 보내지 않고 "the process on the MCP port is not the ableton server" 오류를 낸다.
-- 확인: `tests/test_http_mode.py`, `agent/test/health.test.ts`(가짜 서버에 Authorization 헤더가 가지 않음). Live 안 패널 재확인은 아직 안 했다.
+- 확인: `tests/test_http_mode.py`, `agent/test/health.test.ts`(가짜 서버에 Authorization 헤더가 가지 않음). Live 12.4.7에서 패널을 다시 올려 상태 줄 `ready 56 tools claude-opus-5-5 high key keychain`과 실제 서버의 proof 일치를 확인했다(2026-10-26).
