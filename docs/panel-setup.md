@@ -62,5 +62,6 @@ Keychain을 쓰지 않으려면 `~/.config/ableton-cc/env`(권한 600)에 `ANTHR
 
 - **상태 `key missing`:** 1절의 Keychain 명령을 실행하고 `New chat`을 누른다.
 - **`MCP server not reachable`:** 다른 터미널에서 `bash scripts/panel_server.sh`로 서버를 직접 띄워 본다. `ABLETON_CC_ROOT`, `ABLETON_CC_UV`가 env 파일에 있는지 확인한다(`install.sh`가 넣는다).
+- **`not the ableton server (health proof mismatch)`:** 8765 포트를 다른 프로세스가 쓰고 있다. 토큰은 보내지 않았다. `lsof -nP -iTCP:8765 -sTCP:LISTEN`으로 확인해 끄거나, env 파일에서 `ABLETON_CC_HTTP_PORT`를 바꾼다.
 - **`bridge down`:** Live 설정에서 Control Surface가 ClaudeBridge로 돼 있는지 본다.
 - **Claude Code와 동시 사용:** 두 쪽이 동시에 세트를 바꾸면 undo 단계가 섞일 수 있다. 한 번에 한 쪽만 쓴다.

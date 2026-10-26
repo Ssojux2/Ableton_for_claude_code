@@ -247,3 +247,9 @@
 - **렌더 창 표시 확인 (2026-10-26, 사용자):** 고친 빌드를 마스터에 올리면 렌더 창(토러스)이 뜬다. fps 표, 전체화면, 크래시, Max Console은 아직 확인하지 않았다.
 - 패널 채팅 입력(2026-10-26, Live 12.4.7, 사용자 확인): Max 안 jweb 창에서 붙여넣기(Cmd+V·버튼), 이미지 첨부(붙여넣기·파일 선택·드래그 앤 드롭), 이미지 질문, 복사가 모두 정상 동작한다.
 
+
+## 패널 health 확인 보안 수정 (2026-10-26)
+
+- 문제: 패널이 `GET /health`에 bearer 토큰을 실어 보냈다. 다른 로컬 프로세스가 8765 포트를 먼저 잡고 있으면 토큰을 받아 갈 수 있었다.
+- 수정: `GET /health?nonce=<hex 32~128자>`는 인증 없이 `proof = HMAC-SHA256(token, "ableton-cc-health:" + nonce)`를 돌려준다(loopback만). 패널은 토큰 없이 nonce를 보내고 proof를 `timingSafeEqual`로 확인한 뒤에만 MCP에 토큰을 보낸다. proof가 틀리면 토큰을 보내지 않고 "the process on the MCP port is not the ableton server" 오류를 낸다.
+- 확인: `tests/test_http_mode.py`, `agent/test/health.test.ts`(가짜 서버에 Authorization 헤더가 가지 않음). Live 안 패널 재확인은 아직 안 했다.
