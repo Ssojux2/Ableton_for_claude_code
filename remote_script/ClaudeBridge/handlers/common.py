@@ -76,6 +76,9 @@ def resolve_path(song, path):
 
 
 def _resolve_typed(song, ref, type_names, label, sequence=None):
+    # Models sometimes send an index as a string ("4"); treat it as the index, not a path.
+    if isinstance(ref, str) and sequence is not None and re.fullmatch(r"-?[0-9]+", ref.strip()):
+        ref = int(ref.strip())
     if isinstance(ref, int) and not isinstance(ref, bool) and sequence is not None:
         items = sequence(song)
         if ref < -len(items) or ref >= len(items):
