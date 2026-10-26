@@ -101,6 +101,13 @@ class HandlerTest(_BridgeTestBase):
         self.assertInvalid("tracks.delete", {"track": "live_set master_track"}, "master")
         self.assertEqual(self.call("tracks.duplicate", {"track": 0})["path"], "live_set tracks 1")
 
+    def test_numeric_string_refs_are_indexes(self):
+        self.assertEqual(self.call("tracks.set", {"track": "1", "mute": True})["path"], "live_set tracks 1")
+        self.assertEqual(self.call("tracks.set", {"track": " -1 ", "solo": True})["path"], "live_set tracks 1")
+        self.assertInvalid("tracks.set", {"track": "7", "mute": True}, "out of range")
+        self.assertEqual(self.call("scenes.set", {"scene": "0", "name": "Intro"})["path"], "live_set scenes 0")
+        self.assertInvalid("clips.get", {"clip": "0"}, "live_set")
+
     # ---- clips & notes -------------------------------------------------------------------
 
     def test_clip_and_notes(self):
