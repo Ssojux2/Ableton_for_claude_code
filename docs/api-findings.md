@@ -221,3 +221,29 @@
   - **LOM `DeviceParameter.name`은 `parameter_shortname`이다.** longname "Display Link"가 아니라 short "DispLink"가 보였다. 그래서 `resolve_param("Display Link")`가 "ambiguous: Display, DispLink"로 실패했다. → 생성기는 shortname을 longname과 같게 쓴다. LOM 순서는 longname 알파벳순이었다(`Display, Display Link, Fullscreen, …`).
   - **`live.toggle`은 bang을 받으면 값이 뒤집힌다.** init에서 모든 파라미터에 bang을 보냈더니 `Display Link`·`Sync`가 off, `Fullscreen`이 on으로 바뀌었다. → 생성기는 파라미터 값을 `[i]`/`[f]`에 담아 두고 init에서 그것을 다시 보낸다. 패치 안에서 파라미터 박스로 가는 선을 금지하는 테스트를 추가했다(`test_parameters_are_not_driven_from_the_patch`). 바뀐 세 값은 `devices.set`으로 되돌렸다(undo 1단계).
   - **Live 브라우저는 파일 symlink를 목록에 넣지 않는다.** `Max Audio Effect` 폴더가 비어 보였고, 복사본은 바로 보였다(폴더 symlink인 Remote Script는 된다). → `install.sh`는 `.amxd`를 복사한다. 빌드한 뒤에는 `install.sh`를 다시 실행한다.
+
+## Phase 5 Live 확인 (2026-10-26, `panel.log` 기준)
+
+- node.script의 Node는 v22.18.0이다(설계의 18 이상 조건을 만족).
+- 장치 폴더의 `agent.js`를 찾았다. 키는 Keychain에서 읽었다. MCP HTTP 서버를 자동으로 띄웠고 도구는 56개다.
+- 실제 API 호출이 된다(`claude-opus-5-5`, effort high). 턴마다 캐시 읽기가 5만~7만 토큰으로, 캐시가 적중한다.
+- 통과한 항목:
+  - 템포 변경
+  - 삭제 확인 카드: 승인만 시험했다. 거부 기록은 없다.
+  - Stop
+  - 붐뱁 비트 스케치(템포·키 → batch → 킷 로드 → 재생 → 미터 → 정지)
+  - 로그에 키 없음
+- 발견: 모델이 트랙·씬 참조를 숫자 문자열(`"4"`, `"0"`)로 넘기면 bridge가 경로로 해석해 `path must start with live_set` 오류가 난다. 모델이 경로로 다시 시도해 성공하지만 요청이 한 번 헛돈다. 고칠 곳은 `handlers/common.py`의 `_resolve_typed`다(숫자 문자열을 인덱스로 받기). 사용자 결정으로 나중에 고친다.
+- 장치를 지우면 패널이 띄운 HTTP 서버도 끝난다(`--exit-with-stdin`, `mcp-http.log`에 "Application shutdown complete"가 남는다. `pgrep` 결과는 비어 있었다).
+- 미확인: 채팅 창(jweb)과 Browser 중 어느 쪽으로 열렸는지, 삭제 거부, Claude Code와 함께 쓰기.
+
+## Live 12.4.7 업데이트 (2026-10-26)
+
+- Live가 12.4.6에서 12.4.7로 업데이트됐다. 설정·로그 폴더가 `~/Library/Preferences/Ableton/Live 12.4.7/`로 새로 생겼다.
+- 레포와 문서에 고정돼 있던 로그 경로 `Live 12.4.6/Log.txt`는 `scripts/live_log.sh`(가장 최신 Live 12 폴더의 Log.txt)로 바꿨다.
+- ClaudeBridge 0.3.0은 12.4.7에서도 그대로 뜨고 응답한다(`live_version` 12.4.7, Python 3.11.6). 패널도 12.4.7에서 동작했다.
+- 아직 확인하지 않은 것: smoke 3종을 12.4.7에서 다시 돌리지 않았다. 카탈로그와 브라우저 인덱스는 12.4.6에서 만든 것이다(`live_version` 필드). 다시 만들 때 버전이 바뀐다.
+
+- **렌더 창 표시 확인 (2026-10-26, 사용자):** 고친 빌드를 마스터에 올리면 렌더 창(토러스)이 뜬다. fps 표, 전체화면, 크래시, Max Console은 아직 확인하지 않았다.
+- 패널 채팅 입력(2026-10-26, Live 12.4.7, 사용자 확인): Max 안 jweb 창에서 붙여넣기(Cmd+V·버튼), 이미지 첨부(붙여넣기·파일 선택·드래그 앤 드롭), 이미지 질문, 복사가 모두 정상 동작한다.
+

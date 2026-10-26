@@ -15,6 +15,9 @@ PRESETS="$HOME/Music/Ableton/User Library/Presets"
 # AV 트랙 장치(docs/design/av-1.md 5): "m4l 안의 .amxd|User Library Presets 아래 폴더". 빌드한 뒤 다시 실행한다.
 M4L_DEVICES=(
   "AVRender/AV Render.amxd|Audio Effects/Max Audio Effect"
+  # Claude Panel (docs/design/phase-5.md): the device and its bundled agent go in one folder
+  "ClaudePanel/Claude Panel.amxd|Audio Effects/Max Audio Effect/Claude Panel"
+  "ClaudePanel/dist/agent.js|Audio Effects/Max Audio Effect/Claude Panel"
 )
 
 mode="link"
@@ -61,6 +64,10 @@ fi
 # .amxd는 항상 복사한다: Live 브라우저는 파일 symlink를 목록에 넣지 않는다(docs/api-findings.md AV 절).
 for entry in "${M4L_DEVICES[@]}"; do
   src="$ROOT/m4l/${entry%%|*}"
+  if [[ ! -f "$src" ]]; then
+    echo "skipped $src (not built; for the panel: npm --prefix m4l/ClaudePanel/agent run build)"
+    continue
+  fi
   dest_dir="$PRESETS/${entry#*|}"
   dest="$dest_dir/$(basename "$src")"
   mkdir -p "$dest_dir"
@@ -83,6 +90,16 @@ else
   echo "kept    $TOKEN_FILE"
 fi
 
+# Claude Panel settings: where the repo and uv are, so the panel can start the MCP HTTP server.
+# Existing lines (including ANTHROPIC_API_KEY, if the user put one there) are never changed.
+ENV_FILE="$CONF_DIR/env"
+(umask 077; touch "$ENV_FILE")
+chmod 600 "$ENV_FILE"
+grep -q '^ABLETON_CC_ROOT=' "$ENV_FILE" || { echo "ABLETON_CC_ROOT=$ROOT" >> "$ENV_FILE"; echo "added   ABLETON_CC_ROOT to $ENV_FILE"; }
+if command -v uv >/dev/null 2>&1 && ! grep -q '^ABLETON_CC_UV=' "$ENV_FILE"; then
+  echo "ABLETON_CC_UV=$(command -v uv)" >> "$ENV_FILE"; echo "added   ABLETON_CC_UV to $ENV_FILE"
+fi
+
 if command -v uv >/dev/null 2>&1; then
   (cd "$ROOT/mcp_server" && uv sync --quiet) && echo "synced  mcp_server (uv)"
 fi
@@ -94,8 +111,9 @@ cat <<'EOF'
   2. Settings > Link, Tempo & MIDI > Control Surface에서 ClaudeBridge를 고른다 (Input/Output은 None).
   3. 빈 세트를 연다.
   4. AV 장치는 브라우저 User Library > Presets > Audio Effects > Max Audio Effect에 있다 (docs/av-setup.md).
+  5. Claude Panel은 같은 위치의 Claude Panel 폴더에 있다 (docs/panel-setup.md).
 확인:
-  grep -n ClaudeBridge "$HOME/Library/Preferences/Ableton/Live 12.4.6/Log.txt" | tail -5
+  grep -n ClaudeBridge "$(bash scripts/live_log.sh)" | tail -5
   uv run --python 3.11 scripts/probe_live.py
   uv run --python 3.11 scripts/smoke_live.py
 EOF

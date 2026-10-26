@@ -77,6 +77,8 @@ def _layout(text):
         return (0 if n else 1), 1, [""]
     if name in ("delay~",):
         return 2, 1, ["signal"]
+    if name == "node.script":  # Node for Max package help, not in the C74 help scanned for objects.json
+        return 1, 2, ["", ""]
     if name not in OBJECTS:
         raise SpecError(f"unknown object '{name}' (add it to extract_objects.NAMES and rebuild objects.json)")
     o = OBJECTS[name]
@@ -154,6 +156,26 @@ class Patcher:
     def comment(self, text, pos=None, presentation=None, width=200.0, **attrs):
         data = {"maxclass": "comment", "text": text, "numinlets": 1, "numoutlets": 0, **FONT, **attrs}
         return self._add(data, pos, (width, 20.0), presentation)
+
+    def ui(self, maxclass, pos=None, size=(80.0, 20.0), presentation=None, **attrs):
+        """A UI box that is not a newobj (textbutton, jweb, ...); inlet/outlet counts from objects.json."""
+        if maxclass not in OBJECTS:
+            raise SpecError(f"unknown UI object '{maxclass}' (add it to extract_objects.NAMES)")
+        o = OBJECTS[maxclass]
+        data = {"maxclass": maxclass, "numinlets": o["inlets"], "numoutlets": o["outlets"],
+                "outlettype": list(o["outlettype"]), **FONT, **attrs}
+        return self._add(data, pos, size, presentation)
+
+    def subpatcher(self, name, child, pos=None):
+        """`[p name]` holding `child` (a Patcher); its inlet/outlet boxes become the box's inlets/outlets."""
+        inner = child.to_dict()["patcher"]
+        for key in ("project", "devicewidth"):
+            inner.pop(key, None)
+        ins = sum(1 for b in child.boxes if b.data["maxclass"] == "inlet")
+        outs = sum(1 for b in child.boxes if b.data["maxclass"] == "outlet")
+        data = {"maxclass": "newobj", "text": f"p {name}", "numinlets": ins, "numoutlets": outs,
+                "outlettype": [""] * outs, "patcher": inner, **FONT}
+        return self._add(data, pos, (max(40.0, 7.0 * len(name) + 24), 20.0))
 
     def codebox(self, code, pos=None, size=(420.0, 120.0)):
         ins, outs = _codebox_io(code)

@@ -105,3 +105,34 @@
   - Live 첫 로드(2026-10-23): 생성된 `.amxd`가 열리고 파라미터와 `items`가 LOM에 보인다. 이름이 shortname으로 보이는 문제, init bang이 toggle을 뒤집는 문제, 브라우저가 symlink를 무시하는 문제를 고쳤다(`api-findings.md`). 고친 빌드를 다시 올려 확인했다: 이름 5개가 params.json과 같고(`Display Link`가 정확히 풀림), 로드 3초 뒤에도 값이 기본값 그대로다(init이 toggle을 뒤집지 않음). quantized 파라미터는 LOM `default_value`가 비어 있다(`None`).
   - 사용자 체크포인트(`docs/av-setup.md`): 장치 로드, 버퍼 128/256/512 fps, 전체화면 진입·해제, 크래시, Max Console 오류, `get_device` 파라미터
   - 다음 단계: AV Send 분석 공유, 스코프 4종, Audio Delay·Test Pulse (체크포인트 결과에 따라 진행)
+
+## Phase 5 — Live 패널 (완료, 2026-10-26)
+
+- 설계: `docs/design/phase-5.md`(fable-planner)
+- AV 작업은 Phase 5 전에 따로 커밋했다(`ab4f307`). 패널은 그 생성 파이프라인을 쓴다.
+- 구현:
+  - MCP HTTP 모드: `http.py`, `ableton-cc-mcp --http`, Bearer 토큰, 루프백 전용, `/health`, `--exit-with-stdin`, `scripts/panel_server.sh`
+  - 에이전트: `m4l/ClaudePanel/agent`(TypeScript, esbuild로 `dist/agent.js` 1.9 MB 하나)
+  - 채팅 UI: `ui/index.html`
+  - 장치: `m4l/spec/claude_panel.py` → `Claude Panel.amxd`
+  - 공유 생성기에 추가만 했다: `maxpat.ui()`·`subpatcher()`, `objects.json`, `node.script` 규칙
+  - `install.sh`: 패널 장치·`agent.js` 복사, env 파일에 ROOT/UV 기록
+  - `docs/panel-setup.md`
+- 모델 규칙(Opus 5.5 high):
+  - `thinking` 키를 보내지 않는다. `effort`는 명시한다. `tool_choice`는 auto만 쓴다.
+  - `fallbacks: "default"`와 베타 헤더를 보낸다(SDK 1.1.0에서는 `beta.messages`로).
+  - 기록은 덧붙이기만 하고, 캐시 브레이크포인트는 3개다.
+  - 비용은 $4/$20/$0.20, 캐시 쓰기는 $5로 계산한다.
+- 자동 검증:
+  - MCP 246개(HTTP 8개 포함)
+  - Remote Script 오프라인 통과
+  - `m4l/tests` 26개, `build.py --check` 깨끗함
+  - AV node 9개, 패널 에이전트 37개
+  - 터미널 dry run(UI·WS nonce·키 비노출·서버 spawn과 종료)
+- 남은 사용자 확인: `docs/panel-setup.md` 2절 체크리스트 1~8(Live 안 Node 버전, 검색 경로, jweb 창, Keychain, 실제 API 호출, 캐시 적중, 확인 UX, 서버 종료)
+- 2026-10-26 사용자 Live 확인:
+  - 체크리스트가 모두 통과했다. 처음 `pgrep` 결과는 장치를 켠 상태에서 잰 것이었다.
+  - Live 12.4.7 업데이트에 맞춰 로그 경로를 `scripts/live_log.sh`로 바꿨다.
+  - 채팅 입력을 개선했다: node 클립보드 브리지, 붙여넣기·이미지 버튼, 드래그 앤 드롭, 이미지 첨부(최대 5장), 복사 버튼, 한글 IME. 에이전트 테스트는 53개다.
+  - 사용자 확인: Max 안 jweb에서 붙여넣기, 이미지 첨부와 질문, 복사가 모두 정상 동작한다.
+

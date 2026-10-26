@@ -38,7 +38,7 @@ bash scripts/install.sh
    - 끄면 창 모드로 돌아오는가?
    - 렌더 창에서 ESC를 누르면 어떻게 되는가? (`jit.world`의 `esc_fullscreen` 기본값은 1이다. 이때 장치의 `Fullscreen` 값은 따라 바뀌지 않는다.)
    - Live 창을 클릭해 포커스를 옮겨도 렌더 창이 남아 있는가?
-6. 크래시 확인: 렌더 창의 닫기 버튼으로 창을 닫는다. 장치를 지운다. 장치를 다시 올린다. Live가 멈추거나 꺼지면 바로 알려 준다(`~/Library/Preferences/Ableton/Live 12.4.6/Log.txt`).
+6. 크래시 확인: 렌더 창의 닫기 버튼으로 창을 닫는다. 장치를 지운다. 장치를 다시 올린다. Live가 멈추거나 꺼지면 바로 알려 준다(Live 로그: `bash scripts/live_log.sh`가 경로를 알려준다).
 7. 오류 확인: 장치 제목 줄의 편집 버튼으로 Max 에디터를 열고 Max Console(Window > Max Console)에 빨간 줄이 있으면 그대로 옮겨 적는다. 확인한 뒤에는 **저장하지 말고** 닫는다. 에디터를 연 상태에서 "_ob3d does not allow multiple bindings"가 뜨는 것은 알려진 현상이다. 에디터를 닫고 장치를 다시 올린다.
 8. Claude Code 세션에서 `get_device`로 장치를 읽어 파라미터 5개(`Display`, `Fullscreen`, `Display Link`, `Sync`, `Target FPS`)와 `Display`의 `items`가 보이는지 확인한다. (2026-10-23 첫 로드에서 확인했다. 그때 이름이 short name으로 보이던 문제는 고쳤다.)
 

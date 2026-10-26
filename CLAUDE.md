@@ -1,6 +1,6 @@
 # Ableton_CC
 
-Claude Code가 Ableton Live 12.4.6 Suite를 제어하게 하는 프로젝트다. 전체 기획은 `docs/PLAN.md`에 있다.
+Claude Code가 Ableton Live 12 Suite를 제어하게 하는 프로젝트다(12.4.6에서 개발, 12.4.7에서도 확인). 전체 기획은 `docs/PLAN.md`에 있다.
 
 ## 구성
 
@@ -8,7 +8,7 @@ Claude Code가 Ableton Live 12.4.6 Suite를 제어하게 하는 프로젝트다.
 - `mcp_server/`: Claude Code용 MCP 서버(`ableton`, mcp 2.x, stdio). 도구 56개. `.mcp.json`에 등록돼 있다.
 - `scripts/`: 설치(`install.sh`), 확인(`probe_live.py`, `smoke_*.py`), 카탈로그 생성, Ableton 작업 세션 실행(`produce.sh`).
 - `.claude/`: 에이전트(`fable-planner`, `fable-escalation`, `session-auditor`), 스킬 6개(`skills/<name>/SKILL.md`), 설정.
-- `m4l/`: AV 트랙 M4L 장치(`docs/design/av-1.md`). `m4l/gen/build.py`가 `m4l/spec/*.py`, `js/*.js`, `params.json`으로 `.amxd`를 생성한다. 생성된 `.amxd`를 Max에서 저장하지 않는다. 설치·확인은 `docs/av-setup.md`.
+- `m4l/`: M4L 장치. AV 트랙(`docs/design/av-1.md`)과 Live 채팅 패널 `ClaudePanel/`(`docs/design/phase-5.md`, 설치·확인은 `docs/panel-setup.md`). `m4l/gen/build.py`가 `m4l/spec/*.py`, `js/*.js`, `params.json`으로 `.amxd`를 생성한다. 생성된 `.amxd`를 Max에서 저장하지 않는다. 설치·확인은 `docs/av-setup.md`.
 - `catalog/`: 장치 카탈로그(`devices.json`)와 브라우저 인덱스(`browser_index.json`). Live에서 생성한다.
 - `docs/`: 기획(`PLAN.md`), Phase별 설계(`design/`), API 확인 결과(`api-findings.md`), 에스컬레이션(`escalations/`).
 
@@ -30,7 +30,7 @@ Claude Code가 Ableton Live 12.4.6 Suite를 제어하게 하는 프로젝트다.
 - Remote Script에는 eval처럼 임의 코드를 실행하는 기능을 넣지 않는다. 접속은 127.0.0.1에서만 받고 토큰으로 인증한다.
 - LOM 호출은 Live 메인 스레드에서만 한다.
 - Live 안에서 확인해야 하는 단계(Live 재시작, Control Surface 선택, 소리 확인)는 사용자가 직접 한다. 끝냈다고 하기 전에 무엇을 확인하지 못했는지 밝힌다.
-- Live 로그는 `~/Library/Preferences/Ableton/Live 12.4.6/Log.txt`에 있다.
+- Live 로그는 버전마다 폴더가 다르다(`~/Library/Preferences/Ableton/Live 12.x.y/Log.txt`). 최신 경로는 `bash scripts/live_log.sh`가 알려준다. Live를 업데이트하면 Control Surface 선택을 다시 확인한다.
 
 ## Ableton 조작 규칙 (MCP 도구 `mcp__ableton__*`)
 
@@ -52,6 +52,7 @@ Claude Code가 Ableton Live 12.4.6 Suite를 제어하게 하는 프로젝트다.
 - 설치: `bash scripts/install.sh` (Remote Script symlink와 `~/.config/ableton-cc/token` 생성)
 - MCP 서버 테스트: `cd mcp_server && uv run pytest`
 - M4L 장치: `uv run --python 3.11 m4l/gen/build.py` → `uv run --python 3.11 --with pytest pytest m4l/tests`, `node --test m4l/AVRender/js/`
+- 패널 에이전트: `npm --prefix m4l/ClaudePanel/agent run build`, `npm --prefix m4l/ClaudePanel/agent test`. MCP HTTP 모드는 `bash scripts/panel_server.sh`(127.0.0.1:8765, bridge 토큰 인증)
 - Live 연결 확인: `uv run --python 3.11 scripts/probe_live.py` → `docs/api-findings.md`, `docs/probe-results.json`
 - Live smoke(빈 세트에서): `uv run --python 3.11 scripts/smoke_live.py`, `scripts/smoke_compose.py`, `scripts/smoke_sound.py`
 - 카탈로그 생성(Live 열린 상태): `uv run --python 3.11 scripts/dump_device_catalog.py`, `scripts/build_browser_index.py` → `catalog/`
