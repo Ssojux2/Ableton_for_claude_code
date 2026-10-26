@@ -3,12 +3,18 @@
 The same `create_server()` object is served at http://127.0.0.1:<port>/mcp. Every request needs
 `Authorization: Bearer <bridge token>` (the ClaudeBridge token file, 0600) and must come from a
 loopback address. `GET /health` answers without touching the bridge.
+
+`GET /health?nonce=<hex>` needs no token: it returns `proof = HMAC-SHA256(token, "ableton-cc-health:" + nonce)`
+so the panel can check that the process on the port really holds the token *before* it sends the
+token (another local user could otherwise squat 127.0.0.1:<port> and collect it).
 """
 
 from __future__ import annotations
 
 import errno
+import hashlib
 import hmac
+import re
 import json
 import logging
 import os
@@ -34,6 +40,20 @@ LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")  # accepted for --host
 LOOPBACK_CLIENTS = frozenset({"127.0.0.1", "::1"})  # accepted as scope["client"][0]
 MCP_PATH = "/mcp"
 HEALTH = {"ok": True, "server": "ableton", "transport": "streamable-http"}
+HEALTH_PROOF_PREFIX = b"ableton-cc-health:"
+NONCE_RE = re.compile(rb"^[0-9a-f]{32,128}$")
+
+
+def health_proof(token: bytes, nonce: bytes) -> str:
+    return hmac.new(token, HEALTH_PROOF_PREFIX + nonce, hashlib.sha256).hexdigest()
+
+
+def _query_nonce(scope: Scope) -> bytes | None:
+    for part in scope.get("query_string", b"").split(b"&"):
+        key, _, value = part.partition(b"=")
+        if key == b"nonce" and NONCE_RE.match(value):
+            return value
+    return None
 # uvicorn waits for open connections (an idle GET stream) on shutdown; do not hang on them.
 GRACEFUL_SHUTDOWN_SECONDS = 3
 
@@ -68,6 +88,12 @@ class BearerToken:
             if kind == "websocket":
                 await send({"type": "websocket.close", "code": 1008})
             return
+        if scope.get("path") == "/health" and scope.get("method") == "GET" and self._loopback(scope):
+            nonce = _query_nonce(scope)
+            if nonce is not None:
+                # Server proves it holds the token; the client sends nothing secret.
+                await _json(send, 200, {**HEALTH, "proof": health_proof(self._token, nonce)})
+                return
         if not self._allowed(scope):
             await _json(send, 401, {"error": "unauthorized"}, [(b"www-authenticate", b"Bearer")])
             return
@@ -76,9 +102,13 @@ class BearerToken:
             return
         await self.app(scope, receive, send)
 
-    def _allowed(self, scope: Scope) -> bool:
+    @staticmethod
+    def _loopback(scope: Scope) -> bool:
         client = scope.get("client")
-        if not client or client[0] not in LOOPBACK_CLIENTS:
+        return bool(client) and client[0] in LOOPBACK_CLIENTS
+
+    def _allowed(self, scope: Scope) -> bool:
+        if not self._loopback(scope):
             return False
         values = [v for k, v in scope.get("headers", []) if k.lower() == b"authorization"]
         if len(values) != 1:

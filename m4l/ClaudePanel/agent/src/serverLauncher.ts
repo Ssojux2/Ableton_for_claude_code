@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { closeSync, mkdirSync, openSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { errorMessage, type Logger } from "./log";
@@ -13,6 +14,14 @@ export interface LauncherConfig {
 }
 
 export const NOT_REACHABLE = "MCP server not reachable; run scripts/panel_server.sh";
+export const NOT_OURS =
+  "the process on the MCP port is not the ableton server (health proof mismatch); the token was not sent. Stop it or set ABLETON_CC_HTTP_PORT";
+
+export type Health = "ok" | "down" | "impostor";
+
+export function healthProof(token: string, nonce: string): string {
+  return createHmac("sha256", token).update(`ableton-cc-health:${nonce}`).digest("hex");
+}
 
 let child: ChildProcess | null = null;
 
@@ -30,16 +39,24 @@ export function mcpUrl(port: number): string {
   return `http://127.0.0.1:${port}/mcp`;
 }
 
-/** GET /health with the bearer token. true only for 200. */
-export async function checkHealth(port: number, token: string, timeoutMs = 1500): Promise<boolean> {
+/**
+ * GET /health?nonce=<random>, without the token. The server must answer with
+ * HMAC-SHA256(token, "ableton-cc-health:" + nonce), proving it holds the token before we ever send it
+ * (another local process could otherwise squat the port and collect the bearer token).
+ */
+export async function checkHealth(port: number, token: string, timeoutMs = 1500): Promise<Health> {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), timeoutMs);
+  const nonce = randomBytes(16).toString("hex");
   try {
-    const r = await fetch(`http://127.0.0.1:${port}/health`, { headers: { authorization: `Bearer ${token}` }, signal: ac.signal });
-    await r.arrayBuffer().catch(() => undefined);
-    return r.status === 200;
+    const r = await fetch(`http://127.0.0.1:${port}/health?nonce=${nonce}`, { signal: ac.signal });
+    const body = (await r.json().catch(() => null)) as { proof?: unknown } | null;
+    if (r.status !== 200 || !body || typeof body.proof !== "string") return "impostor";
+    const expected = Buffer.from(healthProof(token, nonce), "utf8");
+    const got = Buffer.from(body.proof, "utf8");
+    return got.length === expected.length && timingSafeEqual(got, expected) ? "ok" : "impostor";
   } catch {
-    return false;
+    return "down";
   } finally {
     clearTimeout(timer);
   }
@@ -54,7 +71,9 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  */
 export async function ensureMcpServer(cfg: LauncherConfig, log: Logger, pollMs = 250, waitMs = 15000): Promise<{ spawned: boolean }> {
   const token = readToken(cfg.tokenPath);
-  if (await checkHealth(cfg.httpPort, token)) return { spawned: false };
+  const first = await checkHealth(cfg.httpPort, token);
+  if (first === "ok") return { spawned: false };
+  if (first === "impostor") throw new Error(NOT_OURS);
   if (!cfg.spawn) throw new Error(NOT_REACHABLE);
   if (!cfg.root) throw new Error(`${NOT_REACHABLE} (ABLETON_CC_ROOT is not set; run scripts/install.sh)`);
 
@@ -82,10 +101,14 @@ export async function ensureMcpServer(cfg: LauncherConfig, log: Logger, pollMs =
   const deadline = Date.now() + waitMs;
   while (Date.now() < deadline) {
     await sleep(pollMs);
-    if (await checkHealth(cfg.httpPort, token)) return { spawned: true };
+    const health = await checkHealth(cfg.httpPort, token);
+    if (health === "ok") return { spawned: true };
+    if (health === "impostor") throw new Error(NOT_OURS);
     if (child && child.exitCode !== null) {
       // Bind failure ("already running") or a crash: one last health check, then give up.
-      if (await checkHealth(cfg.httpPort, token)) return { spawned: false };
+      const last = await checkHealth(cfg.httpPort, token);
+      if (last === "ok") return { spawned: false };
+      if (last === "impostor") throw new Error(NOT_OURS);
       break;
     }
   }

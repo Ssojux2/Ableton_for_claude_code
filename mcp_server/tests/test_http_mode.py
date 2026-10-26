@@ -88,6 +88,21 @@ def test_requires_bearer_token(http_server, fake_bridge):
     assert status == 200
 
 
+def test_health_challenge_proves_the_token_without_receiving_it(http_server, fake_bridge):
+    import hashlib
+    import hmac
+
+    nonce = "ab" * 16
+    status, body = _request(f"{http_server}/health?nonce={nonce}")  # no Authorization header
+    assert status == 200
+    expected = hmac.new(TOKEN.encode(), b"ableton-cc-health:" + nonce.encode(), hashlib.sha256).hexdigest()
+    assert json.loads(body)["proof"] == expected
+    assert fake_bridge.connections == 0
+    for bad in ("xyz", "ab" * 8, "AB" * 16):  # not lowercase hex 32..128: falls back to the bearer check
+        status, _ = _request(f"{http_server}/health?nonce={bad}")
+        assert status == 401
+
+
 def test_dns_rebinding_still_rejected(http_server):
     """The SDK's default loopback TransportSecuritySettings stay active behind the token check."""
     headers = {**MCP_HEADERS, "Authorization": f"Bearer {TOKEN}", "Host": "evil.example:80"}
