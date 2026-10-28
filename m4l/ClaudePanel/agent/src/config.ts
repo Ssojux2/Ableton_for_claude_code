@@ -14,7 +14,10 @@ export interface Config {
   httpPort: number;
   root: string | null;
   uv: string;
+  /** Tool-loop cap per turn; 0 = none (Claude Code has none either). */
   maxIter: number;
+  /** Input tokens at which the API compacts the conversation (server-side, at least 50k). */
+  compactAt: number;
   fallbacks: boolean;
   /** Spawn the MCP HTTP server when /health fails (ABLETON_CC_SPAWN=0 turns it off for development). */
   spawn: boolean;
@@ -60,6 +63,9 @@ export interface LoadOptions {
   /** Directory of agent.js, used to find the repo root when ABLETON_CC_ROOT is unset. */
   bundleDir?: string;
 }
+
+export const DEFAULT_COMPACT_AT = 150_000;
+export const MIN_COMPACT_AT = 50_000;
 
 function intOr(v: string | undefined, d: number): number {
   const n = v === undefined ? NaN : Number.parseInt(v, 10);
@@ -120,7 +126,8 @@ export async function loadConfig(opts: LoadOptions = {}): Promise<Config> {
     httpPort: intOr(get("ABLETON_CC_HTTP_PORT"), 8765),
     root: get("ABLETON_CC_ROOT") ?? guessRoot(opts.bundleDir),
     uv: get("ABLETON_CC_UV") ?? findUv(home),
-    maxIter: intOr(get("ABLETON_CC_MAX_ITER"), 30),
+    maxIter: intOr(get("ABLETON_CC_MAX_ITER"), 0),
+    compactAt: Math.max(MIN_COMPACT_AT, intOr(get("ABLETON_CC_COMPACT_AT"), DEFAULT_COMPACT_AT)),
     fallbacks: !["0", "false", "no", "off"].includes((get("ABLETON_CC_FALLBACKS") ?? "1").toLowerCase()),
     spawn: !["0", "false", "no", "off"].includes((get("ABLETON_CC_SPAWN") ?? "1").toLowerCase()),
     confDir,
@@ -133,5 +140,5 @@ export async function loadConfig(opts: LoadOptions = {}): Promise<Config> {
 
 /** One-line, key-free description for logs and the Max console. */
 export function describeConfig(cfg: Config): string {
-  return `model ${cfg.model} effort ${cfg.effort} key ${cfg.keySource} port ${cfg.httpPort} fallbacks ${cfg.fallbacks ? "on" : "off"} maxIter ${cfg.maxIter}`;
+  return `model ${cfg.model} effort ${cfg.effort} key ${cfg.keySource} port ${cfg.httpPort} fallbacks ${cfg.fallbacks ? "on" : "off"} maxIter ${cfg.maxIter || "none"} compactAt ${cfg.compactAt}`;
 }

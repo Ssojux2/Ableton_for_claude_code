@@ -3,6 +3,7 @@ import type {
   AnthropicLike,
   ContentBlock,
   McpLike,
+  StreamEventLike,
   MessageLike,
   RequestOptions,
   RequestParams,
@@ -32,6 +33,7 @@ class AbortError extends Error {
 
 class FakeStream implements StreamLike {
   private textFns: Array<(d: string) => void> = [];
+  private eventFns: Array<(e: StreamEventLike) => void> = [];
   private rejectFn: ((e: Error) => void) | null = null;
   private done: Promise<MessageLike>;
 
@@ -43,15 +45,21 @@ class FakeStream implements StreamLike {
       if (step === HANG) return; // resolves only through abort
       setImmediate(() => {
         if (step instanceof Error) return reject(step);
-        for (const b of step.content) if (b.type === "text") for (const fn of this.textFns) fn(String(b.text));
+        for (const b of step.content) {
+          for (const fn of this.eventFns) fn({ type: "content_block_start", content_block: { type: b.type } });
+          if (b.type === "text") for (const fn of this.textFns) fn(String(b.text));
+        }
         resolve(step);
       });
     });
     this.done.catch(() => undefined);
   }
 
-  on(event: "text", fn: (d: string) => void): this {
-    if (event === "text") this.textFns.push(fn);
+  on(event: "text", fn: (d: string) => void): this;
+  on(event: "streamEvent", fn: (e: StreamEventLike) => void): this;
+  on(event: "text" | "streamEvent", fn: ((d: string) => void) | ((e: StreamEventLike) => void)): this {
+    if (event === "text") this.textFns.push(fn as (d: string) => void);
+    else this.eventFns.push(fn as (e: StreamEventLike) => void);
     return this;
   }
 
@@ -133,6 +141,6 @@ export const TOOLS: ToolInfo[] = [
   { name: "batch", description: "Batch writes", inputSchema: schema(), annotations: write },
 ];
 
-export const CFG = { model: "claude-opus-5-5", effort: "high", maxIter: 30, fallbacks: true };
+export const CFG = { model: "claude-opus-5-5", effort: "high", maxIter: 0, fallbacks: true };
 
 export const tick = () => new Promise((r) => setImmediate(r));

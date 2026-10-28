@@ -87,7 +87,7 @@ def watch_stdin(stream, on_close: Callable[[], None]) -> threading.Thread  # rea
 ### 4.2 모듈과 인터페이스 (`src/`)
 ```
 main.ts            max-api 핸들러(new/abort/browser), Config → ensureMcpServer → McpBridge.connect → Agent → HttpUi. 상태를 outlet status/cost로
-config.ts          loadConfig(): Config {apiKey, keySource: "env"|"keychain"|"file"|"missing", model, effort, httpPort, root, uv, maxIter, fallbacks}
+config.ts          loadConfig(): Config {apiKey, keySource: "env"|"keychain"|"file"|"missing", model, effort, httpPort, root, uv, maxIter, compactAt, fallbacks}
 keychain.ts        readKeychain(service="ableton-cc"): execFile("/usr/bin/security", ["find-generic-password","-s",service,"-w"]) → trim, 실패 시 null
 serverLauncher.ts  ensureMcpServer(cfg, log): health 200 → {spawned:false}; 아니면 spawn(cfg.uv, ["run","--directory",`${root}/mcp_server`,"ableton-cc-mcp","--http","--port",port,"--exit-with-stdin"], {stdio:["pipe","ignore",logFd]}) 후 250 ms 간격 15 s 폴링. 실패 → Error("MCP server not reachable; run scripts/panel_server.sh")
 mcp.ts             McpBridge: connect(url, token) → {tools: ToolInfo[](이름순 정렬), instructions}; callTool(name, args, timeoutMs=60000) → {text, isError}; 연결이 끊기면 다음 호출에서 ensureMcpServer + 재연결 1회
@@ -103,7 +103,7 @@ ui.ts              HttpUi: http.createServer(index.html 서빙) + WebSocketServe
 ### 4.3 요청 파라미터(고정, 캐시 친화)
 ```
 { model: cfg.model,                      // 기본 "claude-opus-5-5" (ABLETON_CC_MODEL)
-  max_tokens: 16000,
+  max_tokens: 64000,
   system: [{type:"text", text: SYSTEM, cache_control:{type:"ephemeral"}}],
   tools: TOOLS,                          // 정렬, 마지막에 cache_control
   tool_choice: {type:"auto"},
@@ -115,12 +115,12 @@ ui.ts              HttpUi: http.createServer(index.html 서빙) + WebSocketServe
 `thinking` 키 없음. `strict`는 쓰지 않는다(pydantic 스키마의 `$defs`·`anyOf`가 strict에서 거부될 수 있음, [미검증]). 도구 스키마 때문에 400이 나면 오류 메시지의 도구 이름을 뽑아 그 도구만 빼고 한 번 재시도하고 상태 줄에 `dropped <name>`을 띄운다.
 
 ### 4.4 에이전트 루프 (`agent.ts`)
-1. `run(text)`: busy면 UI에 error. `snapshot = mcp.callTool("get_session_overview", {}, 15000)`(실패 시 `"unavailable: <msg>"`, 4000자 초과면 자른다). `messages.push({role:"user", content:[{type:"text", text:"<session_snapshot>…</session_snapshot>"}, {type:"text", text}]})`.
-2. 반복 `iter ≤ cfg.maxIter(30)`: 스트림 시작, `text` 델타를 `assistant_delta`로 전송, `final = await finalMessage()`. `usage` 누적 → `usage` 이벤트(턴·세션 토큰 4종과 비용). `messages.push({role:"assistant", content: final.content})` — thinking·text·tool_use 블록을 **그대로**.
-3. `stop_reason`: `refusal` → error "모델이 거부했습니다", 종료. `max_tokens` → error "응답이 잘렸습니다. '계속'이라고 보내면 이어집니다", 종료. `pause_turn` → 같은 기록으로 계속(최대 3회). `end_turn`/기타 → 종료. `tool_use` → 4단계.
+1. `submit(text, images, mode)`: 쉬고 있으면 바로 실행한다. busy면 `mode:"queue"`(기본)는 대기열 끝에 넣고, `"now"`는 대기열 맨 앞에 넣은 뒤 진행 중인 턴을 중단한다. 대기열은 한 busy 구간 안에서 차례로 실행되고, `Stop`·`New chat`은 대기열을 비우며 메시지를 UI 입력창으로 돌려준다(`queue` 이벤트의 `restored`). 턴마다 `snapshot = mcp.callTool("get_session_overview", {}, 15000)`(실패 시 `"unavailable: <msg>"`, 4000자 초과면 자른다). `messages.push({role:"user", content:[{type:"text", text:"<session_snapshot>…</session_snapshot>"}, {type:"text", text}]})`.
+2. 반복(한도 없음. `cfg.maxIter`를 주면 그만큼): 스트림 시작, `text` 델타를 `assistant_delta`로 전송, `final = await finalMessage()`. `usage` 누적 → `usage` 이벤트(턴·세션 토큰 4종과 비용). `messages.push({role:"assistant", content: final.content})` — thinking·text·tool_use 블록을 **그대로**.
+3. `stop_reason`: `refusal` → error "모델이 거부했습니다", 종료. `max_tokens` → 끊긴 `tool_use`에 오류 결과를 달고 같은 user 메시지에 이어 쓰기 지시를 붙여 자동으로 계속(턴당 3회, 넘으면 error). `pause_turn` → 같은 기록으로 계속. `model_context_window_exceeded` → error, 종료. `end_turn`/기타 → 종료. `tool_use` → 4단계.
 4. tool_use 블록 전부를 `Promise.all(execTool)`로 실행하고 결과를 **순서대로** user 메시지 하나에 넣는다. `execTool`: `read_skill`은 로컬. `classify`가 `confirm`이거나(또는 `confirmAllWrites`이고 `write`) → `confirm_request` 이벤트, 120 s 안에 답이 없거나 거부 → `{type:"tool_result", tool_use_id, content:"User denied this call in the panel.", is_error:true}`. 승인·자유 → `mcp.callTool`(60 s). 결과 텍스트는 30000자에서 자른다. 오류·타임아웃 → `is_error:true`와 메시지. `batch`는 confirm이 아니다(파괴 도구는 `batchable=False`라 batch에 못 들어간다).
 5. `abort()`: `AbortController.abort()`. 스트리밍 중이면 그 assistant 메시지는 기록에 넣지 않는다. 도구 실행 중이면 남은 tool_use마다 `is_error` "aborted by user" 결과를 넣어 기록을 닫은 뒤 종료(다음 요청이 400 나지 않게).
-6. `reset()`: 기록·세션 비용 초기화(`New chat`). 기록은 메모리에만 두고 저장하지 않는다. 누적 `input_tokens`가 150k를 넘으면 "새 채팅을 시작하세요"로 거부한다.
+6. `reset()`: 기록·세션 비용 초기화(`New chat`). 기록은 메모리에만 두고 저장하지 않는다. 긴 대화는 서버 쪽 compaction(베타 `compact-2026-01-12`, `context_management.edits: [{type:"compact_20260112", trigger:{type:"input_tokens", value: cfg.compactAt}}]`)으로 이어 간다. 입력이 trigger를 넘으면 API가 앞부분을 `compaction` 블록으로 요약하고, 응답 content를 그대로 기록에 붙이므로 다음 요청에도 그 블록이 간다. UI에는 `notice` 이벤트로 알린다. 비용은 `usage.iterations`의 `compaction` 항목까지 더한다.
 7. 타임아웃: API 요청 전체 600 s(signal), 도구 60 s, snapshot 15 s, confirm 120 s.
 
 ### 4.5 시스템 프롬프트 (`prompt.ts`, 프로세스마다 고정)
@@ -143,7 +143,7 @@ Max 안 jweb에서는 Cmd+V/C를 Max/Live가 가로채고 Clipboard API도 없�
 
 - 네트워크 경계: MCP HTTP(127.0.0.1:8765, Bearer 토큰), UI HTTP/WS(127.0.0.1 임시 포트, URL nonce). 둘 다 비로컬 주소는 바인딩하지 않는다. Anthropic API 외 외부 연결 없음.
 - 파괴 도구 7개 + `destructiveHint`는 확인 필수(기본값으로 끌 수 없다). 확인 카드에는 args 전체를 보여 준다. 거부도 모델에 `is_error`로 전달한다.
-- 폭주 방지: 턴당 도구 반복 30, `pause_turn` 3, 요청 600 s, Stop 버튼, 두 번째 `run`은 거부(busy).
+- 폭주 방지: 요청 600 s, Stop 버튼, 출력 한도 자동 이어 쓰기 턴당 3회, 선택적 `ABLETON_CC_MAX_ITER`. 2026-10-28에 Claude Code 동작에 맞춰 도구 반복 30·`pause_turn` 3 한도와 150k 거부를 없앴다(대신 compaction).
 - 서버 생명주기: 패널이 띄운 HTTP 서버는 stdin으로 묶여 장치 제거·Live 종료 때 끝난다. 다른 패널이 그 서버를 쓰고 있었다면 다음 호출에서 재연결·재spawn한다. 포트 충돌(bind 실패)은 "already running"으로 보고 연결만 시도한다.
 - Claude Code와 동시 사용: bridge는 다중 클라이언트를 받는다. 두 쪽이 동시에 쓰면 undo 단계가 섞일 수 있으니 `panel-setup.md`에 "한 번에 한 쪽"을 적는다.
 - 장애 메시지는 사용자 행동으로 끝낸다: bridge 미연결(Live Control Surface 선택), 서버 없음(`scripts/panel_server.sh`), 키 없음(Keychain 명령), Node 버전.
@@ -161,7 +161,7 @@ fixture `http_server`: `build_http_app(create_server(port=fake_bridge.port, toke
 ### 6.2 `m4l/ClaudePanel/agent/test/*.test.ts` (`node --test`, 가짜 Anthropic·가짜 MCP 주입)
 - `agent.test`: 시나리오 [text → tool_use(set_session_state) → end_turn]에서 (a) 요청에 `thinking` 없음, `output_config.effort==="high"`, `tool_choice.type==="auto"`, `fallbacks==="default"`, 베타 헤더, system·마지막 tool에 `cache_control`, tools 이름순; (b) 첫 user 메시지 = snapshot 블록 + 텍스트; (c) assistant 메시지가 `final.content`와 동일 참조 내용(thinking 블록 포함)이고 이전 메시지가 수정되지 않음(깊은 비교 스냅샷); (d) tool_result가 user 메시지 하나, tool_use 순서 유지; (e) usage 이벤트의 비용 = 단가 계산값.
 - `confirm.test`: `delete_track` → `confirm_request`; 거부 → MCP 호출 0회, `is_error` 결과; 승인 → 호출 1회. `lom_set`도 confirm. `set_track`은 자유, `confirmAllWrites=true`면 confirm. `get_track`은 항상 자유.
-- `stop_reason.test`: `refusal`·`max_tokens`는 요청 1회 후 error 이벤트; `pause_turn` 2회 뒤 `end_turn` → 요청 3회; 영원히 `tool_use` → 30회에서 멈추고 error.
+- `stop_reason.test`: `refusal`은 요청 1회 후 error; `max_tokens`는 자동으로 이어 쓰고 4번째에 error; compaction 블록은 다시 보내고 notice는 한 번; `pause_turn` 2회 뒤 `end_turn` → 요청 3회; `maxIter`를 주면 거기서 멈추고 error. `queue.test`: 대기열, 지금 보내기, 취소, Stop 시 되돌림.
 - `abort.test`: 도구 실행 중 abort → 모든 tool_use에 "aborted" `is_error` 결과가 추가되고 다음 `run`이 정상 시작.
 - `tools.test`: `inputSchema→input_schema`, 정렬, `read_skill` 포함(스킬 6개 이름 enum), `read_skill("mix-check")`가 SKILL.md 텍스트를 돌려준다.
 - `cost.test`: in 10k·out 2k·cache read 50k → 0.04+0.04+0.01 = 0.09(소수 6자리 비교); 모르는 모델 → null.

@@ -15,9 +15,11 @@ export interface UiImage {
 
 /** Messages UI -> agent (docs/design/phase-5.md 4.6, plus the clipboard bridge). */
 export type UiMessage =
-  | { type: "user"; text: string; images?: UiImage[] }
+  | { type: "user"; text: string; images?: UiImage[]; mode?: "now" }
   | { type: "confirm"; id: string; ok: boolean }
   | { type: "abort" }
+  | { type: "queue_now"; id: string }
+  | { type: "queue_cancel"; id: string }
   | { type: "new" }
   | { type: "settings"; confirmAllWrites: boolean }
   | { type: "clipboard_read"; id: string }
@@ -64,8 +66,14 @@ export function parseUiMessage(raw: string): UiMessage | null {
       if (typeof o.text !== "string") return null;
       const images = parseImages(o.images);
       if (images === null) return null;
-      return images && images.length ? { type: "user", text: o.text, images } : { type: "user", text: o.text };
+      const m: Extract<UiMessage, { type: "user" }> = images && images.length ? { type: "user", text: o.text, images } : { type: "user", text: o.text };
+      // "now" (sent while busy): interrupt the running turn. Anything else queues.
+      if (o.mode === "now") m.mode = "now";
+      return m;
     }
+    case "queue_now":
+    case "queue_cancel":
+      return isId(o.id) ? { type: o.type, id: String(o.id) } : null;
     case "confirm":
       return typeof o.id === "string" || typeof o.id === "number" ? { type: "confirm", id: String(o.id), ok: o.ok === true } : null;
     case "abort":

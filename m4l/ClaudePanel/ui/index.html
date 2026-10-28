@@ -68,6 +68,8 @@
   .msg.user { align-self: flex-end; background: var(--user); white-space: pre-wrap; }
   .msg.assistant { align-self: flex-start; background: var(--panel); }
   .msg.error { align-self: stretch; max-width: 100%; background: rgba(255,107,107,.12); color: var(--err); border: 1px solid rgba(255,107,107,.35); }
+  .notice { align-self: stretch; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11.5px; }
+  .notice::before, .notice::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
   .msg pre { background: #151515; padding: 6px 8px; border-radius: 4px; overflow-x: auto; margin: 6px 0; }
   .msg code { font-family: var(--mono); font-size: 12px; }
   .msg :not(pre) > code { background: rgba(0,0,0,.3); padding: 0 3px; border-radius: 3px; }
@@ -120,6 +122,12 @@
   #hint { flex: 1; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; gap: 6px; align-items: center; }
   #hint.err { color: var(--err); }
   #hint .t { overflow: hidden; text-overflow: ellipsis; }
+  #queue { display: none; flex-direction: column; gap: 3px; }
+  .qitem { display: flex; gap: 6px; align-items: center; background: var(--bg); border: 1px dashed var(--line); border-radius: 4px; padding: 2px 4px 2px 8px; font-size: 12px; }
+  .qitem .ql { color: var(--accent); font-size: 11px; white-space: nowrap; }
+  .qitem .qt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+  .qitem .qi { color: var(--muted); font-size: 11px; white-space: nowrap; }
+  #sendNow { display: none; white-space: nowrap; }
   #attachments { display: none; flex-wrap: wrap; gap: 6px; }
   .att { position: relative; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); padding: 2px; }
   .att img { display: block; height: 52px; max-width: 110px; object-fit: cover; border-radius: 2px; }
@@ -158,9 +166,11 @@
 <div id="banner"></div>
 <main id="log"><div id="empty">Live 세트에 할 일을 적어 보내세요. 예: “템포 100으로 바꿔줘”</div></main>
 <footer>
+  <div id="queue"></div>
   <div id="attachments"></div>
   <div class="inputrow">
     <textarea id="input" rows="1" placeholder="메시지 (Enter 전송, Shift+Enter 줄바꿈)"></textarea>
+    <button id="sendNow" title="진행 중인 작업을 중단하고 이 메시지를 바로 보냅니다 (⌘Enter)">지금 보내기</button>
     <button id="send" class="primary">보내기</button>
   </div>
   <div class="toolbar">
@@ -286,6 +296,8 @@
     openAssistant = null;
   }
   function errorMsg(m) { assistantDone(); add(div("msg error", esc(m))); }
+  /** Agent progress lines: context compaction, automatic resume after the output limit. */
+  function noticeMsg(t) { assistantDone(); add(div("notice", esc(t))); }
   function toolChip(id, name, args, kind, status, summary) {
     assistantDone();
     var c = div("chip " + (status || "running"));
@@ -343,6 +355,7 @@
       else if (it.kind === "tool") toolChip(it.id, it.name, it.args, it.toolKind, it.status, it.summary);
       else if (it.kind === "confirm") confirmCard(it.id, it.name, it.args, it.pending);
       else if (it.kind === "error") errorMsg(it.message);
+      else if (it.kind === "notice") noticeMsg(it.text);
     });
     log.scrollTop = log.scrollHeight;
   }
@@ -355,6 +368,7 @@
     $("meta").textContent = s.model + " · effort " + s.effort + " · " + s.tools + " tools · key " + s.keySource;
     $("confirmAll").checked = !!s.confirmAllWrites;
     $("stop").disabled = !busy;
+    renderSendButtons();
     var banner = $("banner");
     if (s.keySource === "missing") {
       banner.style.display = "block";
@@ -366,6 +380,60 @@
     } else {
       banner.style.display = "none";
     }
+  }
+  var IDLE_PLACEHOLDER = "메시지 (Enter 전송, Shift+Enter 줄바꿈)";
+  var BUSY_PLACEHOLDER = "작업 중 · Enter 대기열에 추가 · " + (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl+") + "Enter 중단하고 지금 보내기";
+  function renderSendButtons() {
+    $("send").textContent = busy ? "대기열에 추가" : "보내기";
+    $("send").title = busy ? "지금 작업이 끝나면 보냅니다 (Enter)" : "";
+    $("sendNow").style.display = busy ? "inline-block" : "none";
+    input.placeholder = busy ? BUSY_PLACEHOLDER : IDLE_PLACEHOLDER;
+  }
+  /** Messages typed while busy wait on the agent; each can be sent now (interrupts) or cancelled. */
+  function renderQueue(ev) {
+    var box = $("queue");
+    box.innerHTML = "";
+    (ev.items || []).forEach(function (q, i) {
+      var row = div("qitem");
+      var l = document.createElement("span");
+      l.className = "ql";
+      l.textContent = "대기 " + (i + 1);
+      var t = document.createElement("span");
+      t.className = "qt";
+      t.textContent = q.text || "(이미지만)";
+      t.title = q.text || "";
+      row.appendChild(l);
+      row.appendChild(t);
+      if (q.images && q.images.length) {
+        var im = document.createElement("span");
+        im.className = "qi";
+        im.textContent = "이미지 " + q.images.length;
+        row.appendChild(im);
+      }
+      row.appendChild(miniButton("지금 보내기", "진행 중인 작업을 중단하고 이 메시지를 바로 보냅니다", function () { send({ type: "queue_now", id: q.id }); }));
+      row.appendChild(miniButton("×", "대기 취소", function () { send({ type: "queue_cancel", id: q.id }); }));
+      box.appendChild(row);
+    });
+    box.style.display = ev.items && ev.items.length ? "flex" : "none";
+    if (ev.restored && ev.restored.length) restoreQueued(ev.restored);
+  }
+  /** Stop / New chat: queued messages come back into the input box instead of being lost. */
+  function restoreQueued(list) {
+    var texts = list.map(function (m) { return m.text; }).filter(Boolean);
+    if (texts.length) {
+      input.value = texts.join("\n\n") + (input.value.trim() ? "\n\n" + input.value : "");
+      autosize();
+    }
+    var dropped = 0;
+    list.forEach(function (m) {
+      (m.images || []).forEach(function (im) {
+        if (attachments.length + preparing >= MAX_IMAGES) { dropped++; return; }
+        attachments.push({ media_type: im.media_type, data: im.data, thumb: im.thumb });
+      });
+    });
+    renderAttachments();
+    hint("대기 중이던 메시지 " + list.length + "개를 입력창에 되돌렸습니다." + (dropped ? " 이미지 " + dropped + "장은 한도(" + MAX_IMAGES + "장)를 넘어 뺐습니다." : ""));
+    input.focus();
   }
   function renderUsage(u) {
     $("cost").textContent = "turn " + money(u.costTurn) + " · session " + money(u.costSession);
@@ -387,6 +455,8 @@
       try { ev = JSON.parse(e.data); } catch (_) { return; }
       switch (ev.type) {
         case "state": renderState(ev); break;
+        case "user_message": assistantDone(); userMsg(ev.text, ev.images); break;
+        case "queue": renderQueue(ev); break;
         case "history": renderHistory(ev.items); break;
         case "assistant_delta": assistantDelta(ev.text); break;
         case "assistant_done": assistantDone(); break;
@@ -395,6 +465,7 @@
         case "confirm_request": confirmCard(ev.id, ev.name, ev.args, true); break;
         case "usage": renderUsage(ev); break;
         case "error": errorMsg(ev.message); break;
+        case "notice": noticeMsg(ev.text); break;
         case "clipboard": if (pendingClip[ev.id]) pendingClip[ev.id](ev); break;
       }
     };
@@ -636,17 +707,18 @@
   }
 
   // ---------------------------------------------------------------- input
-  function submit() {
+  // The agent decides: idle -> runs now; busy -> queued, or with now=true interrupts the running turn.
+  // The user bubble comes back from the agent (user_message) when the message actually starts.
+  function submit(now) {
     var text = input.value.trim();
     if (!text && !attachments.length) return;
     if (preparing) { hint("이미지를 준비하는 중입니다. 잠시 뒤 보내세요."); return; }
-    if (busy) { errorMsg("이전 요청을 처리하는 중입니다. 끝나거나 Stop을 누른 뒤 보내세요."); return; }
     var msg = { type: "user", text: text };
+    if (now === true) msg.mode = "now";
     if (attachments.length) {
       msg.images = attachments.map(function (a) { return { media_type: a.media_type, data: a.data, thumb: a.thumb }; });
     }
     if (!send(msg)) return;
-    userMsg(text, attachments.map(function (a) { return { media_type: a.media_type, bytes: a.data.length, thumb: a.thumb }; }));
     input.value = "";
     attachments = [];
     renderAttachments();
@@ -667,7 +739,10 @@
   }
   input.addEventListener("keydown", function (e) {
     // isComposing / 229: Enter that commits a Hangul/IME composition must not send.
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); submit(); }
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      submit(busy && (isMac ? e.metaKey : e.ctrlKey));
+    }
   });
   input.addEventListener("input", autosize);
 
@@ -737,7 +812,8 @@
   $("pasteBtn").onclick = function () { pasteFromNode(); };
   $("imageBtn").onclick = function () { if (roomFor(1)) $("file").click(); };
   $("file").onchange = function (e) { addFiles(e.target.files); e.target.value = ""; };
-  $("send").onclick = submit;
+  $("send").onclick = function () { submit(false); };
+  $("sendNow").onclick = function () { submit(true); };
   $("stop").onclick = function () { send({ type: "abort" }); };
   $("newChat").onclick = function () { send({ type: "new" }); };
   $("confirmAll").onchange = function (e) { send({ type: "settings", confirmAllWrites: e.target.checked }); };

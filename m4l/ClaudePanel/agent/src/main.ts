@@ -3,7 +3,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { execFile } from "node:child_process";
 import html from "../../ui/index.html";
-import { Agent, type AgentEvent, type AnthropicLike, type ImageInput, type StreamLike } from "./agent";
+import { Agent, type AgentEvent, type AnthropicLike, type ImageInput, type StreamLike, type SubmitMode } from "./agent";
 import { Clipboard } from "./clipboard";
 import { describeConfig, KEY_HELP, loadConfig } from "./config";
 import { errorMessage, FileLogger, redact, type Logger } from "./log";
@@ -117,7 +117,7 @@ async function main(): Promise<void> {
           log.error(`bridge_status failed: ${errorMessage(e)}`);
         }
         if (!agent && cfg.apiKey) {
-          const sdk = new Anthropic({ apiKey: cfg.apiKey, maxRetries: 2 });
+          const sdk = new Anthropic({ apiKey: cfg.apiKey, maxRetries: 10 });
           // fallbacks / output_config are typed on the beta resource; headers and signal are request options.
           const client: AnthropicLike = {
             messages: {
@@ -129,7 +129,7 @@ async function main(): Promise<void> {
             client,
             mcp: bridgeClient,
             ui: uiEvents,
-            cfg: { model: cfg.model, effort: cfg.effort, maxIter: cfg.maxIter, fallbacks: cfg.fallbacks },
+            cfg: { model: cfg.model, effort: cfg.effort, maxIter: cfg.maxIter, compactAt: cfg.compactAt, fallbacks: cfg.fallbacks },
             tools: info.tools,
             instructions: info.instructions,
             log,
@@ -178,7 +178,8 @@ async function main(): Promise<void> {
     else sendCleared();
   };
 
-  const submit = async (text: string, images?: ImageInput[]) => {
+  const submit = async (text: string, images?: ImageInput[], mode: SubmitMode = "queue") => {
+    if (agent?.isBusy) return agent.submit(text, images, mode);
     if (!cfg.apiKey) {
       ui.broadcast({ type: "error", message: `API 키가 없습니다. 터미널에서 ${KEY_HELP} 로 등록한 뒤 장치를 다시 올리세요.` });
       return;
@@ -189,19 +190,28 @@ async function main(): Promise<void> {
     }
     if (!agent || !bridgeClient.connected) await connect();
     if (!agent) return; // connect() already reported why
-    await agent.run(text, images);
+    await agent.submit(text, images, mode);
   };
 
   // ------------------------------------------------------------------ UI wiring
   ui.onConnect((ws) => {
     ui.send(ws, currentState());
     ui.send(ws, { type: "history", items: agent?.history() ?? [] });
-    if (agent) ui.send(ws, agent.usageEvent());
+    if (agent) {
+      ui.send(ws, agent.usageEvent());
+      ui.send(ws, agent.queueEvent());
+    }
   });
   ui.onMessage((msg) => {
     switch (msg.type) {
       case "user":
-        submit(msg.text, msg.images).catch((e) => postError(errorMessage(e)));
+        submit(msg.text, msg.images, msg.mode ?? "queue").catch((e) => postError(errorMessage(e)));
+        break;
+      case "queue_now":
+        agent?.sendNow(msg.id);
+        break;
+      case "queue_cancel":
+        agent?.cancelQueued(msg.id);
         break;
       case "confirm":
         agent?.confirm(msg.id, msg.ok);

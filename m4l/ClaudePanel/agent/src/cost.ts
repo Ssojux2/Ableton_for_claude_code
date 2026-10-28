@@ -17,6 +17,8 @@ export interface UsageLike {
   output_tokens?: number | null;
   cache_read_input_tokens?: number | null;
   cache_creation_input_tokens?: number | null;
+  /** With the compaction beta: one entry per sampling step. Top-level counts exclude `compaction` entries. */
+  iterations?: Array<{ type: string } & Omit<UsageLike, "iterations">> | null;
 }
 
 /** Token totals kept by the agent and sent to the UI. */
@@ -38,6 +40,13 @@ export function toTokens(usage: UsageLike | null | undefined): Tokens {
     cacheRead: usage?.cache_read_input_tokens ?? 0,
     cacheWrite: usage?.cache_creation_input_tokens ?? 0,
   };
+}
+
+/** Tokens of the server-side compaction steps in one response (billed, but not part of the top-level usage). */
+export function compactionTokens(usage: UsageLike | null | undefined): Tokens {
+  let t = zeroTokens();
+  for (const it of usage?.iterations ?? []) if (it.type === "compaction") t = addTokens(t, toTokens(it));
+  return t;
 }
 
 export function addTokens(a: Tokens, b: Tokens): Tokens {

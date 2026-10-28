@@ -1,4 +1,4 @@
-import { addTokens, computeCost, toTokens, zeroTokens, type Tokens, type UsageLike } from "./cost";
+import { addTokens, compactionTokens, toTokens, tokensCost, zeroTokens, type Tokens, type UsageLike } from "./cost";
 import { errorMessage, nullLogger, type Logger } from "./log";
 import { classify, POLICY, type Policy, type ToolKind } from "./policy";
 import { buildSystem } from "./prompt";
@@ -27,8 +27,14 @@ export interface MessageLike {
   usage?: UsageLike;
 }
 
+export interface StreamEventLike {
+  type: string;
+  content_block?: { type: string };
+}
+
 export interface StreamLike {
   on(event: "text", fn: (delta: string) => void): unknown;
+  on(event: "streamEvent", fn: (event: StreamEventLike) => void): unknown;
   finalMessage(): Promise<MessageLike>;
   abort(): void;
 }
@@ -41,6 +47,7 @@ export interface RequestParams {
   tool_choice: { type: "auto" };
   output_config: { effort: string };
   cache_control: { type: "ephemeral" };
+  context_management?: { edits: Array<{ type: "compact_20260112"; trigger: { type: "input_tokens"; value: number } }> };
   fallbacks?: "default";
   messages: MessageParam[];
 }
@@ -81,6 +88,7 @@ export type HistoryItem =
   | { kind: "assistant"; text: string }
   | { kind: "tool"; id: string; name: string; args: unknown; toolKind: ToolKind; status: "running" | "ok" | "error"; summary?: string }
   | { kind: "confirm"; id: string; name: string; args: unknown; pending: boolean }
+  | { kind: "notice"; text: string }
   | { kind: "error"; message: string };
 
 export interface UsageEvent {
@@ -91,13 +99,30 @@ export interface UsageEvent {
   costSession: number | null;
 }
 
+/** A message typed while a turn was running, waiting for its own turn. */
+export interface QueueItemView {
+  id: string;
+  text: string;
+  images?: HistoryImage[];
+}
+
+/** Queue state. `restored` returns dropped messages (with image data) to the input box. */
+export interface QueueEvent {
+  type: "queue";
+  items: QueueItemView[];
+  restored?: Array<{ text: string; images?: ImageInput[] }>;
+}
+
 export type AgentEvent =
+  | { type: "user_message"; text: string; images?: HistoryImage[] }
   | { type: "assistant_delta"; text: string }
   | { type: "assistant_done" }
   | { type: "tool_call"; id: string; name: string; args: unknown; kind: ToolKind }
   | { type: "tool_result"; id: string; ok: boolean; summary: string }
   | { type: "confirm_request"; id: string; name: string; args: unknown }
   | UsageEvent
+  | QueueEvent
+  | { type: "notice"; text: string }
   | { type: "error"; message: string };
 
 export interface UiEvents {
@@ -107,7 +132,10 @@ export interface UiEvents {
 export interface AgentConfig {
   model: string;
   effort: string;
+  /** Tool-loop cap per turn; 0 = none. */
   maxIter: number;
+  /** Input tokens at which the API compacts the conversation (default COMPACT_AT). */
+  compactAt?: number;
   fallbacks: boolean;
 }
 
@@ -143,12 +171,20 @@ export interface AgentDeps {
 }
 
 export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
-export const MAX_TOKENS = 16000;
+export const COMPACT_BETA = "compact-2026-01-12";
+export const COMPACT_AT = 150_000;
+/** Streaming request, so the output cap can be generous (claude-api skill: ~64000 for streaming). */
+export const MAX_TOKENS = 64000;
 export const SNAPSHOT_LIMIT = 4000;
 export const RESULT_LIMIT = 30000;
 export const SUMMARY_LIMIT = 300;
-export const MAX_PAUSES = 3;
-export const CONTEXT_LIMIT = 150_000;
+/** Automatic resumes after a cut-off response, per turn (as Claude Code does). */
+export const MAX_OUTPUT_RECOVERY = 3;
+export const RESUME_PROMPT =
+  "Output token limit hit. Resume directly from where you stopped - no apology, no recap of what you were doing. " +
+  "Pick up mid-thought if that is where the cut happened. Break the remaining work into smaller pieces.";
+export const COMPACT_NOTICE = "대화가 길어져 앞부분을 요약했습니다(컨텍스트 압축). 이어서 진행합니다.";
+export const CUT_OFF = "Not run: the response was cut off before this call was complete.";
 
 export const MAX_IMAGES = 5;
 export const MAX_IMAGE_B64 = Math.floor(3.5 * 1024 * 1024);
@@ -200,6 +236,17 @@ export function validateImages(
     history.push(h);
   }
   return { ok: true, blocks, history };
+}
+
+/** Input sent while busy: "queue" waits for the running turn, "now" interrupts it and runs next. */
+export type SubmitMode = "queue" | "now";
+
+interface QueuedItem {
+  id: string;
+  text: string;
+  images?: ImageInput[];
+  blocks: ImageBlock[];
+  history: HistoryImage[];
 }
 
 export const DENIED = "User denied this call in the panel.";
@@ -285,6 +332,8 @@ export class Agent {
   private claudeTools: ClaudeTool[];
   private readonly toolIndex: Map<string, ToolInfo>;
   private readonly dropped = new Set<string>();
+  /** Set when the API rejected the compaction parameter; later requests go without it. */
+  private compactOff = false;
   private readonly policy: Policy;
   private readonly log: Logger;
   private readonly hooks: AgentHooks;
@@ -298,12 +347,14 @@ export class Agent {
   private busy = false;
   private ac: AbortController | null = null;
   private resetPending = false;
+  private interrupting = false;
+  private queue: QueuedItem[] = [];
+  private queueSeq = 0;
   private readonly pending = new Map<string, (ok: boolean) => void>();
   confirmAllWrites = false;
 
   private sessionTokens: Tokens = zeroTokens();
   private sessionCost: number | null = 0;
-  private lastContext = 0;
 
   constructor(private readonly deps: AgentDeps) {
     this.policy = deps.policy ?? POLICY;
@@ -337,6 +388,9 @@ export class Agent {
 
   private emit(ev: AgentEvent): void {
     switch (ev.type) {
+      case "user_message":
+        this.transcript.push(ev.images?.length ? { kind: "user", text: ev.text, images: ev.images } : { kind: "user", text: ev.text });
+        break;
       case "assistant_delta":
         if (!this.openAssistant) {
           this.openAssistant = { kind: "assistant", text: "" };
@@ -363,6 +417,9 @@ export class Agent {
           }
         }
         break;
+      case "notice":
+        this.transcript.push({ kind: "notice", text: ev.text });
+        break;
       case "error":
         this.transcript.push({ kind: "error", message: ev.message });
         break;
@@ -384,42 +441,56 @@ export class Agent {
   // -------------------------------------------------------------------------------------------
 
   async run(userText: string, images?: ImageInput[]): Promise<void> {
-    const text = String(userText ?? "").trim();
-    if (!text && !images?.length) return;
-    const checked = validateImages(images);
-    if (!checked.ok) {
-      this.log.info(`user images rejected: ${images?.length ?? 0} images`);
-      this.emit({ type: "error", message: checked.message });
-      return;
-    }
+    const item = this.prepare(userText, images);
+    if (!item) return;
     if (this.busy) {
       this.emit({ type: "error", message: "이전 요청을 처리하는 중입니다. 끝나거나 Stop을 누른 뒤 보내세요." });
       return;
     }
-    if (this.lastContext > CONTEXT_LIMIT) {
-      this.emit({ type: "error", message: `대화가 ${Math.round(this.lastContext / 1000)}k 토큰을 넘었습니다. New chat으로 새 채팅을 시작하세요.` });
-      return;
-    }
-    this.setBusy(true);
-    const ac = new AbortController();
-    this.ac = ac;
-    try {
-      await this.turn(text, ac, checked.blocks, checked.history);
-    } catch (e) {
-      if (!ac.signal.aborted) {
-        this.log.error(`turn failed: ${errorMessage(e)}`);
-        this.emit({ type: "error", message: apiErrorMessage(e) });
-      }
-    } finally {
-      if (this.openAssistant) this.emit({ type: "assistant_done" });
-      this.ac = null;
-      if (this.resetPending) this.clear();
-      this.setBusy(false);
-    }
+    await this.start(item);
   }
 
-  /** Stop button: aborts the stream or the running tools; the history stays valid. */
+  /**
+   * Panel input. Idle: runs now. Busy: "queue" waits until the running turn ends; "now" puts the
+   * message first and interrupts the running turn (like Stop, but the queue keeps going).
+   */
+  async submit(userText: string, images?: ImageInput[], mode: SubmitMode = "queue"): Promise<void> {
+    const item = this.prepare(userText, images);
+    if (!item) return;
+    if (!this.busy) return this.start(item);
+    if (mode === "now") this.queue.unshift(item);
+    else this.queue.push(item);
+    this.log.info(`queued ${item.id} (${mode}): ${item.text.length} chars, ${item.blocks.length} images, queue ${this.queue.length}`);
+    this.emitQueue();
+    if (mode === "now") this.interrupt();
+  }
+
+  /** Runs a queued message now: moves it first and interrupts the running turn. */
+  sendNow(id: string): void {
+    const i = this.queue.findIndex((q) => q.id === id);
+    if (i < 0) return;
+    this.queue.unshift(...this.queue.splice(i, 1));
+    this.emitQueue();
+    this.interrupt();
+  }
+
+  cancelQueued(id: string): void {
+    const i = this.queue.findIndex((q) => q.id === id);
+    if (i < 0) return;
+    this.queue.splice(i, 1);
+    this.emitQueue();
+  }
+
+  queueEvent(): QueueEvent {
+    return {
+      type: "queue",
+      items: this.queue.map((q) => (q.history.length ? { id: q.id, text: q.text, images: q.history } : { id: q.id, text: q.text })),
+    };
+  }
+
+  /** Stop button: aborts the stream or the running tools; the history stays valid. Queued messages go back to the input. */
   abort(): void {
+    this.dropQueue();
     if (this.ac && !this.ac.signal.aborted) {
       this.log.info("abort requested");
       this.ac.abort(new Error(ABORTED));
@@ -442,14 +513,85 @@ export class Agent {
 
   // -------------------------------------------------------------------------------------------
 
+  private prepare(userText: string, images?: ImageInput[]): QueuedItem | null {
+    const text = String(userText ?? "").trim();
+    if (!text && !images?.length) return null;
+    const checked = validateImages(images);
+    if (!checked.ok) {
+      this.log.info(`user images rejected: ${images?.length ?? 0} images`);
+      this.emit({ type: "error", message: checked.message });
+      return null;
+    }
+    return { id: `q${++this.queueSeq}`, text, images, blocks: checked.blocks, history: checked.history };
+  }
+
+  /** Runs `first`, then every queued message, as one busy period. */
+  private async start(first: QueuedItem): Promise<void> {
+    this.setBusy(true);
+    try {
+      let item: QueuedItem | undefined = first;
+      while (item) {
+        await this.runOne(item);
+        if (this.resetPending) this.clear();
+        item = this.queue.shift();
+        if (item) this.emitQueue();
+      }
+    } finally {
+      this.setBusy(false);
+    }
+  }
+
+  private async runOne(item: QueuedItem): Promise<void> {
+    const ac = new AbortController();
+    this.ac = ac;
+    this.interrupting = false;
+    try {
+      await this.turn(item.text, ac, item.blocks, item.history);
+    } catch (e) {
+      if (!ac.signal.aborted) {
+        this.log.error(`turn failed: ${errorMessage(e)}`);
+        this.emit({ type: "error", message: apiErrorMessage(e) });
+      }
+    } finally {
+      if (this.openAssistant) this.emit({ type: "assistant_done" });
+      this.ac = null;
+    }
+  }
+
+  /** Aborts the running turn but keeps the queue, whose first message runs next. */
+  private interrupt(): void {
+    if (this.ac && !this.ac.signal.aborted) {
+      this.log.info("interrupt for queued message");
+      this.interrupting = true;
+      this.ac.abort(new Error(ABORTED));
+    }
+  }
+
+  private emitAborted(): void {
+    this.emit({ type: "error", message: this.interrupting ? "중단하고 새 메시지를 보냅니다." : "사용자가 중단했습니다." });
+  }
+
+  private emitQueue(): void {
+    this.emit(this.queueEvent());
+  }
+
+  /** Empties the queue and hands the messages back to the UI input box. */
+  private dropQueue(): void {
+    const items = this.queue;
+    this.queue = [];
+    if (!items.length) return;
+    this.log.info(`queue dropped: ${items.length} messages returned to the input`);
+    this.emit({ type: "queue", items: [], restored: items.map((q) => (q.images?.length ? { text: q.text, images: q.images } : { text: q.text })) });
+  }
+
   private clear(): void {
     this.resetPending = false;
+    this.queue = [];
     this.messages.length = 0;
     this.transcript = [];
     this.openAssistant = null;
     this.sessionTokens = zeroTokens();
     this.sessionCost = 0;
-    this.lastContext = 0;
     this.log.info("history cleared");
   }
 
@@ -467,9 +609,9 @@ export class Agent {
   }
 
   private async turn(text: string, ac: AbortController, imageBlocks: ImageBlock[] = [], historyImages: HistoryImage[] = []): Promise<void> {
+    this.emit(historyImages.length ? { type: "user_message", text, images: historyImages } : { type: "user_message", text });
     const snap = await this.snapshot();
     // Text-only turns keep exactly the old shape: [snapshot, text].
-    this.transcript.push(historyImages.length ? { kind: "user", text, images: historyImages } : { kind: "user", text });
     const content: ContentBlock[] = [{ type: "text", text: `<session_snapshot>\n${snap}\n</session_snapshot>` }, ...imageBlocks];
     if (text) content.push({ type: "text", text });
     this.messages.push({ role: "user", content });
@@ -480,27 +622,32 @@ export class Agent {
 
     let turnTokens = zeroTokens();
     let turnCost: number | null = 0;
-    let pauses = 0;
+    let recoveries = 0;
+    const maxIter = this.deps.cfg.maxIter > 0 ? this.deps.cfg.maxIter : Infinity;
 
-    for (let iter = 0; iter < this.deps.cfg.maxIter; iter++) {
+    // Like Claude Code: the turn runs until the model ends it. Context is compacted server-side,
+    // cut-off responses resume on their own, pause_turn continues; only Stop (or maxIter, if set) ends it early.
+    for (let iter = 0; iter < maxIter; iter++) {
       const final = ac.signal.aborted ? null : await this.request(ac);
       if (!final) {
-        this.emit({ type: "error", message: "사용자가 중단했습니다." });
+        this.emitAborted();
         return;
       }
 
       const t = toTokens(final.usage);
-      turnTokens = addTokens(turnTokens, t);
-      this.sessionTokens = addTokens(this.sessionTokens, t);
-      const c = computeCost(final.usage, final.model || this.deps.cfg.model);
+      const compacted = compactionTokens(final.usage);
+      const billed = addTokens(t, compacted);
+      turnTokens = addTokens(turnTokens, billed);
+      this.sessionTokens = addTokens(this.sessionTokens, billed);
+      const c = tokensCost(billed, final.model || this.deps.cfg.model);
       turnCost = turnCost === null || c === null ? null : turnCost + c;
       this.sessionCost = this.sessionCost === null || c === null ? null : this.sessionCost + c;
-      this.lastContext = t.input + t.cacheRead + t.cacheWrite + t.output;
       this.emit({ type: "usage", turn: turnTokens, session: { ...this.sessionTokens }, costTurn: turnCost, costSession: this.sessionCost });
 
       const stop = final.stop_reason;
       this.log.info(
-        `response ${final.id ?? "?"} model ${final.model ?? "?"} stop ${stop} in ${t.input} out ${t.output} cache_read ${t.cacheRead} cache_write ${t.cacheWrite}`,
+        `response ${final.id ?? "?"} model ${final.model ?? "?"} stop ${stop} in ${t.input} out ${t.output} cache_read ${t.cacheRead} cache_write ${t.cacheWrite}` +
+          (compacted.input || compacted.output ? ` compaction in ${compacted.input + compacted.cacheRead + compacted.cacheWrite} out ${compacted.output}` : ""),
       );
 
       if (stop === "refusal") {
@@ -510,36 +657,40 @@ export class Agent {
         return;
       }
 
+      // Full content, so a compaction block goes back too (the API drops what came before it).
       this.messages.push({ role: "assistant", content: echoContent(final.content) });
       this.emit({ type: "assistant_done" });
 
       const toolUses = final.content.filter((b): b is ToolUseBlock & ContentBlock => b.type === "tool_use");
 
-      if (stop === "max_tokens" || stop === "model_context_window_exceeded") {
-        this.closeToolUses(toolUses, "Not run: the response was cut off before this call was complete.");
-        this.emit({
-          type: "error",
-          message: stop === "max_tokens" ? "응답이 잘렸습니다. '계속'이라고 보내면 이어집니다." : "컨텍스트가 가득 찼습니다. New chat으로 새 채팅을 시작하세요.",
-        });
-        return;
-      }
-      if (stop === "pause_turn") {
-        if (++pauses > MAX_PAUSES) {
-          this.emit({ type: "error", message: `pause_turn이 ${MAX_PAUSES}회를 넘어 멈췄습니다. '계속'이라고 보내면 이어집니다.` });
+      if (stop === "max_tokens") {
+        const closed = toolUses.map((b) => ({ type: "tool_result", tool_use_id: b.id, content: CUT_OFF, is_error: true }) as ContentBlock);
+        if (++recoveries > MAX_OUTPUT_RECOVERY) {
+          if (closed.length) this.messages.push({ role: "user", content: closed });
+          this.emit({ type: "error", message: `응답이 출력 한도에 ${MAX_OUTPUT_RECOVERY}번 잘려 멈췄습니다. '계속'이라고 보내면 이어집니다.` });
           return;
         }
+        // One user message: the dangling tool_use answers first, then the resume prompt.
+        this.messages.push({ role: "user", content: [...closed, { type: "text", text: RESUME_PROMPT }] });
+        this.emit({ type: "notice", text: `응답이 출력 한도에 걸려 이어서 진행합니다 (${recoveries}/${MAX_OUTPUT_RECOVERY}).` });
         continue;
       }
+      if (stop === "model_context_window_exceeded") {
+        this.closeToolUses(toolUses, CUT_OFF);
+        this.emit({ type: "error", message: "컨텍스트가 가득 찼습니다. New chat으로 새 채팅을 시작하세요." });
+        return;
+      }
+      if (stop === "pause_turn") continue;
       if (stop !== "tool_use" || toolUses.length === 0) return; // end_turn, stop_sequence, ...
 
       const results = await this.execTools(toolUses, ac.signal);
       this.messages.push({ role: "user", content: results });
       if (ac.signal.aborted) {
-        this.emit({ type: "error", message: "사용자가 중단했습니다." });
+        this.emitAborted();
         return;
       }
     }
-    this.emit({ type: "error", message: `도구 반복 한도(${this.deps.cfg.maxIter}회)에 도달해 멈췄습니다. '계속'이라고 보내면 이어집니다.` });
+    this.emit({ type: "error", message: `도구 반복 한도(${maxIter}회, ABLETON_CC_MAX_ITER)에 도달해 멈췄습니다. '계속'이라고 보내면 이어집니다.` });
   }
 
   /** Answers every tool_use in the last assistant message so the next request is valid. */
@@ -563,15 +714,21 @@ export class Agent {
       // Automatic breakpoint for the growing conversation tail (claude-api skill,
       // shared/prompt-caching.md -> "The robust combination for agent loops").
       cache_control: { type: "ephemeral" },
+      // Server-side compaction (claude-api skill, Compaction; docs compaction-threshold): past the trigger the API
+      // summarizes earlier turns into a `compaction` block at the start of the response.
       messages: [...this.messages],
     };
+    if (!this.compactOff) {
+      params.context_management = { edits: [{ type: "compact_20260112", trigger: { type: "input_tokens", value: cfg.compactAt ?? COMPACT_AT } }] };
+    }
     if (cfg.fallbacks) params.fallbacks = "default";
     return params;
   }
 
   buildOptions(signal?: AbortSignal): RequestOptions {
+    const betas = [...(this.compactOff ? [] : [COMPACT_BETA]), ...(this.deps.cfg.fallbacks ? [FALLBACK_BETA] : [])];
     const opts: RequestOptions = {};
-    if (this.deps.cfg.fallbacks) opts.headers = { "anthropic-beta": FALLBACK_BETA };
+    if (betas.length) opts.headers = { "anthropic-beta": betas.join(",") };
     if (signal) opts.signal = signal;
     return opts;
   }
@@ -595,10 +752,26 @@ export class Agent {
       try {
         stream = this.deps.client.messages.stream(params, this.buildOptions(combined.signal));
         stream.on("text", (delta: string) => this.emit({ type: "assistant_delta", text: delta }));
-        return await stream.finalMessage();
+        let compacting = false;
+        stream.on("streamEvent", (ev) => {
+          if (ev.type === "content_block_start" && ev.content_block?.type === "compaction" && !compacting) {
+            compacting = true;
+            this.emit({ type: "notice", text: COMPACT_NOTICE });
+          }
+        });
+        const final = await stream.finalMessage();
+        if (!compacting && final.content.some((b) => b.type === "compaction")) this.emit({ type: "notice", text: COMPACT_NOTICE });
+        return final;
       } catch (e) {
         if (ac.signal.aborted) return null;
         if (timeout.signal.aborted) throw new Error(`API 요청이 ${Math.round(this.timeouts.requestMs / 1000)}초를 넘었습니다.`);
+        if (!this.compactOff && (e as { status?: unknown })?.status === 400 && /context_management|compact/i.test(errorMessage(e))) {
+          this.compactOff = true;
+          this.log.error(`compaction rejected by the API; continuing without it: ${errorMessage(e)}`);
+          this.hooks.onNotice?.("compaction off");
+          if (this.openAssistant) this.emit({ type: "assistant_done" });
+          continue;
+        }
         const bad = attempt === 0 ? this.rejectedTool(e, params) : null;
         if (bad) {
           this.dropped.add(bad);
