@@ -61,8 +61,12 @@ test("key order: process env -> keychain -> env file", async () => {
   assert.equal(d.model, "claude-opus-5-5");
   assert.equal(d.effort, "high");
   assert.equal(d.httpPort, 8765);
-  assert.equal(d.maxIter, 30);
+  assert.equal(d.maxIter, 0);
+  assert.equal(d.compactAt, 150_000);
   assert.equal(d.fallbacks, true);
+  const e = await loadConfig({ env: { ABLETON_CC_COMPACT_AT: "1000", ABLETON_CC_MAX_ITER: "50" }, confDir: confDir(""), keychain: async () => null });
+  assert.equal(e.compactAt, 50_000, "the API minimum");
+  assert.equal(e.maxIter, 50);
 });
 
 test("the key never appears in the state event, config dumps or log lines", async () => {

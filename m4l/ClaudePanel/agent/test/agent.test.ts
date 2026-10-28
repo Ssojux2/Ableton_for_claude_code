@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Agent, FALLBACK_BETA, echoContent } from "../src/agent";
+import { Agent, COMPACT_AT, COMPACT_BETA, FALLBACK_BETA, MAX_TOKENS, echoContent } from "../src/agent";
 import { PRICES } from "../src/cost";
 import { CFG, FakeClient, FakeMcp, FakeUi, msg, text, thinking, toolUse, TOOLS } from "./helpers";
 
@@ -27,11 +27,13 @@ test("text -> tool_use(set_session_state) -> end_turn", async () => {
     assert.equal(params.output_config.effort, "high");
     assert.deepEqual(params.tool_choice, { type: "auto" });
     assert.equal(params.fallbacks, "default");
-    assert.equal(headers?.["anthropic-beta"], FALLBACK_BETA);
-    assert.equal(headers?.["anthropic-beta"], "server-side-fallback-2026-07-01");
+    assert.equal(headers?.["anthropic-beta"], `${COMPACT_BETA},${FALLBACK_BETA}`);
+    assert.equal(headers?.["anthropic-beta"], "compact-2026-01-12,server-side-fallback-2026-07-01");
+    assert.deepEqual(params.context_management, { edits: [{ type: "compact_20260112", trigger: { type: "input_tokens", value: COMPACT_AT } }] });
     assert.equal(hasSignal, true);
     assert.equal(params.model, "claude-opus-5-5");
-    assert.equal(params.max_tokens, 16000);
+    assert.equal(params.max_tokens, MAX_TOKENS);
+    assert.equal(params.max_tokens, 64000);
     assert.deepEqual(params.system[0].cache_control, { type: "ephemeral" });
     const names = params.tools.map((t) => t.name);
     assert.deepEqual(names, [...names].sort());
@@ -82,7 +84,7 @@ test("text -> tool_use(set_session_state) -> end_turn", async () => {
 
   // UI stream
   const types = ui.events.map((e) => e.type);
-  assert.deepEqual(types.filter((t) => t !== "assistant_delta"), ["usage", "assistant_done", "tool_call", "tool_result", "usage", "assistant_done"]);
+  assert.deepEqual(types.filter((t) => t !== "assistant_delta"), ["user_message", "usage", "assistant_done", "tool_call", "tool_result", "usage", "assistant_done"]);
   assert.equal(ui.ofType("tool_call")[0].kind, "write");
   assert.equal(ui.ofType("error").length, 0);
   assert.equal(agent.isBusy, false);
@@ -114,11 +116,11 @@ test("parallel tool_use: results in tool_use order in one user message", async (
   ]);
 });
 
-test("fallbacks off: no fallbacks key and no beta header", async () => {
+test("fallbacks off: no fallbacks key, only the compaction beta", async () => {
   const { client, agent } = setup([msg([text("hi")], "end_turn")], { ...CFG, fallbacks: false, effort: "medium" });
   await agent.run("hi");
   assert.equal("fallbacks" in client.calls[0].params, false);
-  assert.equal(client.calls[0].headers, undefined);
+  assert.deepEqual(client.calls[0].headers, { "anthropic-beta": COMPACT_BETA });
   assert.equal(client.calls[0].params.output_config.effort, "medium");
 });
 

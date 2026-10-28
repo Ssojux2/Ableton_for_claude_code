@@ -40,7 +40,8 @@ Keychain을 쓰지 않으려면 `~/.config/ableton-cc/env`(권한 600)에 `ANTHR
 | `ABLETON_CC_MODEL` | `claude-opus-5-5` |
 | `ABLETON_CC_EFFORT` | `high` |
 | `ABLETON_CC_HTTP_PORT` | `8765` |
-| `ABLETON_CC_MAX_ITER` | `30` |
+| `ABLETON_CC_MAX_ITER` | `0` (턴당 도구 반복 한도 없음. Claude Code와 같다) |
+| `ABLETON_CC_COMPACT_AT` | `150000` (입력 토큰이 이만큼이면 서버가 앞 대화를 요약한다. 최소 50000) |
 | `ABLETON_CC_FALLBACKS` | `1` (`0`이면 끔) |
 
 ## 2. Live에서 확인 (체크리스트)
@@ -52,6 +53,7 @@ Keychain을 쓰지 않으려면 `~/.config/ableton-cc/env`(권한 600)에 `ANTHR
 | 3 | "템포 100으로 바꿔줘" | 도구 칩 `set_session_state {tempo: 100}`이 보이고 Live 템포가 100이 된다. 상단 비용이 0보다 크다. 두 번째 메시지부터 캐시 읽기 토큰이 0보다 크다(툴팁) |
 | 4 | "Drums라는 MIDI 트랙 만들어줘" → "Drums 트랙 지워줘" | 생성은 확인 없이 된다. 삭제는 확인 카드가 뜬다. **거부**하면 트랙이 남는다. 다시 요청해 **실행**하면 지워지고, Cmd+Z 한 번에 돌아온다 |
 | 5 | "92 BPM 붐뱁 8마디 비트 스케치해줘" 도중 `Stop` | 턴이 멈추고 다음 입력을 받는다 |
+| 5a | 긴 작업 도중 입력창에 메시지를 쓰고 Enter, 다른 메시지는 `지금 보내기` | Enter로 보낸 것은 입력창 위 "대기 1"로 남았다가 작업이 끝나면 이어서 실행된다. `지금 보내기`는 진행 중인 작업을 멈추고 바로 실행된다. 대기 중에 `Stop`을 누르면 대기 메시지가 입력창으로 돌아온다 |
 | 6 | 장치를 지운다 | 5초 안에 `pgrep -f "ableton-cc-mcp --http"` 결과가 비어 있다 |
 | 7 | 패널을 다시 올린 채 Claude Code에서 `bridge_status` | 양쪽 모두 응답한다 |
 | 8 | `~/Library/Logs/ableton-cc/panel.log`, Max Console, Live `Log.txt`를 본다 | 키 문자열(`sk-ant`)이 없고 빨간 오류가 없다 |
