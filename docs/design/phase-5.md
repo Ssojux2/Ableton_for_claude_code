@@ -71,7 +71,7 @@ def watch_stdin(stream, on_close: Callable[[], None]) -> threading.Thread  # rea
   - `status` → `prepend set` → 장치 뷰 comment 1 (예: `ready 56 tools opus-5-5 high key keychain`). 쉼표·`$` 금지.
   - `cost` (`cost <turn> <session>` 숫자 2개) → `sprintf set turn %.2f  session %.2f USD` → comment 2.
 - `textbutton` 4개(presentation, `@text`): `Open chat` → `[open(` → `pcontrol` → `[p claude_chat]`; `Browser` → `[browser(` → node.script; `New chat` → `[new(`; `Stop` → `[abort(`.
-- `[p claude_chat]`: child `Patcher(width=520)`, `openinpresentation 1`, rect 520×680, 안에 `inlet`, `jweb @rendermode 1`(presentation 0 0 520 680). jweb은 `url` 메시지로 페이지를 연다. ESC·닫기는 Max 창 기본 동작.
+- `[p claude_chat]`: child `Patcher(width=520)`, `openinpresentation 1`, rect 520×680, 안에 `inlet`, `jweb @rendermode 1`(presentation 0 0 520 680). jweb은 `url` 메시지로 페이지를 연다. ESC·닫기는 Max 창 기본 동작. 창 크기를 바꾸면 `js/fit.js`(v8.codebox)가 200 ms마다 창 크기를 읽어 jweb(`varname chat`)을 창에 맞추고, 페이지는 CSS로 다시 배치된다(Max에는 창 크기 변경 알림이 없어 폴링한다). 창은 툴바 없이 연다.
 - node.script 메시지(patch → node): `script start`, `new`, `abort`, `browser`. node → patch: `url <symbol>`, `status <words…>`, `cost <f> <f>`.
 
 설치 레이아웃: `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/Claude Panel/{Claude Panel.amxd, agent.js}`. [미검증] Live가 `.amxd` 폴더를 Max 검색 경로에 넣어 `node.script agent.js`가 풀리는지 → 로드 뒤 Max Console에 "node.script: can't find agent.js"가 없고 `script start` 뒤 상태가 바뀌면 통과. 실패 시 `install.sh`가 `~/Documents/Max 9/Library/ClaudePanel/agent.js`에도 복사한다(Max 사용자 라이브러리는 검색 경로).

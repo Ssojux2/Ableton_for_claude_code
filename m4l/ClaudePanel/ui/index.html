@@ -20,7 +20,7 @@
     --mono: ui-monospace, "SF Mono", Menlo, monospace;
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
   body {
     background: var(--bg);
     color: var(--text);
@@ -45,7 +45,7 @@
   @keyframes pulse { from { opacity: 1; } to { opacity: .3; } }
   #meta { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #cost { color: var(--muted); font-size: 12px; text-align: right; cursor: default; white-space: nowrap; }
-  .controls { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
   button {
     background: var(--panel-2);
     color: var(--text);
@@ -63,7 +63,7 @@
   label.check { font-size: 12px; color: var(--muted); display: flex; gap: 4px; align-items: center; cursor: pointer; white-space: nowrap; }
   #banner { display: none; background: #4a3b12; color: #f4e3a4; padding: 6px 10px; font-size: 12px; border-bottom: 1px solid var(--line); }
   #banner code { background: rgba(0,0,0,.3); padding: 1px 4px; border-radius: 3px; font-family: var(--mono); user-select: all; }
-  #log { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  #log { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
   .msg { max-width: 92%; padding: 6px 10px; border-radius: 6px; word-wrap: break-word; overflow-wrap: anywhere; }
   .msg.user { align-self: flex-end; background: var(--user); white-space: pre-wrap; }
   .msg.assistant { align-self: flex-start; background: var(--panel); }
@@ -90,7 +90,7 @@
   .chip.ok { border-left-color: var(--ok); }
   .chip.error { border-left-color: var(--err); }
   .chip.running { border-left-color: var(--accent); }
-  .chip .args, .chip .res { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 440px; }
+  .chip .args, .chip .res { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 100%; }
   .chip.open .args, .chip.open .res { white-space: pre-wrap; overflow: visible; }
   .chip .res { color: var(--muted); }
   .chip.error .res { color: var(--err); }
@@ -102,7 +102,7 @@
     padding: 8px 10px;
   }
   .card .title { font-weight: 600; color: var(--warn); margin-bottom: 4px; }
-  .card pre { background: #151515; margin: 4px 0 8px; padding: 6px 8px; border-radius: 4px; font: 11.5px/1.4 var(--mono); max-height: 220px; overflow: auto; white-space: pre-wrap; }
+  .card pre { background: #151515; margin: 4px 0 8px; padding: 6px 8px; border-radius: 4px; font: 11.5px/1.4 var(--mono); max-height: min(220px, 35vh); overflow: auto; white-space: pre-wrap; }
   .card .actions { display: flex; gap: 8px; }
   .card.done { opacity: .55; border-color: var(--line); background: var(--panel); }
   .card.done .title { color: var(--muted); }
@@ -139,8 +139,9 @@
   textarea {
     flex: 1;
     resize: none;
+    min-width: 0;
     min-height: 36px;
-    max-height: 176px;
+    max-height: min(176px, 35vh);
     background: var(--bg);
     color: var(--text);
     border: 1px solid var(--line);
@@ -150,6 +151,22 @@
   }
   textarea:focus { outline: none; border-color: var(--accent); }
   #empty { color: var(--muted); text-align: center; margin: auto; font-size: 12px; }
+  /* narrow window: header in one column, the input row wraps the buttons under the text */
+  @media (max-width: 420px) {
+    header { grid-template-columns: 1fr; }
+    #cost { text-align: left; }
+    .controls { justify-content: flex-start; }
+    .msg { max-width: 100%; }
+    .inputrow { flex-wrap: wrap; }
+    .inputrow textarea { flex-basis: 100%; }
+    .inputrow button { flex: 1; }
+  }
+  /* short window: tighter chrome so the conversation keeps most of the height */
+  @media (max-height: 360px) {
+    header, footer { padding-top: 3px; padding-bottom: 3px; }
+    footer { gap: 3px; }
+    #log { padding: 6px 10px; }
+  }
 </style>
 </head>
 <body>
@@ -726,13 +743,15 @@
     autosize();
     input.focus();
   }
-  var maxInputHeight = 0;
+  var lineInputHeight = 0;
   function autosize() {
-    if (!maxInputHeight) {
+    if (!lineInputHeight) {
       var cs = getComputedStyle(input);
       var lh = parseFloat(cs.lineHeight) || 19.5;
-      maxInputHeight = Math.round(lh * 8 + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2);
+      lineInputHeight = Math.round(lh * 8 + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2);
     }
+    // 8 lines, but never more than about a third of a short window
+    var maxInputHeight = Math.max(36, Math.min(lineInputHeight, Math.round(window.innerHeight * 0.35)));
     input.style.height = "auto";
     input.style.height = Math.min(maxInputHeight, input.scrollHeight + 2) + "px";
     input.style.overflowY = input.scrollHeight + 2 > maxInputHeight ? "auto" : "hidden";
@@ -745,6 +764,15 @@
     }
   });
   input.addEventListener("input", autosize);
+
+  // The chat window (jweb sized by js/fit.js, or a browser tab) can be resized at any time: keep the
+  // input height in bounds and keep the log pinned to the bottom if it was there before the resize.
+  var pinned = true;
+  log.addEventListener("scroll", function () { pinned = atBottom(); });
+  window.addEventListener("resize", function () {
+    autosize();
+    if (pinned) log.scrollTop = log.scrollHeight;
+  });
 
   // Cmd (mac) / Ctrl shortcuts. Whether these keydowns reach the page inside Live depends on Max; the
   // 붙여넣기 button is the fallback path.

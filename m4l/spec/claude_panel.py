@@ -4,16 +4,22 @@ Audio effect for any track; audio passes straight through. node.script runs the 
 (m4l/ClaudePanel/dist/agent.js, installed next to the .amxd). The agent serves the chat UI on a
 127.0.0.1 port and sends only `url`, `status` and `cost` messages back to the patch; the chat
 itself is a jweb in the [p claude_chat] window (or the default browser via the Browser button).
+js/fit.js keeps the jweb as large as that window, so the page reflows when the window is resized.
 """
 
 DEVICE = {"name": "Claude Panel", "dir": "ClaudePanel", "type": "audio_effect", "width": 300}
 
 
-def chat_window(Patcher):
-    child = Patcher(width=520.0, device_width=520.0)
+CHAT_W, CHAT_H = 520.0, 680.0
+
+
+def chat_window(Patcher, js):
+    child = Patcher(width=CHAT_W, device_width=CHAT_W)
     inlet = child.ui("inlet", pos=(10, 700), size=(30.0, 30.0))
-    web = child.ui("jweb", pos=(0, 0), size=(520.0, 680.0), presentation=(0, 0, 520, 680), rendermode=1)
+    web = child.ui("jweb", pos=(0, 0), size=(CHAT_W, CHAT_H), presentation=(0, 0, CHAT_W, CHAT_H), rendermode=1,
+                   varname="chat")
     inlet.to(web)
+    child.codebox(js["fit.js"], pos=(60, 700), size=(260.0, 60.0))
     return child
 
 
@@ -34,7 +40,9 @@ def build(p, params, js):
 
     # agent -> patch: url (chat window), status line, cost line
     route = node.to(p.obj("route url status cost", pos=(200, 240)))
-    chat = p.subpatcher("claude_chat", chat_window(Patcher), pos=(200, 330))
+    chat = p.subpatcher("claude_chat", chat_window(Patcher, js), pos=(200, 330))
+    # the window opens at the jweb size, without toolbars, so its whole content area is the page
+    chat.data["patcher"].update(rect=[100.0, 100.0, CHAT_W, CHAT_H], toolbarvisible=0)
     route.to(p.obj("prepend url", pos=(200, 280)), 0, 0).to(chat)
     status = p.comment("starting…", pos=(20, 400), presentation=(8, 4, 284, 18), width=284.0)
     route.to(p.obj("prepend set", pos=(320, 280)), 1, 0).to(status)
