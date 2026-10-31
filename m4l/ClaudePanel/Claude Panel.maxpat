@@ -221,7 +221,7 @@
 							100.0,
 							100.0,
 							520.0,
-							770.0
+							680.0
 						],
 						"openinpresentation": 1,
 						"default_fontsize": 10.0,
@@ -235,7 +235,7 @@
 						"gridsnaponopen": 1,
 						"objectsnaponopen": 1,
 						"statusbarvisible": 2,
-						"toolbarvisible": 1,
+						"toolbarvisible": 0,
 						"description": "",
 						"digest": "",
 						"tags": "",
@@ -271,6 +271,7 @@
 									"fontname": "Ableton Sans Medium",
 									"fontsize": 10.0,
 									"rendermode": 1,
+									"varname": "chat",
 									"patching_rect": [
 										0.0,
 										0.0,
@@ -283,6 +284,28 @@
 										0.0,
 										520.0,
 										680.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-3",
+									"maxclass": "v8.codebox",
+									"code": "// Claude Panel chat window: keep the jweb as large as the [p claude_chat] window (docs/design/phase-5.md 3).\n// ES5 on purpose: the same file runs in Max (v8.codebox) and in node tests.\n//\n// Max sends no message when a patcher window is resized, so a Task polls the window size every\n// POLL_MS and resizes the box named \"chat\" (the jweb) to fill it. The page (ui/index.html) then\n// reflows to the jweb size with CSS.\n//\n// Inlet 0: bang re-fits now, even when the size has not changed.\ninlets = 1;\noutlets = 0;\n\nvar POLL_MS = 200;\nvar MIN_W = 240;\nvar MIN_H = 200;\n\nvar self = this;  // Max binds patcher to the script object, which is the top-level this\nvar last = null;\n\n// -> [width, height] of the open window, or null while it is closed.\nvar windowSize = function () {\n\tvar wind = self.patcher && self.patcher.wind;\n\tif (!wind || !wind.visible) {\n\t\treturn null;\n\t}\n\treturn wind.size;\n};\n\n// -> true once the jweb has the new size (false while the box does not exist yet).\nvar resize = function (w, h) {\n\tvar box = self.patcher.getnamed(\"chat\");\n\tif (!box) {\n\t\treturn false;\n\t}\n\tbox.setboxattr(\"patching_rect\", 0, 0, w, h);\n\tbox.setboxattr(\"presentation_rect\", 0, 0, w, h);\n\treturn true;\n};\n\n// -> [w, h] for the jweb, or null when it already has that size.\nfunction target(size) {\n\tif (!size || size.length < 2 || !(size[0] > 0) || !(size[1] > 0)) {\n\t\treturn null;\n\t}\n\tvar w = Math.max(MIN_W, Math.round(size[0]));\n\tvar h = Math.max(MIN_H, Math.round(size[1]));\n\tif (last && last[0] === w && last[1] === h) {\n\t\treturn null;\n\t}\n\treturn [w, h];\n}\ntarget.local = 1;\n\nfunction tick() {\n\tvar next = target(windowSize());\n\tif (next && resize(next[0], next[1])) {\n\t\tlast = next;\n\t}\n}\ntick.local = 1;\n\nfunction bang() {\n\tlast = null;\n\ttick();\n}\n\nvar poll = null;\nif (typeof Task !== \"undefined\") {\n\tpoll = new Task(tick, this);\n\tpoll.interval = POLL_MS;\n\tpoll.repeat();\n}\n\nfunction notifydeleted() {\n\tif (poll) {\n\t\tpoll.cancel();\n\t}\n}\n\nif (typeof module !== \"undefined\" && module.exports) {\n\tmodule.exports = {\n\t\tbang: bang, tick: tick, target: target, MIN_W: MIN_W, MIN_H: MIN_H,\n\t\t_setWindow: function (fn) { windowSize = fn; },\n\t\t_setResize: function (fn) { resize = fn; }\n\t};\n}\n",
+									"filename": "none",
+									"numinlets": 1,
+									"numoutlets": 0,
+									"outlettype": [],
+									"fontname": "Menlo",
+									"fontsize": 10.0,
+									"saved_object_attributes": {
+										"parameter_enable": 0
+									},
+									"patching_rect": [
+										60.0,
+										700.0,
+										260.0,
+										60.0
 									]
 								}
 							}

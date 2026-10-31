@@ -57,6 +57,12 @@ def test_chat_subpatcher():
     classes = [b["maxclass"] for b in boxes(inner)]
     assert classes.count("inlet") == 1 and classes.count("jweb") == 1
     assert chat["numinlets"] == 1 and chat["numoutlets"] == 0
+    # js/fit.js resizes the jweb by its varname to the window, which opens at the jweb size
+    web = next(b for b in boxes(inner) if b["maxclass"] == "jweb")
+    fit = [b for b in boxes(inner) if b["maxclass"] == "v8.codebox"]
+    assert len(fit) == 1 and 'getnamed("chat")' in fit[0]["code"]
+    assert web["varname"] == "chat"
+    assert inner["rect"][2:] == web["presentation_rect"][2:] and inner["toolbarvisible"] == 0
     check_lines(inner)
     check_lines(patcher)
 
