@@ -10,9 +10,9 @@ This is a personal project. It is not affiliated with Ableton or Anthropic.
 
 ## Demo
 
-[![Demo: Claude Code makes a house loop in Ableton Live](assets/demo.gif)](assets/demo.mp4)
+https://github.com/user-attachments/assets/8f1f248d-1953-4478-8940-0c5f51e7a64c
 
-Click the image to open the video with sound ([assets/demo.mp4](assets/demo.mp4), 45 seconds). The image above is a silent preview of the same video.
+The video has sound and runs 45 seconds. If no player shows above, download [assets/demo.mp4](assets/demo.mp4), which is the same video.
 
 In the video, Claude Code makes a short house loop in a new Live set:
 

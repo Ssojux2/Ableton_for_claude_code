@@ -27,6 +27,8 @@ PROJECT_SKILLS = {"ableton-compose", "ableton-mix", "ableton-sound-design", "arr
 REPO_SLUG = "Ssojux2/Ableton_for_claude_code"
 REPO_URL = f"https://github.com/{REPO_SLUG}"  # the only address the READMEs may name
 DONATE_URL = "https://www.buymeacoffee.com/ssojux2"  # the Support section of each README
+# The Demo section of each README: a GitHub attachment, which GitHub turns into a video player.
+DEMO_URL = "https://github.com/user-attachments/assets/8f1f248d-1953-4478-8940-0c5f51e7a64c"
 READMES = {"README.md": "**English**", "README.ko.md": "**한국어**", "README.ja.md": "**日本語**"}
 
 AUDITOR = "agents/session-auditor.md"
@@ -189,7 +191,7 @@ def test_readme():
     ):
         assert any(text in body for _, body in blocks), text
     for rel in (*READMES, ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json"):
-        text = read(rel).replace("ableton-cc@ableton-cc", "").replace(REPO_URL, "").replace(DONATE_URL, "")
+        text = read(rel).replace("ableton-cc@ableton-cc", "").replace(REPO_URL, "").replace(DONATE_URL, "").replace(DEMO_URL, "")
         assert not re.search(r"[A-Za-z0-9.+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.]+", text), rel
         assert "github.com" not in text and "http" not in text, rel
 
@@ -197,7 +199,6 @@ def test_readme():
 def test_readme_translations():
     """The three READMEs carry the same commands and settings, and link to each other."""
     assert (REPO / "assets/donate-qr.png").read_bytes().startswith(b"\x89PNG")
-    assert (REPO / "assets/demo.gif").read_bytes().startswith(b"GIF8")
     assert (REPO / "assets/demo.mp4").read_bytes()[4:8] == b"ftyp"
     english = read("README.md")
     for rel, own in READMES.items():
@@ -205,7 +206,8 @@ def test_readme_translations():
         assert fenced(text) == fenced(english), rel
         assert len(re.findall(r"^#{2,3} ", text, re.M)) == len(re.findall(r"^#{2,3} ", english, re.M)), rel
         assert f"]({DONATE_URL})" in text and "](assets/donate-qr.png)" in text, rel
-        assert "](assets/demo.gif)](assets/demo.mp4)" in text, rel
+        # the address must stand alone on its line, or GitHub shows a link and no player
+        assert f"\n\n{DEMO_URL}\n\n" in text and "](assets/demo.mp4)" in text, rel
         switcher = text.splitlines()[2]
         assert own in switcher, rel
         for other in READMES:
