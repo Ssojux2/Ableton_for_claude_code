@@ -1,92 +1,161 @@
-# ableton-cc
+# Ableton for Claude Code
 
-Claude Code가 Ableton Live 12를 제어하게 하는 플러그인이다. 공식 Live API만 쓴다. UI 자동화와 `.als` 파일 편집은 하지 않는다.
+**English** | [한국어](README.ko.md) | [日本語](README.ja.md)
 
-구성은 네 가지다.
+A Claude Code plugin (`ableton-cc`) that lets Claude Code control Ableton Live 12. You describe what you want in plain language, and Claude builds clips, loads devices, sets levels and arranges the song in your Live set.
 
-- Remote Script `ClaudeBridge`: Live 안에서 돌면서 요청을 받는다. 접속은 127.0.0.1에서만 받는다.
-- MCP 서버: Claude Code와 `ClaudeBridge`를 잇는다. 도구는 56개다.
-- 스킬 7개: 작업 절차와 음악 지식을 담는다.
-- 에이전트 1개: 세트를 읽고 상태를 보고한다.
+It uses the official Live API only. It does not automate the UI and it does not edit `.als` files.
 
-## 필요한 것
+This is a personal project. It is not affiliated with Ableton or Anthropic.
 
-- macOS
-- Ableton Live 12 Suite. 12.4.6과 12.4.7에서 확인했다.
-- `uv`
-- Claude Code. 2.1.358에서 확인했다. 삭제 확인 hook이 실패할 때 도구 호출을 막는 기능은 2.1.295 이상에서 동작한다.
+## What is in the plugin
 
-## 설치
+| Part | What it does |
+|---|---|
+| Remote Script `ClaudeBridge` | Runs inside Live and receives requests. It accepts connections from 127.0.0.1 only and checks a token. |
+| MCP server `ableton` | Connects Claude Code to `ClaudeBridge`. 56 tools. |
+| 7 skills | Procedures and music knowledge: beat sketch, mix check, arrangement, composing, sound design, mixing, setup. |
+| 1 agent | `session-auditor` reads the set and reports its state. It only has read tools. |
+| 1 hook | Asks you before a tool deletes something or calls the Live API directly. |
+| Max for Live devices | `AV Render` and `AV Send` (audio-reactive visuals) and `Claude Panel` (a chat panel inside Live, needs a build). Optional. |
 
-먼저 레포를 받는다.
+## Requirements
+
+- macOS. Windows is not supported.
+- Ableton Live 12 Suite. Developed on 12.4.6 and checked on 12.4.7.
+- The User Library in its default place, `~/Music/Ableton/User Library`.
+- `uv`. The MCP server is started with it.
+- Claude Code. Checked with 2.1.358. Blocking a tool call when the confirmation hook fails needs 2.1.295 or later.
+- `git`, for the recommended install.
+
+## Install
+
+There are four steps. Steps 1, 2 and 4 are done in a terminal or in Claude Code. Step 3 is done by hand in Live.
+
+### Step 1. Add the plugin to Claude Code
+
+Pick one of the two ways.
+
+**A. Clone the repository (recommended)**
 
 ```
-git clone https://github.com/Ssojux2/Ableton_CC.git
-```
-
-같은 폴더에서 받은 레포를 마켓플레이스로 추가하고 플러그인을 설치한다.
-
-```
-claude plugin marketplace add ./Ableton_CC
+git clone https://github.com/Ssojux2/Ableton_for_claude_code.git
+claude plugin marketplace add ./Ableton_for_claude_code
 claude plugin install ableton-cc@ableton-cc
 ```
 
-아래에서 `<레포>`는 레포를 받은 폴더의 경로다. 다른 폴더에서 실행할 때는 `./Ableton_CC` 자리에 `<레포>`를 적는다. 경로는 `/`, `./`, `../`, `~/` 가운데 하나로 시작하게 적는다. 폴더 이름만 쓰면 경로로 읽히지 않는다.
+Run the three commands in the same folder. If you add the marketplace from another folder, write the path to the cloned folder instead of `./Ableton_for_claude_code`. The path must start with `/`, `./`, `../` or `~/`. A bare folder name is not read as a path.
 
-로컬 경로로 추가하면 파일이 복사되지 않는다. Claude Code가 레포에서 바로 읽는다. 그래서 설치한 뒤에 레포를 옮기거나 지우면 플러그인이 동작하지 않는다.
+Claude Code reads the plugin straight from the cloned folder. Nothing is copied. Do not move or delete the folder after installing.
 
-GitHub 주소를 `claude plugin marketplace add`에 바로 넣는 설치는 다루지 않는다. 그렇게 하면 플러그인이 캐시 폴더에 복사되는데, 이 플러그인으로는 확인하지 않았다.
-
-한 세션에서만 쓰려면 설치하지 않고 이렇게 연다.
+**B. Install straight from GitHub (quick)**
 
 ```
-claude --plugin-dir <레포>
+claude plugin marketplace add Ssojux2/Ableton_for_claude_code
+claude plugin install ableton-cc@ableton-cc
 ```
 
-## 설정
+Claude Code copies the plugin into its own cache folder (`~/.claude/plugins/cache/`).
 
-1. Claude Code 세션에서 `/ableton-cc:setup`을 실행한다. 이 스킬은 Ableton의 User Library에 Remote Script와 M4L 장치를 설치한다. 인증 토큰은 `~/.config/ableton-cc/`에 만든다.
-2. Live를 재시작한다.
-3. Live의 Settings > Link, Tempo & MIDI > Control Surface에서 ClaudeBridge를 고른다. Input과 Output은 None으로 둔다.
-4. 빈 세트를 연다.
-5. Claude Code에 "Ableton 연결 상태 알려줘"라고 요청한다. Claude가 `bridge_status` 도구로 연결을 확인한다.
+How the two ways differ:
 
-2~4단계는 Live에서 직접 한다.
+| | A. Clone | B. Straight from GitHub |
+|---|---|---|
+| Where the plugin lives | The folder you cloned | Claude Code's cache folder |
+| Remote Script in Live | A symlink to the cloned folder | A copy |
+| Getting a new version | `git pull` | Plugin update commands, then run setup again |
+| Rebuilding the catalog for your own library | Yes | Not practical |
+| Building the Claude Panel | Yes | No |
 
-## 쓰는 법
+To try the plugin for one session without installing it, clone the repository and start Claude Code like this from any other folder. `<repo>` is the path to the cloned folder.
 
-하고 싶은 일을 문장으로 요청한다.
+```
+claude --plugin-dir <repo>
+```
 
-- "90 BPM 로파이 8마디 비트 스케치해줘"
-- "믹스 점검해줘"
-- "verse 8마디, chorus 8마디로 Arrangement에 깔아줘"
+### Step 2. Install the Remote Script into Live
 
-스킬은 이름으로 직접 부를 수도 있다.
+Start Claude Code in any folder and run this command in the session.
 
-| 스킬 | 하는 일 |
+```
+/ableton-cc:setup
+```
+
+Claude asks for permission to run the install script. The script does the following.
+
+- Puts `ClaudeBridge` in `~/Music/Ableton/User Library/Remote Scripts/`.
+- Copies the Max for Live devices to `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/`.
+- Creates a token in `~/.config/ableton-cc/token`. The Remote Script and the MCP server both read it.
+- Prepares the MCP server's Python environment with `uv`.
+
+If you cloned the repository, you can also run the script yourself.
+
+```
+bash <repo>/scripts/install.sh
+```
+
+### Step 3. Turn on ClaudeBridge in Live
+
+Do this by hand. Claude cannot do it for you.
+
+1. Restart Live. Live reads the list of Remote Scripts only when it starts.
+2. Open Settings > Link, Tempo & MIDI. Under Control Surface choose `ClaudeBridge`. Leave Input and Output on None.
+3. Open a set. Use an empty set the first time.
+
+### Step 4. Check the connection
+
+Ask Claude Code something like "Check the Ableton connection". Claude calls the `bridge_status` tool and tells you whether the bridge answers.
+
+If it fails, see [Troubleshooting](#troubleshooting).
+
+## Use
+
+Say what you want in a sentence.
+
+- "Sketch an 8-bar lo-fi beat at 90 BPM."
+- "Check the mix."
+- "Lay it out in Arrangement: 8 bars of verse, 8 bars of chorus."
+- "Put a Rhodes on a new track and add a ii-V-I in C minor."
+- "What is in this set?"
+
+You can also call a skill by name.
+
+| Skill | What it does |
 |---|---|
-| `/ableton-cc:beat-sketch` | 아이디어 한 줄을 Session 루프로 만든다 |
-| `/ableton-cc:mix-check` | 재생 중에 미터를 재고 밸런스를 고친다 |
-| `/ableton-cc:arrange-song` | Session 클립을 곡 구조로 Arrangement에 배치한다 |
-| `/ableton-cc:ableton-compose` | 코드, 드럼, 베이스, 멜로디를 만드는 절차와 장르 템플릿 |
-| `/ableton-cc:ableton-sound-design` | 악기와 이펙트를 싣고 소리를 만지는 절차 |
-| `/ableton-cc:ableton-mix` | 게인, EQ, 컴프를 다루는 가이드 |
-| `/ableton-cc:setup` | Remote Script를 설치하고 인증 토큰을 만든다 |
+| `/ableton-cc:beat-sketch` | Turns a one-line idea into a Session loop |
+| `/ableton-cc:mix-check` | Reads the meters during playback and fixes the balance |
+| `/ableton-cc:arrange-song` | Places Session clips in Arrangement as a song structure |
+| `/ableton-cc:ableton-compose` | How to make chords, drums, bass and melody, with genre templates |
+| `/ableton-cc:ableton-sound-design` | How to load instruments and effects and shape the sound |
+| `/ableton-cc:ableton-mix` | A guide to gain, EQ and compression |
+| `/ableton-cc:setup` | Installs the Remote Script and creates the token |
 
-`setup`은 직접 불러야만 실행된다.
+`setup` runs only when you call it.
 
-에이전트 `ableton-cc:session-auditor`는 세트의 구조, 레벨, 장치를 정리해 보고한다. 읽기 도구만 쓴다.
+The agent `ableton-cc:session-auditor` reports the structure, levels and devices of the set. It uses read tools only.
 
-쓰기 요청 하나가 undo 한 단계다. 여러 변경을 `batch` 하나로 묶어도 한 단계다. `load_browser_item`, `duplicate_track`, `duplicate_scene`은 `batch` 안에서도 단계를 따로 만든다.
+The skills are written in Korean. Claude reads them and normally answers in the language you write in.
 
-## 권한
+### Undo
 
-도구 7개는 hook이 실행 전에 확인을 묻는다.
+One write request is one undo step in Live. A `batch` that groups several changes is also one step. `load_browser_item`, `duplicate_track` and `duplicate_scene` make their own step even inside a `batch`. Claude tells you how many times to press Cmd+Z to undo a job.
 
-- 삭제 도구 5개: `delete_track`, `delete_scene`, `delete_clip`, `delete_device`, `remove_notes`
-- Live API를 직접 부르는 도구 2개: `lom_set`, `lom_call`
+### What it cannot do
 
-읽기 도구 16개는 묻지 않고 실행하게 할 수 있다. `~/.claude/settings.json`에 아래 내용을 넣는다. 이 파일에 이미 `permissions`가 있으면 `allow` 목록에 이름만 더한다.
+The Live API has no way to do these. Do them in Live yourself.
+
+- Save the set, export audio, freeze tracks, group tracks
+- Put a sample on a drum pad
+- Record automation, or edit Arrangement clip envelopes. Automation is written to Session clip envelopes only.
+
+## Permissions
+
+A hook asks for confirmation before these 7 tools run.
+
+- 5 tools that delete: `delete_track`, `delete_scene`, `delete_clip`, `delete_device`, `remove_notes`
+- 2 tools that call the Live API directly: `lom_set`, `lom_call`
+
+You can let the 16 read tools run without asking. Put this in `~/.claude/settings.json`. If the file already has `permissions`, add the names to its `allow` list.
 
 ```json
 {
@@ -113,49 +182,109 @@ claude --plugin-dir <레포>
 }
 ```
 
-MCP 서버 전체를 허용하지 않는다. 전체를 허용하면 쓰기 도구까지 묻지 않고 실행된다.
+Do not allow the whole MCP server. That would let the write tools run without asking as well.
 
-## 업데이트
+## Use your own library in searches
 
-로컬 설치에서는 레포가 곧 플러그인이다. 새 버전은 레포에서 `git pull`로 받는다. 레포가 바뀌면 다음 세션에서 반영된다. 열려 있는 세션에서는 `/reload-plugins`를 실행한다.
+`browser_search` looks in `catalog/browser_index.json`. The file in the repository was made from the author's Live library (Live 12.4.6, 8,611 items), so it can list packs and plug-ins you do not have, and it does not know yours.
 
-Remote Script를 고쳤으면 Live에서 새 세트를 연다. `config.py`를 고쳤으면 Live를 재시작한다.
+To rebuild it from your own library, use install way A. Open Live with ClaudeBridge on, then run this.
 
-`/ableton-cc:setup`은 다음 두 경우에 다시 실행한다.
+```
+cd <repo>
+uv run --python 3.11 scripts/build_browser_index.py
+```
 
-- 플러그인 폴더의 위치가 바뀌었을 때
-- 복사로 설치했는데 플러그인을 업데이트했을 때
+The script only reads Live's browser. The MCP server picks up the new file by itself.
 
-## 플러그인에 들어 있지 않은 것
+`catalog/devices.json` lists the parameters of Live's built-in devices. You do not need to rebuild it unless your Live version has different devices.
 
-- Live 채팅 패널의 에이전트 번들 `m4l/ClaudePanel/dist/agent.js`. 직접 빌드해야 한다. 방법은 `docs/panel-setup.md`에 있다.
-- 개발용 에이전트 `fable-planner`와 `fable-escalation`
-- 프로젝트 설정의 모델과 `permissions`
-- `CLAUDE.md`의 규칙. 핵심 규칙은 MCP 서버의 안내문으로 전달된다.
+## Update
 
-저장, 익스포트, freeze, 그룹은 API로 할 수 없다. Live에서 직접 한다.
+**A. Clone**
 
-## 이 레포 안에서 작업할 때
+```
+cd <repo>
+git pull
+```
 
-레포를 프로젝트로 열면 프로젝트 설정이 같은 MCP 서버와 스킬을 읽는다. 플러그인을 사용자 범위로 설치했다면 둘이 겹칠 수 있다. 레포에서 아래 명령을 한 번 실행해 플러그인을 끈다.
+The change applies from the next Claude Code session. In an open session run `/reload-plugins`. If the Remote Script changed, open a new set in Live. If `remote_script/ClaudeBridge/config.py` changed, restart Live.
+
+**B. Straight from GitHub**
+
+```
+claude plugin marketplace update ableton-cc
+claude plugin update ableton-cc@ableton-cc
+```
+
+Then run `/ableton-cc:setup` again so the copy of the Remote Script in Live is replaced. This way receives a new version only when the plugin's version number goes up.
+
+## Optional devices
+
+**AV Render and AV Send.** Setup copies them to User Library > Presets > Audio Effects > Max Audio Effect in Live's browser. Put `AV Render` on the Main track and `AV Send` on the tracks you want to see. The steps to check are in `docs/av-setup.md`.
+
+**Claude Panel.** A chat panel inside Live. It needs a build with Node.js and your own Anthropic API key, so it works with install way A only. The steps are in `docs/panel-setup.md`.
+
+If you ran setup from install way B before and now want the panel, delete the line that starts with `ABLETON_CC_ROOT=` from `~/.config/ableton-cc/env`, then run `bash <repo>/scripts/install.sh` from the cloned folder. The panel finds the repository through that line.
+
+## Troubleshooting
+
+**The `ableton` tools do not appear in Claude Code.** Run `/mcp` and reconnect `plugin:ableton-cc:ableton`. The first start can be slow because `uv` downloads the dependencies. Check that `uv` is installed with `uv --version`.
+
+**`bridge_status` reports a connection error.** Check these in order.
+
+1. Live is running and a set is open.
+2. `ClaudeBridge` is chosen under Control Surface (Step 3).
+3. You restarted Live after running setup.
+4. The Live log shows that the script started. With install way A:
+
+```
+grep -n ClaudeBridge "$(bash <repo>/scripts/live_log.sh)" | tail -5
+```
+
+**`ClaudeBridge` is not in the Control Surface list.** Live did not find the Remote Script. Check that `~/Music/Ableton/User Library/Remote Scripts/ClaudeBridge` exists, then restart Live. If your User Library is somewhere else, the install script does not find it. Copying the `remote_script/ClaudeBridge` folder into `Remote Scripts` in your User Library by hand should work, but this was not tested.
+
+**It stopped working after a Live update.** Live keeps its settings per version. Choose `ClaudeBridge` under Control Surface again.
+
+**Setup prints `error: ... already exists and is not a symlink`.** A copy of `ClaudeBridge` from an earlier install is in the way. Remove that folder, or run the script with `--copy`.
+
+**Every tool and skill shows up twice.** This can happen when you open the cloned repository itself as a project while the plugin is installed, because the project loads the same server and skills. Turn the plugin off for that folder.
 
 ```
 claude plugin disable ableton-cc@ableton-cc --scope local
 ```
 
-## 제거
+## Uninstall
+
+With install way A, remove the files from Live first, then the plugin.
 
 ```
+bash <repo>/scripts/install.sh --uninstall
 claude plugin uninstall ableton-cc@ableton-cc
 claude plugin marketplace remove ableton-cc
-bash <레포>/scripts/install.sh --uninstall
 ```
 
-토큰은 남는다. 복사로 설치한 Remote Script는 스크립트가 지우지 않으므로 직접 지운다.
+With install way B, run the last two commands, then delete `~/Music/Ableton/User Library/Remote Scripts/ClaudeBridge` and the devices in `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/` by hand.
 
-## 검증 명령
+The token in `~/.config/ableton-cc/` stays. Delete that folder if you no longer need it.
 
-레포 루트에서 실행한다.
+## Not in the plugin
+
+- The Claude Panel agent bundle `m4l/ClaudePanel/dist/agent.js`. You build it yourself.
+- The development agents `fable-planner` and `fable-escalation`.
+- The model and `permissions` of the project settings. The plugin does not choose a model.
+- The rules in `CLAUDE.md`. The main rules reach Claude through the MCP server's instructions.
+
+## What has been checked
+
+- Both install ways were run from this repository in a separate Claude Code configuration (2.1.358): adding the marketplace, installing, starting the MCP server from the installed copy, listing its 56 tools, and running the install script against an empty home folder.
+- The tools are covered by offline tests. The author uses them with Live 12.4.6 and 12.4.7, with the repository opened as a project.
+- The latest changes to `AV Render` and `AV Send` have not been checked in Live yet.
+- Not yet checked in a real session from a plugin install: the setup skill, the confirmation hook's prompt, and the agent. The list is in `docs/design/plugin.md`, section 11.
+
+## Development
+
+Run these in the repository root.
 
 ```
 claude plugin validate .
@@ -163,15 +292,15 @@ claude plugin validate .
 uv run --python 3.11 python -m unittest discover -s remote_script/tests -v
 ```
 
-`claude plugin validate`에는 `--strict`를 붙이지 않는다. 루트의 `CLAUDE.md`에 대한 경고 때문에 실패한다.
+Do not add `--strict` to `claude plugin validate`. It fails on a warning about the root `CLAUDE.md`.
 
-## 라이선스
+The design documents, setup guides and API notes in `docs/` are in Korean.
 
-MIT 라이선스다. 전문은 `LICENSE`에 있다.
+## License
 
-## 정해지지 않은 것
+MIT. See `LICENSE`.
 
-- 아이콘이 없다.
-- 공개 마켓플레이스에 올리지 않았다. 레포만 GitHub에 공개돼 있다.
+## Undecided
 
-실제 세션에서 아직 확인하지 않은 동작은 `docs/design/plugin.md` 11절에 있다.
+- No icon.
+- Not listed in a public plugin directory. Only this repository is public.

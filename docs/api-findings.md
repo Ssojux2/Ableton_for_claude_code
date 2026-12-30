@@ -270,3 +270,15 @@
   - 파라미터 추가: `Decay`, `Glow`, `Spin`(설계 6.1에 있음), `Color Drift`(새로 만듦). `Main`에 `Radial`을 넣고 기본값으로 했다. AV Render 파라미터는 18개가 됐다.
 - **Max Console 오류는 Live 로그에도 남는다 (2026-10-26).** `bash scripts/live_log.sh`가 가리키는 `Log.txt`에 `error: Message from Max: ...`(장치 안에서 나면 `mfl_device ...`)로 찍힌다. 그래서 Max 에디터를 열지 않고도 장치 오류를 읽을 수 있다.
 - **Max `trigger`에는 `a`(anything) 타입이 없다 (2026-10-26).** `[t a b]`는 Pd 문법이다. Max는 `a`를 글자 그대로 보낸다. 후처리 `jit.gl.pix`가 장면 텍스처 대신 "a"를 받아(`jit.gl.pix: invalid message a`가 프레임마다 찍힘) 화면이 나오지 않았다. 아무 메시지나 그대로 넘기려면 `l`을 쓴다. `maxpat._layout`이 `a`를 거부하게 했다(`test_trigger_rejects_pd_anything`). 이 로그에서 gen 컴파일 오류는 보이지 않았다.
+
+## 플러그인 설치 확인 (2026-12-30, Claude Code 2.1.358)
+
+`CLAUDE_CONFIG_DIR`를 임시 폴더로 두고 실행했다. 실제 `~/.claude`의 `known_marketplaces.json`과 `installed_plugins.json`은 실행 전후 체크섬이 같았다. 실제 세션은 열지 않았다.
+
+- **GitHub 주소로 바로 설치:** `claude plugin marketplace add Ssojux2/Ableton_for_claude_code`가 레포를 받아 검사한다. `claude plugin install ableton-cc@ableton-cc` 뒤 `plugin list --json`의 `installPath`는 `<설정 폴더>/plugins/cache/ableton-cc/ableton-cc/0.1.0`이다. 캐시 사본에는 레포 전체가 들어간다(5.7 MB, `catalog/`, `m4l/`, `scripts/`, `remote_script/` 포함).
+- **캐시 사본에서 서버 실행:** `uv run --directory <캐시>/mcp_server ableton-cc-mcp`가 뜬다. stdio로 `initialize`와 `tools/list`를 보내면 서버 이름 `ableton`과 도구 56개가 온다. 패키지는 `<캐시>/mcp_server/src`에서 읽히므로 `catalog.catalog_dir()`가 `<캐시>/catalog`를 가리킨다(브라우저 인덱스 8611개).
+- **캐시 사본의 `install.sh --copy`:** `HOME`을 임시 폴더로 두고 실행했다. ClaudeBridge와 `.amxd` 3개를 복사하고, `m4l/ClaudePanel/dist/agent.js`는 건너뛴다(빌드 안 됨). 토큰을 만들고 `ABLETON_CC_ROOT=<캐시 경로>`와 `ABLETON_CC_UV`를 적는다. 캐시 경로는 버전마다 바뀌는데 이미 있는 줄은 다시 쓰지 않는다. 이 값은 패널만 쓴다.
+- **레포를 받아 로컬 경로로 설치:** 새로 받은 사본에서 `claude plugin marketplace add ./Ableton_for_claude_code`와 `plugin install`이 된다. `plugin list --json`의 `readFromFolder`가 받은 폴더다. 파일은 복사되지 않는다.
+- **`claude mcp list`:** 두 방법 모두 서버가 `plugin:ableton-cc:ableton` 하나로 보인다. 경로는 각각 캐시와 받은 폴더다. 신뢰하지 않은 폴더라서 연결 검사는 되지 않았다.
+- **업데이트:** GitHub 주소로 설치한 쪽에서 `claude plugin marketplace update ableton-cc` 뒤 `claude plugin update ableton-cc@ableton-cc`를 실행하면 "already at the latest version (0.1.0)"이 나온다. `plugin.json`의 버전을 올리지 않은 커밋은 이 방법의 사용자에게 가지 않는다.
+- **저장소 이름 변경:** `gh repo rename` 뒤에도 옛 주소 `Ssojux2/Ableton_CC`로 `git ls-remote`가 된다. GitHub가 새 주소로 넘겨준다.
