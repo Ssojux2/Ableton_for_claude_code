@@ -10,9 +10,9 @@ Claude Code가 Ableton Live 12를 제어하게 하는 Claude Code 플러그인(`
 
 ## 데모
 
-[![데모: Claude Code가 Ableton Live에서 하우스 루프를 만든다](assets/demo.gif)](assets/demo.mp4)
+https://github.com/user-attachments/assets/8f1f248d-1953-4478-8940-0c5f51e7a64c
 
-그림을 누르면 소리가 나는 영상이 열린다([assets/demo.mp4](assets/demo.mp4), 45초). 위 그림은 같은 영상을 소리 없이 보여 주는 미리보기다.
+영상에는 소리가 있고 길이는 45초다. 위에 재생기가 보이지 않으면 같은 영상인 [assets/demo.mp4](assets/demo.mp4)를 내려받아 본다.
 
 영상에서 Claude Code는 새 Live 세트에 짧은 하우스 루프를 만든다.
 
