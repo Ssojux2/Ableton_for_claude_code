@@ -1,7 +1,7 @@
 {
   "name": "ableton-cc",
   "owner": { "name": "ssojux2" },
-  "description": "Local marketplace for the ableton-cc plugin. This repository is the plugin.",
+  "description": "Marketplace for the ableton-cc plugin. This repository is the plugin.",
   "plugins": [
     {
       "name": "ableton-cc",

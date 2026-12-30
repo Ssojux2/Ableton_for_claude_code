@@ -24,7 +24,9 @@ PROJECT_PREFIX = "mcp__ableton__"
 READ_ONLY = {PLUGIN_PREFIX + name for name, spec in TOOLS.items() if spec.read_only}
 PROJECT_SKILLS = {"ableton-compose", "ableton-mix", "ableton-sound-design", "arrange-song", "beat-sketch", "mix-check"}
 
-REPO_URL = "https://github.com/Ssojux2/Ableton_CC"  # the only address the README may name
+REPO_SLUG = "Ssojux2/Ableton_for_claude_code"
+REPO_URL = f"https://github.com/{REPO_SLUG}"  # the only address the READMEs may name
+READMES = {"README.md": "**English**", "README.ko.md": "**한국어**", "README.ja.md": "**日本語**"}
 
 AUDITOR = "agents/session-auditor.md"
 SED = (
@@ -56,9 +58,10 @@ def hook_group() -> dict:
 
 def test_manifest_shape():
     assert MANIFEST["name"] == "ableton-cc"
-    assert set(MANIFEST) == {"name", "version", "description", "author", "license", "skills", "agents", "mcpServers"}
+    assert set(MANIFEST) == {"name", "version", "description", "author", "license", "repository", "skills", "agents", "mcpServers"}
     assert set(MANIFEST["author"]) == {"name"}
     assert MANIFEST["license"] == "MIT"
+    assert MANIFEST["repository"] == REPO_URL
     assert read("LICENSE").startswith("MIT License\n")
     assert SERVER == "ableton"
     assert MANIFEST["mcpServers"]["ableton"] == {
@@ -164,20 +167,41 @@ def test_marketplace():
     assert entry == {"name": MANIFEST["name"], "source": "./", "description": MANIFEST["description"]}
 
 
+def fenced(text: str) -> list[tuple[str, str]]:
+    """(info string, body) of every fenced code block."""
+    return re.findall(r"^```(\w*)\n(.*?)^```$", text, re.S | re.M)
+
+
 def test_readme():
     readme = read("README.md")
-    blocks = re.findall(r"^```json\n(.*?)^```$", readme, re.S | re.M)
-    settings = json.loads(next(block for block in blocks if '"permissions"' in block))
+    blocks = fenced(readme)
+    settings = json.loads(next(body for lang, body in blocks if lang == "json" and '"permissions"' in body))
     assert set(settings["permissions"]["allow"]) == READ_ONLY
+    folder = REPO_SLUG.split("/")[1]
     for text in (
         f"git clone {REPO_URL}.git",
-        "claude plugin marketplace add ./Ableton_CC",
+        f"claude plugin marketplace add ./{folder}",
+        f"claude plugin marketplace add {REPO_SLUG}",
         "claude plugin install ableton-cc@ableton-cc",
         "/ableton-cc:setup",
+        "bash <repo>/scripts/install.sh --uninstall",
         "claude plugin validate .",
     ):
-        assert text in readme, text
-    for rel in ("README.md", ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json"):
+        assert any(text in body for _, body in blocks), text
+    for rel in (*READMES, ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json"):
         text = read(rel).replace("ableton-cc@ableton-cc", "").replace(REPO_URL, "")
         assert not re.search(r"[A-Za-z0-9.+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.]+", text), rel
-        assert "github.com" not in text, rel
+        assert "github.com" not in text and "http" not in text, rel
+
+
+def test_readme_translations():
+    """The three READMEs carry the same commands and settings, and link to each other."""
+    english = read("README.md")
+    for rel, own in READMES.items():
+        text = read(rel)
+        assert fenced(text) == fenced(english), rel
+        assert len(re.findall(r"^#{2,3} ", text, re.M)) == len(re.findall(r"^#{2,3} ", english, re.M)), rel
+        switcher = text.splitlines()[2]
+        assert own in switcher, rel
+        for other in READMES:
+            assert (f"]({other})" in switcher) == (other != rel), (rel, other)

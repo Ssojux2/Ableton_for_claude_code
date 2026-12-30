@@ -220,3 +220,10 @@
 - 정해지지 않은 것: 아이콘, 공개 마켓플레이스 등록
 - 라이선스(2026-12-30): MIT로 정했다. `LICENSE`를 넣고 `plugin.json`과 패널 에이전트 `package.json`의 `license`를 `MIT`로 맞췄다.
 - GitHub 공개(2026-12-30): 레포를 공개 저장소 `Ssojux2/Ableton_CC`로 올렸다. README의 설치는 `git clone` 뒤 로컬 경로로 추가하는 방식이다. GitHub 주소를 `claude plugin marketplace add`에 바로 넣는 설치는 설계 범위 밖이라 다루지 않는다(`docs/design/plugin.md` 11절, 캐시 경로 문제). `test_readme`의 `github.com` 금지는 이 레포 주소만 허용하도록 바꿨다.
+- 배포 정리(2026-12-30):
+  - GitHub 저장소 이름을 `Ssojux2/Ableton_for_claude_code`로 바꿨다. 플러그인과 마켓플레이스 이름은 `ableton-cc` 그대로다. 로컬 작업 폴더 이름도 그대로다.
+  - README를 세 파일로 나눴다: `README.md`(영어), `README.ko.md`, `README.ja.md`. 코드 블록(명령과 허용 설정)은 세 파일이 같다(`test_readme_translations`). 일본어는 원어민 검토를 받지 않았다.
+  - 설치 방법은 둘이다. A는 `git clone` 뒤 로컬 경로로 추가한다(권장). B는 GitHub 주소로 바로 추가한다. 차이, 업데이트, 제거, 문제 해결, 카탈로그 다시 만들기를 README에 적었다.
+  - `plugin.json`에 `repository`를 넣었다. 버전은 0.1.0 그대로다(문서와 테스트만 바뀜).
+  - 설치 확인은 `docs/api-findings.md`의 "플러그인 설치 확인" 절에 있다. 실제 세션과 Live에서 확인하지 않은 것은 위 목록 그대로다.
+  - 남은 문제: B로 설치하면 `install.sh`가 `ABLETON_CC_ROOT`에 캐시 경로를 적는다. 패널만 이 값을 쓴다. README에 우회 방법을 적었고 `install.sh`는 바꾸지 않았다.
