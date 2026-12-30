@@ -301,6 +301,12 @@ uv run --python 3.11 python -m unittest discover -s remote_script/tests -v
 
 `docs/` にある設計文書、セットアップガイド、API の記録は韓国語です。
 
+## サポート
+
+このプラグインが役に立ったら、[Buy Me a Coffee](https://www.buymeacoffee.com/ssojux2) で開発を支援できます。QR コードを読み取るか、リンクを開いてください。
+
+![Buy Me a Coffee の QR コード](assets/donate-qr.png)
+
 ## ライセンス
 
 MIT ライセンスです。全文は `LICENSE` にあります。

@@ -229,3 +229,4 @@
   - 남은 문제: B로 설치하면 `install.sh`가 `ABLETON_CC_ROOT`에 캐시 경로를 적는다. 패널만 이 값을 쓴다. README에 B에서 A로 옮기는 네 단계를 적었고 `install.sh`는 바꾸지 않았다(설계 11절).
   - B로 설치한 사용자는 `plugin.json`의 버전이 올라야 새 커밋을 받는다. 그래서 플러그인에 실리는 것이 바뀌면 버전을 올린다(설계 12절).
 - 버전 0.2.0(2026-12-30): `plugin.json`, `mcp_server/pyproject.toml`, `uv.lock`을 함께 올렸다. GitHub 주소로 설치한 사용자가 0.1.0 뒤의 커밋을 받게 하기 위해서다.
+- 후원 절(2026-12-30): README 세 파일의 라이선스 절 앞에 후원 절을 넣었다. Buy Me a Coffee 링크와 QR 이미지 `assets/donate-qr.png`가 들어 있다. 테스트는 README에 적을 수 있는 주소를 레포 주소와 후원 주소 둘로 둔다.

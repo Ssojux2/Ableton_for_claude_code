@@ -26,6 +26,7 @@ PROJECT_SKILLS = {"ableton-compose", "ableton-mix", "ableton-sound-design", "arr
 
 REPO_SLUG = "Ssojux2/Ableton_for_claude_code"
 REPO_URL = f"https://github.com/{REPO_SLUG}"  # the only address the READMEs may name
+DONATE_URL = "https://www.buymeacoffee.com/ssojux2"  # the Support section of each README
 READMES = {"README.md": "**English**", "README.ko.md": "**한국어**", "README.ja.md": "**日本語**"}
 
 AUDITOR = "agents/session-auditor.md"
@@ -188,18 +189,20 @@ def test_readme():
     ):
         assert any(text in body for _, body in blocks), text
     for rel in (*READMES, ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json"):
-        text = read(rel).replace("ableton-cc@ableton-cc", "").replace(REPO_URL, "")
+        text = read(rel).replace("ableton-cc@ableton-cc", "").replace(REPO_URL, "").replace(DONATE_URL, "")
         assert not re.search(r"[A-Za-z0-9.+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.]+", text), rel
         assert "github.com" not in text and "http" not in text, rel
 
 
 def test_readme_translations():
+    assert (REPO / "assets/donate-qr.png").read_bytes().startswith(b"\x89PNG")
     """The three READMEs carry the same commands and settings, and link to each other."""
     english = read("README.md")
     for rel, own in READMES.items():
         text = read(rel)
         assert fenced(text) == fenced(english), rel
         assert len(re.findall(r"^#{2,3} ", text, re.M)) == len(re.findall(r"^#{2,3} ", english, re.M)), rel
+        assert f"]({DONATE_URL})" in text and "](assets/donate-qr.png)" in text, rel
         switcher = text.splitlines()[2]
         assert own in switcher, rel
         for other in READMES:
