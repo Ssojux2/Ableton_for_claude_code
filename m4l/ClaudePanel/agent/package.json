@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "node.script agent for the Ableton_CC Claude Panel (Max for Live)",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "scripts": {
     "build": "node build.mjs",
     "test": "node build.mjs --tests && node --test dist-test/",

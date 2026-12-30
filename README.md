@@ -165,9 +165,12 @@ uv run --python 3.11 python -m unittest discover -s remote_script/tests -v
 
 `claude plugin validate`에는 `--strict`를 붙이지 않는다. 루트의 `CLAUDE.md`에 대한 경고 때문에 실패한다.
 
+## 라이선스
+
+MIT 라이선스다. 전문은 `LICENSE`에 있다.
+
 ## 정해지지 않은 것
 
-- 라이선스가 없다.
 - 아이콘이 없다.
 - 공개 마켓플레이스에 올리지 않았다. 레포만 GitHub에 공개돼 있다.
 

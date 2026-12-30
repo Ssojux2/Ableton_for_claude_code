@@ -243,7 +243,7 @@ Ableton_CC/
 - 설치는 로컬 경로만 다룬다(`claude plugin marketplace add <레포>` → `claude plugin install ableton-cc@ableton-cc`, 또는 `claude --plugin-dir <레포>`). 이때 플러그인은 복사되지 않고 레포에서 바로 읽힌다
 - 버전은 `plugin.json`과 `mcp_server/pyproject.toml`을 같게 둔다(테스트로 고정)
 - 완료 조건: `test_plugin.py` 통과, `claude plugin validate .` 종료 코드 0(`--strict` 없이), 다른 폴더에서 `--plugin-dir`로 서버 하나가 보인다. 실제 세션 동작과 hook의 확인 창은 사용자가 확인한다
-- 정하지 않은 것: 라이선스, 아이콘, git 호스팅과 공개 등록
+- 정하지 않은 것: 아이콘, 공개 마켓플레이스 등록. 라이선스는 MIT이고 레포는 GitHub에 공개돼 있다(2026-12-30)
 
 **Phase 6. 선택 확장**
 - 공식 **Extensions SDK** 실험:

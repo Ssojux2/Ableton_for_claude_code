@@ -56,8 +56,10 @@ def hook_group() -> dict:
 
 def test_manifest_shape():
     assert MANIFEST["name"] == "ableton-cc"
-    assert set(MANIFEST) == {"name", "version", "description", "author", "skills", "agents", "mcpServers"}
+    assert set(MANIFEST) == {"name", "version", "description", "author", "license", "skills", "agents", "mcpServers"}
     assert set(MANIFEST["author"]) == {"name"}
+    assert MANIFEST["license"] == "MIT"
+    assert read("LICENSE").startswith("MIT License\n")
     assert SERVER == "ableton"
     assert MANIFEST["mcpServers"]["ableton"] == {
         "command": "uv",
