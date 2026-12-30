@@ -12,7 +12,7 @@ Claude Code가 Ableton Live 12를 제어하게 하는 Claude Code 플러그인(`
 
 https://github.com/user-attachments/assets/8f1f248d-1953-4478-8940-0c5f51e7a64c
 
-영상에는 소리가 있고 길이는 45초다. 위에 재생기가 보이지 않으면 같은 영상인 [assets/demo.mp4](assets/demo.mp4)를 내려받아 본다.
+영상에는 소리가 있고 길이는 45초다. 음악은 루프를 재생하는 0:19쯤부터 나온다. 위에 재생기가 보이지 않으면 같은 영상인 [assets/demo.mp4](assets/demo.mp4)를 내려받아 본다.
 
 영상에서 Claude Code는 새 Live 세트에 짧은 하우스 루프를 만든다.
 
