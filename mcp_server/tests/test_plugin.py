@@ -195,14 +195,17 @@ def test_readme():
 
 
 def test_readme_translations():
-    assert (REPO / "assets/donate-qr.png").read_bytes().startswith(b"\x89PNG")
     """The three READMEs carry the same commands and settings, and link to each other."""
+    assert (REPO / "assets/donate-qr.png").read_bytes().startswith(b"\x89PNG")
+    assert (REPO / "assets/demo.gif").read_bytes().startswith(b"GIF8")
+    assert (REPO / "assets/demo.mp4").read_bytes()[4:8] == b"ftyp"
     english = read("README.md")
     for rel, own in READMES.items():
         text = read(rel)
         assert fenced(text) == fenced(english), rel
         assert len(re.findall(r"^#{2,3} ", text, re.M)) == len(re.findall(r"^#{2,3} ", english, re.M)), rel
         assert f"]({DONATE_URL})" in text and "](assets/donate-qr.png)" in text, rel
+        assert "](assets/demo.gif)](assets/demo.mp4)" in text, rel
         switcher = text.splitlines()[2]
         assert own in switcher, rel
         for other in READMES:
