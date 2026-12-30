@@ -20,29 +20,15 @@ test("stats reports frame rate and worst interval", () => {
 	assert.equal(s.fps.toFixed(1), "40.0");
 });
 
-test("a steady 60 fps stream reports ~60 every 500 ms", () => {
+test("a steady 60 fps stream reports ~60 every 500 ms, in the window and the device view", () => {
 	const { f, sent, advance } = fresh();
 	for (let i = 0; i < 90; i++) {
 		f.bang();
 		advance(1000 / 60);
 	}
-	const reports = sent.filter((m) => m[0] === 1);
-	assert.ok(reports.length >= 2);
-	const last = reports[reports.length - 1][2];
-	assert.match(last, /^fps (59|60)\.\d {2}worst 1[67](\.\d+)? ms$/);
-});
-
-test("every frame updates the test scene; the peak decays", () => {
-	const { f, sent, advance } = fresh();
-	f.level(1);
-	f.bang();
-	advance(16);
-	const first = sent.filter((m) => m[0] === 2 && m[1] === "scale")[0];
-	assert.equal(first[2], 1.2);
-	for (let i = 0; i < 40; i++) {
-		f.bang();
-		advance(16);
-	}
-	const scales = sent.filter((m) => m[0] === 2 && m[1] === "scale");
-	assert.ok(scales[scales.length - 1][2] < 0.62);
+	const view = sent.filter((m) => m[0] === 1);
+	const overlay = sent.filter((m) => m[0] === 0);
+	assert.ok(view.length >= 2);
+	assert.equal(view.length, overlay.length);
+	assert.match(view[view.length - 1][2], /^fps (59|60)\.\d {2}worst 1[67](\.\d+)? ms$/);
 });

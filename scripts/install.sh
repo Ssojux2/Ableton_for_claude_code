@@ -15,6 +15,7 @@ PRESETS="$HOME/Music/Ableton/User Library/Presets"
 # AV 트랙 장치(docs/design/av-1.md 5): "m4l 안의 .amxd|User Library Presets 아래 폴더". 빌드한 뒤 다시 실행한다.
 M4L_DEVICES=(
   "AVRender/AV Render.amxd|Audio Effects/Max Audio Effect"
+  "AVSend/AV Send.amxd|Audio Effects/Max Audio Effect"
   # Claude Panel (docs/design/phase-5.md): the device and its bundled agent go in one folder
   "ClaudePanel/Claude Panel.amxd|Audio Effects/Max Audio Effect/Claude Panel"
   "ClaudePanel/dist/agent.js|Audio Effects/Max Audio Effect/Claude Panel"

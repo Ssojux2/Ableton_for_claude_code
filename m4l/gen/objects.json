@@ -43,6 +43,13 @@
     ""
    ]
   },
+  "-~": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "signal"
+   ]
+  },
   "/": {
    "inlets": 2,
    "outlets": 1,
@@ -50,11 +57,25 @@
     "int"
    ]
   },
+  "/~": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "signal"
+   ]
+  },
   "==": {
    "inlets": 2,
    "outlets": 1,
    "outlettype": [
     "int"
+   ]
+  },
+  "abs~": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    "signal"
    ]
   },
   "atodb": {
@@ -114,6 +135,13 @@
     "signal"
    ]
   },
+  "cycle~": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "signal"
+   ]
+  },
   "dbtoa": {
    "inlets": 1,
    "outlets": 1,
@@ -162,6 +190,15 @@
    "inlets": 2,
    "outlets": 0,
    "outlettype": []
+  },
+  "fft~": {
+   "inlets": 2,
+   "outlets": 3,
+   "outlettype": [
+    "signal",
+    "signal",
+    "signal"
+   ]
   },
   "gate": {
    "inlets": 2,
@@ -339,6 +376,14 @@
     ""
    ]
   },
+  "jit.pack": {
+   "inlets": 4,
+   "outlets": 2,
+   "outlettype": [
+    "jit_matrix",
+    ""
+   ]
+  },
   "jit.poke~": {
    "inlets": 3,
    "outlets": 1,
@@ -359,6 +404,17 @@
    "outlets": 2,
    "outlettype": [
     "",
+    ""
+   ]
+  },
+  "jit.unpack": {
+   "inlets": 1,
+   "outlets": 5,
+   "outlettype": [
+    "jit_matrix",
+    "jit_matrix",
+    "jit_matrix",
+    "jit_matrix",
     ""
    ]
   },
@@ -471,6 +527,13 @@
     "bang"
    ]
   },
+  "maximum~": {
+   "inlets": 2,
+   "outlets": 1,
+   "outlettype": [
+    "signal"
+   ]
+  },
   "message": {
    "inlets": 2,
    "outlets": 1,
@@ -483,6 +546,14 @@
    "outlets": 1,
    "outlettype": [
     "bang"
+   ]
+  },
+  "mstosamps~": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "signal",
+    "float"
    ]
   },
   "outlet": {
@@ -547,6 +618,14 @@
    "outlettype": [
     "signal",
     "signal"
+   ]
+  },
+  "plugphasor~": {
+   "inlets": 1,
+   "outlets": 2,
+   "outlettype": [
+    "signal",
+    "list"
    ]
   },
   "plugsync~": {
