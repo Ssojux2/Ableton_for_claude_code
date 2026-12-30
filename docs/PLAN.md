@@ -239,11 +239,12 @@ Ableton_CC/
 - 테스트: `test_http_mode.py`(401·tools 56·CLI·stdin), `agent/test`(가짜 Anthropic·MCP: 요청 형식, append-only, 확인, stop_reason, abort, 비용), `test_panel_build.py`. Live 체크리스트 8개는 사용자(`docs/panel-setup.md`). 완료 조건: 테스트 전부 통과, "템포 100으로 바꿔줘"가 패널에서 되고, 삭제는 확인 카드를 거치며, 장치 제거 시 HTTP 서버가 끝나고, 키가 어디에도 남지 않는다
 
 **플러그인 배포** — 상세: `docs/design/plugin.md`
-- 추가하는 파일: `.claude-plugin/plugin.json`·`marketplace.json`, `agents/session-auditor.md`, `hooks/hooks.json`, `skills/setup/SKILL.md`, `README.md`, `mcp_server/tests/test_plugin.py`. MCP 서버, Remote Script, `install.sh`, `.claude/`, `.mcp.json`은 바꾸지 않는다. 도구는 56개 그대로다
-- 설치는 로컬 경로만 다룬다(`claude plugin marketplace add <레포>` → `claude plugin install ableton-cc@ableton-cc`, 또는 `claude --plugin-dir <레포>`). 이때 플러그인은 복사되지 않고 레포에서 바로 읽힌다
+- 추가하는 파일: `.claude-plugin/plugin.json`·`marketplace.json`, `agents/session-auditor.md`, `hooks/hooks.json`, `skills/setup/SKILL.md`, `README.md`(영어)·`README.ko.md`·`README.ja.md`, `LICENSE`, `mcp_server/tests/test_plugin.py`. MCP 서버, Remote Script, `install.sh`, `.claude/`, `.mcp.json`은 바꾸지 않는다. 도구는 56개 그대로다
+- 설치 경로는 두 가지다. 권장은 레포를 받아 로컬 경로로 추가하는 것이다(`git clone` → `claude plugin marketplace add ./Ableton_for_claude_code` → `claude plugin install ableton-cc@ableton-cc`, 또는 `claude --plugin-dir`). 이때 플러그인은 받은 폴더에서 읽힌다(캐시에 사본이 생기지만 쓰이지 않는다). 빠른 설치는 `claude plugin marketplace add Ssojux2/Ableton_for_claude_code`다. 이때 레포가 플러그인 캐시에 복사되고 Remote Script도 복사로 설치된다. Live 패널은 권장 경로에서만 쓴다
+- 빠른 설치에서 `install.sh`가 `ABLETON_CC_ROOT`에 캐시 경로를 적는 문제는 README로 안내하고, `install.sh` 변경은 따로 설계한다(`plugin.md` 11절)
 - 버전은 `plugin.json`과 `mcp_server/pyproject.toml`을 같게 둔다(테스트로 고정)
 - 완료 조건: `test_plugin.py` 통과, `claude plugin validate .` 종료 코드 0(`--strict` 없이), 다른 폴더에서 `--plugin-dir`로 서버 하나가 보인다. 실제 세션 동작과 hook의 확인 창은 사용자가 확인한다
-- 정하지 않은 것: 아이콘, 공개 마켓플레이스 등록. 라이선스는 MIT이고 레포는 GitHub에 공개돼 있다(2026-12-30)
+- 정하지 않은 것: 아이콘, 공개 마켓플레이스 등록. 라이선스는 MIT이고 레포는 GitHub에 공개돼 있다(`https://github.com/Ssojux2/Ableton_for_claude_code`, 2026-12-30). 플러그인 id와 마켓플레이스 이름은 `ableton-cc` 그대로다
 
 **Phase 6. 선택 확장**
 - 공식 **Extensions SDK** 실험:
