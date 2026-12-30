@@ -14,7 +14,7 @@
 4. **삭제 확인은 hook으로 한다.** 플러그인은 `permissions.ask`를 실을 수 없다. `hooks/hooks.json`의 `PreToolUse` hook이 7개 도구에 `"ask"`를 돌려준다. hook이 실패하면 호출을 막는다(`onFailure: "block"`).
 5. **설치는 사용자가 실행하는 스킬 `/ableton-cc:setup`이다.** `SessionStart` hook으로 Ableton 폴더에 쓰지 않는다. `scripts/install.sh`는 바꾸지 않는다.
 6. **읽기 도구 허용 목록은 README 세 파일에 설정 조각으로만 적는다.** 정확한 이름 16개를 적고 서버 전체 허용은 적지 않는다(전체 허용은 쓰기 도구까지 풀어 준다).
-7. **버전은 `0.1.0`이고 `mcp_server/pyproject.toml`과 같게 유지한다.** 테스트가 지킨다.
+7. **버전은 `0.2.0`이고 `mcp_server/pyproject.toml`과 같게 유지한다.** 테스트가 지킨다.
 8. MCP 서버, Remote Script, `scripts/`, `.claude/`, `.mcp.json`은 바꾸지 않는다. LOM 호출과 JSON-RPC 메서드 변경이 없다. 도구는 56개 그대로다.
 9. **라이선스는 MIT이고 레포는 공개다.** 루트에 `LICENSE`가 있고 `plugin.json`에 `"license": "MIT"`가 있다. 아이콘과 공개 마켓플레이스 등록은 정하지 않는다. 사용자가 정할 일이다.
 10. **설치 경로는 두 가지다.** 권장은 레포를 받아 로컬 경로로 추가하는 것이다(받은 폴더에서 읽히고 Remote Script는 symlink다). 빠른 설치는 GitHub 주소로 추가하는 것이다(플러그인 캐시에 복사되고 Remote Script도 복사다). Live 채팅 패널은 권장 경로에서만 쓴다.
@@ -30,6 +30,7 @@ skills/setup/SKILL.md               신규 (6절)
 README.md                           신규, 영어 (7절)
 README.ko.md, README.ja.md          신규, 한국어와 일본어 (7절)
 LICENSE                             신규, MIT
+assets/donate-qr.png                신규, 후원 QR 이미지 (7절 12번)
 mcp_server/tests/test_plugin.py     신규 (9절)
 CLAUDE.md                           두 줄 추가 (8절). 다른 줄은 건드리지 않는다
 docs/progress.md                    플러그인 항목 (구현자가 적는다)
@@ -59,7 +60,7 @@ docs/PLAN.md                        플러그인 항목과 "레포 구조" (plan
 ```json
 {
   "name": "ableton-cc",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Control Ableton Live 12 from Claude Code through the ClaudeBridge Remote Script.",
   "author": { "name": "ssojux2" },
   "license": "MIT",
@@ -205,7 +206,7 @@ disable-model-invocation: true
 
 절 순서와 꼭 들어갈 내용이다. 문장은 구현자가 쓴다. 과장하지 않는다. 이메일을 넣지 않는다.
 
-- **URL:** 적는 주소는 레포 주소 `https://github.com/Ssojux2/Ableton_for_claude_code` 하나뿐이다. 다른 `github.com` 주소와 다른 `http` 주소를 넣지 않는다.
+- **URL:** 적는 주소는 레포 주소 `https://github.com/Ssojux2/Ableton_for_claude_code` 와 후원 주소 `https://www.buymeacoffee.com/ssojux2` 둘뿐이다. 다른 `github.com` 주소와 다른 `http` 주소를 넣지 않는다.
 - **코드 블록:** 세 파일의 코드 블록은 개수, 순서, 내용이 같다(9절 13번). 그래서 코드 블록에는 명령과 설정 조각만 넣는다. 번역되는 글(예시 요청, 설명 주석)은 코드 블록 밖에 둔다. 코드 블록 안의 레포 폴더는 `<레포>`가 아니라 `./Ableton_for_claude_code`로 적는다. 코드 블록의 여는 줄과 닫는 줄은 세 파일 모두 줄 맨 앞에서 시작한다(목록 안에서 들여 쓰지 않는다). 아래 3번의 들여 쓴 블록은 이 문서의 표기일 뿐이다.
 
 1. **제목과 한 문단.** Claude Code가 Ableton Live 12를 공식 Live API로 제어한다. 구성은 Remote Script `ClaudeBridge`, MCP 서버(도구 56개), 스킬 7개, 에이전트 1개다. UI 자동화와 `.als` 편집은 하지 않는다.
@@ -259,7 +260,8 @@ disable-model-invocation: true
 9. **이 레포 안에서 작업할 때.** 프로젝트 설정이 같은 서버와 스킬을 이미 읽는다. 플러그인을 사용자 범위로 설치했다면 레포에서 한 번 `claude plugin disable ableton-cc@ableton-cc --scope local`을 실행해 겹치지 않게 한다.
 10. **제거.** `claude plugin uninstall ableton-cc@ableton-cc`, `claude plugin marketplace remove ableton-cc`. Live 쪽 파일은 권장 경로에서 `bash ./Ableton_for_claude_code/scripts/install.sh --uninstall`로 지운다. 빠른 설치에서는 복사된 `ClaudeBridge` 폴더와 `.amxd` 파일을 사용자가 직접 지운다. 위치(`~/Music/Ableton/User Library/Remote Scripts/ClaudeBridge`, `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/`)를 적는다. 토큰(`~/.config/ableton-cc/`)은 남는다는 점도 적는다.
 11. **검증 명령.** `claude plugin validate .`(`--strict` 없이), `cd mcp_server && uv run pytest`, `uv run --python 3.11 python -m unittest discover -s remote_script/tests -v`.
-12. **라이선스와 정해지지 않은 것.** 라이선스는 MIT다(`LICENSE`). 아이콘이 없다. 공개 마켓플레이스 목록에 올리지 않았다.
+12. **후원.** 라이선스 절 바로 앞에 둔다. 후원 주소로 가는 링크와 이미지 `assets/donate-qr.png`(350 px PNG, Markdown 이미지 문법)를 넣는다. 사용자가 요청한 절이다(2026-12-30).
+13. **라이선스와 정해지지 않은 것.** 라이선스는 MIT다(`LICENSE`). 아이콘이 없다. 공개 마켓플레이스 목록에 올리지 않았다.
 
 ## 8. `CLAUDE.md`에 넣을 두 줄
 
@@ -337,15 +339,16 @@ PROJECT_SKILLS = {"ableton-compose", "ableton-mix", "ableton-sound-design", "arr
     - `owner`의 키는 `{"name"}`뿐이다. 최상위 `description`이 있다.
     - `plugins`는 하나다. 그 항목의 키는 `{name, source, description}`뿐이고 `name == MANIFEST["name"]`, `source == "./"`, `description == MANIFEST["description"]`이다.
 12. `test_readme`
-    - 값: `REPO_SLUG = "Ssojux2/Ableton_for_claude_code"`, `REPO_URL = f"https://github.com/{REPO_SLUG}"`, `READMES = {"README.md": "**English**", "README.ko.md": "**한국어**", "README.ja.md": "**日本語**"}`(파일 → 굵게 적은 자기 언어 이름).
+    - 값: `REPO_SLUG = "Ssojux2/Ableton_for_claude_code"`, `REPO_URL = f"https://github.com/{REPO_SLUG}"`, `READMES = {"README.md": "**English**", "README.ko.md": "**한국어**", "README.ja.md": "**日本語**"}`(파일 → 굵게 적은 자기 언어 이름), `DONATE_URL = "https://www.buymeacoffee.com/ssojux2"`.
     - 코드 블록은 `fenced(text)`로 얻는다. 줄 맨 앞에서 시작하는 블록의 `(언어 표시, 내용)` 목록이다.
     - `README.md`의 `json` 코드 블록 가운데 `"permissions"`가 든 첫 블록을 `json.loads`한다. 그 `permissions.allow`의 집합이 `{PLUGIN_PREFIX + n for n, spec in TOOLS.items() if spec.read_only}`와 같다.
     - 아래 문자열이 각각 `README.md`의 코드 블록 안에 있다: `git clone {REPO_URL}.git`, `claude plugin marketplace add ./Ableton_for_claude_code`, `claude plugin marketplace add {REPO_SLUG}`, `claude plugin install ableton-cc@ableton-cc`, `/ableton-cc:setup`, `bash ./Ableton_for_claude_code/scripts/install.sh --uninstall`, `claude plugin validate .`.
-    - README 세 파일, `plugin.json`, `marketplace.json`에서 문자열 `ableton-cc@ableton-cc`와 `REPO_URL`을 지운 글에 이메일 꼴(`[A-Za-z0-9.+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.]+`), `github.com`, `http`가 없다.
+    - README 세 파일, `plugin.json`, `marketplace.json`에서 문자열 `ableton-cc@ableton-cc`, `REPO_URL`, `DONATE_URL`을 지운 글에 이메일 꼴(`[A-Za-z0-9.+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.]+`), `github.com`, `http`가 없다.
 13. `test_readme_translations`
     - 세 파일 각각의 `fenced(text)`가 `README.md`의 것과 같다(개수, 순서, 언어 표시, 내용).
     - `##`와 `###` 제목의 수가 `README.md`와 같다.
     - 셋째 줄에 `READMES`의 자기 값이 있다. 그 줄에 다른 두 파일로 가는 링크(`](파일 이름)`)가 있고 자기 파일로 가는 링크는 없다.
+    - `assets/donate-qr.png`가 있다. 세 파일 각각에 `DONATE_URL`로 가는 링크와 `assets/donate-qr.png` 이미지 참조가 있다.
 
 실행: `cd mcp_server && uv run pytest`(전체), `uv run pytest tests/test_plugin.py`(이 파일만). 기존 테스트 수는 줄지 않는다.
 
