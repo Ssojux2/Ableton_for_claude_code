@@ -301,6 +301,12 @@ Do not add `--strict` to `claude plugin validate`. It fails on a warning about t
 
 The design documents, setup guides and API notes in `docs/` are in Korean.
 
+## Support
+
+If this plugin is useful to you, you can support its development on [Buy Me a Coffee](https://www.buymeacoffee.com/ssojux2). Scan the QR code or follow the link.
+
+![Buy Me a Coffee QR code](assets/donate-qr.png)
+
 ## License
 
 MIT. See `LICENSE`.

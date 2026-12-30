@@ -301,6 +301,12 @@ uv run --python 3.11 python -m unittest discover -s remote_script/tests -v
 
 `docs/`의 설계 문서, 설치 안내, API 기록은 한국어다.
 
+## 후원
+
+이 플러그인이 도움이 됐다면 [Buy Me a Coffee](https://www.buymeacoffee.com/ssojux2)에서 개발을 후원할 수 있다. QR 코드를 찍거나 링크를 누른다.
+
+![Buy Me a Coffee QR 코드](assets/donate-qr.png)
+
 ## 라이선스
 
 MIT 라이선스다. 전문은 `LICENSE`에 있다.
