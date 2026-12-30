@@ -37,7 +37,9 @@ NAMES = [
     "jit.world", "jit.displays", "jit.gl.gridshape", "jit.gl.text", "jit.gl.sketch", "jit.gl.graph",
     "jit.gl.mesh", "jit.gl.node", "jit.gl.layer", "jit.gl.camera", "jit.gl.videoplane", "jit.gl.pix",
     "jit.gl.slab", "jit.gl.texture", "jit.matrix", "jit.spill", "jit.fill", "jit.catch~", "jit.poke~",
-    "jit.release~", "jit.findbounds", "jit.op", "jit.grab",
+    "jit.release~", "jit.findbounds", "jit.op", "jit.grab", "jit.pack", "jit.unpack",
+    # AV-1 analysis and output (docs/design/av-1.md 2, 3)
+    "fft~", "plugphasor~", "mstosamps~", "abs~", "maximum~", "-~", "/~", "cycle~", "metro",
     # js
     "v8", "v8.codebox",
     # Claude Panel (docs/design/phase-5.md 1)

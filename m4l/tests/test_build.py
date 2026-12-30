@@ -63,8 +63,11 @@ def test_gl_objects_share_the_device_context(device):
     _, _, patcher = device
     texts = [b["box"].get("text", "") for b in patcher["boxes"] if b["box"]["maxclass"] == "newobj"]
     gl = [t for t in texts if t.startswith(("jit.world", "jit.gl."))]
+    # a jit.gl.node on ---av may name a sub-context (---name) that its children draw into
+    contexts = {"---av"} | {m.group(1) for t in gl if t.startswith("jit.gl.node ---av")
+                             for m in [re.search(r"@name (---\w+)", t)] if m}
     for t in gl:
-        assert re.match(r"^\S+ ---av(\s|$)", t), f"GL object without ---av context: {t}"
+        assert t.split()[1] in contexts if len(t.split()) > 1 else False, f"GL object without a device context: {t}"
     assert sum(t.startswith("jit.world") for t in gl) <= 1
 
 
@@ -116,6 +119,12 @@ def test_connect_rejects_missing_outlet():
         p.connect(a, 2, b, 0)
     with pytest.raises(SpecError):
         p.connect(a, 0, b, 1)
+
+
+def test_trigger_rejects_pd_anything():
+    """Max's trigger sends 'a' as a literal symbol (Pd's anything); it once blanked the AV Render picture."""
+    with pytest.raises(SpecError):
+        _layout("t a b")
 
 
 def test_layout_rules():

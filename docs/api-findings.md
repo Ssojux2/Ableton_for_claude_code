@@ -254,3 +254,19 @@
 - 문제: 패널이 `GET /health`에 bearer 토큰을 실어 보냈다. 다른 로컬 프로세스가 8765 포트를 먼저 잡고 있으면 토큰을 받아 갈 수 있었다.
 - 수정: `GET /health?nonce=<hex 32~128자>`는 인증 없이 `proof = HMAC-SHA256(token, "ableton-cc-health:" + nonce)`를 돌려준다(loopback만). 패널은 토큰 없이 nonce를 보내고 proof를 `timingSafeEqual`로 확인한 뒤에만 MCP에 토큰을 보낸다. proof가 틀리면 토큰을 보내지 않고 "the process on the MCP port is not the ableton server" 오류를 낸다.
 - 확인: `tests/test_http_mode.py`, `agent/test/health.test.ts`(가짜 서버에 Authorization 헤더가 가지 않음). Live 12.4.7에서 패널을 다시 올려 상태 줄 `ready 56 tools claude-opus-5-5 high key keychain`과 실제 서버의 proof 일치를 확인했다(2026-10-26).
+- **fps 게이트 통과 (2026-10-26, 사용자 스크린샷):** 마스터의 AV Render가 `fps 120.0  worst 10 ms`(Display Link on, 기본값)를 보였다. 소리에 따라 토러스가 반응한다. 창 제목은 `002av`로, M4L이 `---av`를 장치별 접두어로 바꾼다. 설계 0절 7번 기준(버퍼 256에서 45 fps)을 넉넉히 넘어서 M4L Jitter로 계속 간다. 버퍼별 표는 아직 비어 있다.
+- **AV-1 나머지 구현에서 설계와 달라진 점 (2026-10-26, 아직 Live 미검증):**
+  - 스펙트럼은 `pfft~` 대신 `fft~ 1024 1024 0` → `cartopol~` → `jit.poke~ av_spec`(x = `fft~` 셋째 아웃렛의 bin 인덱스)로 만든다. `pfft~`는 별도 패처 파일이 있어야 해서 생성된 `.amxd` 하나로 끝나지 않는다. 창 함수가 없어(사각 창) 누설이 조금 있다.
+  - 스펙트로그램 스크롤은 `.jxs` 셰이더 파일 대신 `jit.gl.pix` 안에 GenExpr codebox를 넣는다(`maxpat.gen_pix`). 피드백은 `jit.gl.texture`로 한다. `jit.gl.videoplane`에는 텍스처 오프셋 속성이 없어서 오프셋 방식은 쓰지 않았다.
+  - 행 배치는 0~15 슬롯, 16 미배정 AV Send(아무도 안 읽음), 17 마스터다. `jit.spill @offset`은 오프셋부터 행렬 끝까지 내보내므로 마스터를 마지막 행에 둔다. 그래서 행렬이 16 x 18이 됐다.
+  - 스코프는 마스터만 그린다. `Scope Source`(슬롯 선택)는 링 버퍼 회전이 필요해서 뒤 단계로 미뤘다.
+  - `Main`의 `Torus`는 AV-1 시험 장면이다. `Boxes`는 Off와 Tracks뿐이고, Tracks는 AV Send heartbeat가 2초 안에 움직인 슬롯마다 rms 막대를 그린다. 막대가 보이면 장치 간 named matrix 공유가 되는 것이다.
+  - AV Send의 `High Split`는 kHz가 아니라 Hz(1000~8000)다.
+  - glcore에서는 굵은 선(`line_width` > 1)이 macOS에서 안 될 수 있다. 그래서 `Line Width` 파라미터는 아직 만들지 않았다.
+- **비주얼 업그레이드 (2026-10-26, 사용자 요청 "너무 심플해", 아직 Live 미검증):**
+  - 장면(스코프, 막대, 토러스, 스펙트로그램)은 `jit.gl.node ---av @name ---scene @capture 1`에 그린다. 후처리 `jit.gl.pix`가 그 텍스처와 자기 이전 출력을 받아 전체화면 videoplane에 낸다. 후처리 내용은 잔상(조금 확대·회전한 이전 프레임 × decay), 글로우(16탭), 잔상 색 회전, 킥에 반응하는 확대·색수차, 비네트다. fps 글자와 Test Pulse 흰 화면은 ---av 위층에 그려서 후처리를 거치지 않는다(지연 측정용 한 프레임 유지).
+  - Max 기본 `jit.gl.pass` 효과는 쓰지 않았다. `bloom`은 HDR 임계값 1.5라서 일반 색으로는 거의 보이지 않을 수 있다. `smear`는 세기를 조절할 bind 파라미터가 없다(`Jitter Tools/media/jitter/passes/*.jxp` 확인).
+  - 스코프 기하는 `@draw_mode lines`의 선분 쌍 4096개다. 그래서 여러 줄(미러 파형, 두 고리)을 한 mesh로 그린다. 쓰지 않는 꼭짓점은 화면 밖(9, 9)에 둔다.
+  - 파라미터 추가: `Decay`, `Glow`, `Spin`(설계 6.1에 있음), `Color Drift`(새로 만듦). `Main`에 `Radial`을 넣고 기본값으로 했다. AV Render 파라미터는 18개가 됐다.
+- **Max Console 오류는 Live 로그에도 남는다 (2026-10-26).** `bash scripts/live_log.sh`가 가리키는 `Log.txt`에 `error: Message from Max: ...`(장치 안에서 나면 `mfl_device ...`)로 찍힌다. 그래서 Max 에디터를 열지 않고도 장치 오류를 읽을 수 있다.
+- **Max `trigger`에는 `a`(anything) 타입이 없다 (2026-10-26).** `[t a b]`는 Pd 문법이다. Max는 `a`를 글자 그대로 보낸다. 후처리 `jit.gl.pix`가 장면 텍스처 대신 "a"를 받아(`jit.gl.pix: invalid message a`가 프레임마다 찍힘) 화면이 나오지 않았다. 아무 메시지나 그대로 넘기려면 `l`을 쓴다. `maxpat._layout`이 `a`를 거부하게 했다(`test_trigger_rejects_pd_anything`). 이 로그에서 gen 컴파일 오류는 보이지 않았다.

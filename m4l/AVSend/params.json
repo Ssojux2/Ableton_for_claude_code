@@ -1,0 +1,11 @@
+{
+ "device": "AV Send",
+ "note": "docs/design/av-1.md 6.2. Slot 0 = Auto (track index). High Split is in Hz here (design: kHz) so both splits share a unit.",
+ "params": [
+  {"name": "Slot", "type": "int", "min": 0, "max": 16, "default": 0, "unit": "int"},
+  {"name": "Gain", "type": "float", "min": -24.0, "max": 24.0, "default": 0.0, "unit": "db"},
+  {"name": "Low Split", "type": "float", "min": 60.0, "max": 500.0, "default": 200.0, "unit": "hz"},
+  {"name": "High Split", "type": "float", "min": 1000.0, "max": 8000.0, "default": 2000.0, "unit": "hz"},
+  {"name": "Send", "type": "toggle", "default": 1}
+ ]
+}

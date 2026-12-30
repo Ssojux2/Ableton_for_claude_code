@@ -104,7 +104,11 @@
   - 자동 검증: `m4l/tests` pytest 15개, `node --test m4l/AVRender/js/` 9개 통과
   - Live 첫 로드(2026-10-23): 생성된 `.amxd`가 열리고 파라미터와 `items`가 LOM에 보인다. 이름이 shortname으로 보이는 문제, init bang이 toggle을 뒤집는 문제, 브라우저가 symlink를 무시하는 문제를 고쳤다(`api-findings.md`). 고친 빌드를 다시 올려 확인했다: 이름 5개가 params.json과 같고(`Display Link`가 정확히 풀림), 로드 3초 뒤에도 값이 기본값 그대로다(init이 toggle을 뒤집지 않음). quantized 파라미터는 LOM `default_value`가 비어 있다(`None`).
   - 사용자 체크포인트(`docs/av-setup.md`): 장치 로드, 버퍼 128/256/512 fps, 전체화면 진입·해제, 크래시, Max Console 오류, `get_device` 파라미터
-  - 다음 단계: AV Send 분석 공유, 스코프 4종, Audio Delay·Test Pulse (체크포인트 결과에 따라 진행)
+  - fps 게이트 통과(2026-10-26, 사용자): 120 fps, worst 10 ms, 소리 반응 확인
+  - 구현(2026-10-26): AV Send 장치(`m4l/spec/av_send.py`, `send.js` 슬롯 Auto), 공용 분석 체인(`m4l/gen/av_common.py`: rms·peak·대역 3개·onset·beat·heartbeat·파형 링·`fft~` 스펙트럼을 `jit.poke~`로 공유 행렬에 기록), AV Render 파라미터 14개(Main 스코프 Waveform·Spectrum·Lissajous·Torus, Spectrogram 배경 `jit.gl.pix`, Tracks 막대, Hue·Intensity, Audio Delay, Test Pulse), `scene.js`
+  - 자동 검증: `m4l/tests` 49개, node 22개(AVRender 16, AVSend 6) 통과
+  - 비주얼 업그레이드(2026-10-26, 사용자 요청): 캡처 노드 + 후처리 `jit.gl.pix`(잔상·글로우·색 회전·킥 반응), `Radial` 모드, 미러 파형·스펙트럼, 파라미터 `Decay`·`Glow`·`Spin`·`Color Drift`(합계 18). 테스트 m4l 50개, node 24개 통과
+  - 사용자 확인 대기: `docs/av-setup.md` "AV-1 나머지" 표(1~9, 4a~4d), Test Pulse 지연 중앙값, Max Console 오류
 
 ## Phase 5 — Live 패널 (완료, 2026-10-26)
 
@@ -135,6 +139,7 @@
   - Live 12.4.7 업데이트에 맞춰 로그 경로를 `scripts/live_log.sh`로 바꿨다.
   - 채팅 입력을 개선했다: node 클립보드 브리지, 붙여넣기·이미지 버튼, 드래그 앤 드롭, 이미지 첨부(최대 5장), 복사 버튼, 한글 IME. 에이전트 테스트는 53개다.
   - 사용자 확인: Max 안 jweb에서 붙여넣기, 이미지 첨부와 질문, 복사가 모두 정상 동작한다.
+
 
 ## Phase 5 이후 정리 (2026-10-26)
 

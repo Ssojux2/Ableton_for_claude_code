@@ -52,7 +52,7 @@ Claude Code가 Ableton Live 12 Suite를 제어하게 하는 프로젝트다(12.4
 - 오프라인 테스트(Live 없이): `uv run --python 3.11 python -m unittest discover -s remote_script/tests -v`
 - 설치: `bash scripts/install.sh` (Remote Script symlink와 `~/.config/ableton-cc/token` 생성)
 - MCP 서버 테스트: `cd mcp_server && uv run pytest`
-- M4L 장치: `uv run --python 3.11 m4l/gen/build.py` → `uv run --python 3.11 --with pytest pytest m4l/tests`, `node --test m4l/AVRender/js/ m4l/ClaudePanel/js/`
+- M4L 장치: `uv run --python 3.11 m4l/gen/build.py` → `uv run --python 3.11 --with pytest pytest m4l/tests`, `node --test m4l/AVRender/js/ m4l/AVSend/js/ m4l/ClaudePanel/js/`
 - 패널 에이전트: `npm --prefix m4l/ClaudePanel/agent run build`, `npm --prefix m4l/ClaudePanel/agent test`. MCP HTTP 모드는 `bash scripts/panel_server.sh`(127.0.0.1:8765, bridge 토큰 인증)
 - Live 연결 확인: `uv run --python 3.11 scripts/probe_live.py` → `docs/api-findings.md`, `docs/probe-results.json`
 - Live smoke(빈 세트에서): `uv run --python 3.11 scripts/smoke_live.py`, `scripts/smoke_compose.py`, `scripts/smoke_sound.py`

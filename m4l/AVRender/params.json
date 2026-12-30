@@ -1,11 +1,24 @@
 {
  "device": "AV Render",
- "note": "AV-1 step 3 (fps gate). Display Link, Sync and Target FPS are measurement parameters; whether they stay is decided after the gate (docs/api-findings.md, AV section).",
+ "note": "AV-1 subset of docs/design/av-1.md 6.1 plus the post look (Decay, Glow, Spin from 6.1; Color Drift added). Display Link, Sync and Target FPS are AV-1 measurement parameters. Main 'Radial' and 'Torus' are AV-1 scenes; AV-2 adds Curve and AV-3 Particles. Names and items are not frozen until AV-5.",
  "params": [
   {"name": "Display", "type": "enum", "items": ["Main", "2", "3", "4"], "default": "2"},
   {"name": "Fullscreen", "type": "toggle", "default": 0},
   {"name": "Display Link", "type": "toggle", "default": 1},
   {"name": "Sync", "type": "toggle", "default": 1},
-  {"name": "Target FPS", "type": "int", "min": 15, "max": 120, "default": 60, "unit": "int"}
+  {"name": "Target FPS", "type": "int", "min": 15, "max": 120, "default": 60, "unit": "int"},
+  {"name": "Audio Delay", "type": "float", "min": 0.0, "max": 120.0, "default": 0.0, "unit": "ms"},
+  {"name": "Test Pulse", "type": "toggle", "default": 0},
+  {"name": "Main", "type": "enum", "items": ["Off", "Waveform", "Spectrum", "Lissajous", "Radial", "Torus"], "default": "Radial"},
+  {"name": "Background", "type": "enum", "items": ["Black", "Spectrogram"], "default": "Black"},
+  {"name": "Boxes", "type": "enum", "items": ["Off", "Tracks"], "default": "Off"},
+  {"name": "Spectrum Range", "type": "enum", "items": ["Linear", "Log"], "default": "Log"},
+  {"name": "Scope Zoom", "type": "int", "min": 1, "max": 16, "default": 1, "unit": "int"},
+  {"name": "Hue", "type": "float", "min": 0.0, "max": 360.0, "default": 200.0, "unit": "float"},
+  {"name": "Intensity", "type": "float", "min": 0.0, "max": 100.0, "default": 70.0, "unit": "percent"},
+  {"name": "Decay", "type": "float", "min": 0.0, "max": 100.0, "default": 70.0, "unit": "percent"},
+  {"name": "Glow", "type": "float", "min": 0.0, "max": 100.0, "default": 50.0, "unit": "percent"},
+  {"name": "Spin", "type": "float", "min": -1.0, "max": 1.0, "default": 0.1, "unit": "float"},
+  {"name": "Color Drift", "type": "float", "min": 0.0, "max": 100.0, "default": 30.0, "unit": "percent"}
  ]
 }

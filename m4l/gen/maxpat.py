@@ -45,7 +45,9 @@ def _layout(text):
     n = len(args)
     if name in ("t", "trigger"):
         kinds = args or ["i", "i"]
-        types = {"b": "bang", "i": "int", "f": "float", "l": "", "s": "", "a": ""}
+        if "a" in kinds:  # Pd's "anything"; Max sends the letter a as a constant (use l for any message)
+            raise SpecError(f"'{text}': Max trigger has no 'a' type, use 'l'")
+        types = {"b": "bang", "i": "int", "f": "float", "l": "", "s": ""}
         return 1, len(kinds), [types.get(k, k) for k in kinds]
     if name == "unpack":
         k = args or ["0", "0"]
@@ -176,6 +178,33 @@ class Patcher:
         data = {"maxclass": "newobj", "text": f"p {name}", "numinlets": ins, "numoutlets": outs,
                 "outlettype": [""] * outs, "patcher": inner, **FONT}
         return self._add(data, pos, (max(40.0, 7.0 * len(name) + 24), 20.0))
+
+    def gen_pix(self, text, code, pos=None):
+        """`[jit.gl.pix ...]` with its GenExpr embedded (a jit.gen codebox), so no .genjit/.jxs file is needed.
+
+        Inputs/outputs come from the in1..inN / out1..outN names the code uses."""
+        ins = max([int(n) for n in re.findall(r"\bin(\d+)\b", code)] or [1])
+        outs = max([int(n) for n in re.findall(r"\bout(\d+)\b", code)] or [1])
+        child = Patcher()
+        gen_font = {"fontname": "Arial", "fontsize": 12.0}
+        code_box = child._add({"maxclass": "codebox", "code": code, "numinlets": ins, "numoutlets": outs,
+                               "outlettype": [""] * outs, "fontname": "<Monospaced>", "fontsize": 12.0},
+                              (20.0, 60.0), (400.0, 200.0))
+        for i in range(ins):
+            box = child._add({"maxclass": "newobj", "text": f"in {i + 1}", "numinlets": 0, "numoutlets": 1,
+                              "outlettype": [""], **gen_font}, (20.0 + 60 * i, 20.0), (40.0, 22.0))
+            child.lines.append({"patchline": {"source": [box.id, 0], "destination": [code_box.id, i]}})
+        for i in range(outs):
+            box = child._add({"maxclass": "newobj", "text": f"out {i + 1}", "numinlets": 1, "numoutlets": 0,
+                              **gen_font}, (20.0 + 60 * i, 280.0), (40.0, 22.0))
+            child.lines.append({"patchline": {"source": [code_box.id, i], "destination": [box.id, 0]}})
+        inner = child.to_dict()["patcher"]
+        for key in ("project", "devicewidth", "parameters", "dependency_cache", "latency"):
+            inner.pop(key, None)
+        inner["classnamespace"] = "jit.gen"
+        data = {"maxclass": "newobj", "text": text, "numinlets": ins, "numoutlets": outs + 1,
+                "outlettype": ["jit_gl_texture"] * outs + [""], "patcher": inner, **FONT}
+        return self._add(data, pos, (max(40.0, 7.0 * len(text) + 10), 20.0))
 
     def codebox(self, code, pos=None, size=(420.0, 120.0)):
         ins, outs = _codebox_io(code)
