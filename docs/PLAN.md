@@ -54,7 +54,7 @@ Live 패널 (M4L, Opus 5.5) ─HTTP─┘         └ theory/ 작곡 헬퍼, 장
 - 설치: `scripts/install.sh`가 `~/Music/Ableton/User Library/Remote Scripts/ClaudeBridge`에 symlink를 건다. 그다음 Live 환경설정의 Control Surface에서 ClaudeBridge를 고른다.
 
 **2. MCP 서버** (`mcp_server/`, uv + 공식 `mcp` Python SDK의 FastMCP)
-- 전송 방식은 두 가지다. Claude Code용 stdio(`.mcp.json`에 등록)와 패널용 streamable HTTP(`127.0.0.1:8765`)다.
+- 전송 방식은 두 가지다. Claude Code용 stdio(`.mcp.json`에 등록)와 패널용 streamable HTTP(`127.0.0.1:8765`)다. 플러그인으로 쓸 때는 `.claude-plugin/plugin.json`이 같은 stdio 서버를 `${CLAUDE_PLUGIN_ROOT}` 경로로 등록한다.
 - 도구는 도메인별로 묶는다.
   - **session**
     - `get_session_overview`: 압축한 스냅샷. 템포, 박자, 스케일, 트랙·장치·씬·클립 요약이 들어간다.
@@ -106,6 +106,12 @@ Live 패널 (M4L, Opus 5.5) ─HTTP─┘         └ theory/ 작곡 헬퍼, 장
   - `session-auditor`: 읽기 전용이고 Sonnet 5.5로 돌린다. 세트를 분석해서 요약한다.
   - 판단이 필요한 작곡·믹싱 결정은 메인 세션(Opus 5.5)이 맡는다.
   - 개발용 `fable-planner`, `fable-escalation`은 아래 "개발 방식"에 정리했다.
+- 플러그인 `ableton-cc` — 상세: `docs/design/plugin.md`
+  - 레포 루트가 플러그인이다. 다른 폴더에서 연 세션에서도 같은 MCP 서버, 스킬, `session-auditor`를 쓴다. `.claude/`와 `.mcp.json`은 프로젝트 설정으로 그대로 둔다.
+  - 플러그인에서 도구 이름은 `mcp__plugin_ableton-cc_ableton__<tool>`이다. 그래서 `session-auditor`는 접두사만 바꾼 사본(`agents/session-auditor.md`)을 싣는다.
+  - 플러그인은 `permissions`를 실을 수 없다. 삭제 확인은 `hooks/hooks.json`의 `PreToolUse` hook이 맡는다. 목록은 `permissions.ask`와 같다(테스트로 묶음).
+  - Remote Script 설치는 사용자가 `/ableton-cc:setup`으로 실행한다(`scripts/install.sh`를 그대로 부른다).
+  - 개발용 에이전트, 모델 설정, `CLAUDE.md`는 플러그인에 실리지 않는다. 조작 규칙은 MCP 서버의 `INSTRUCTIONS`와 스킬로 전달된다.
 
 **4. Live 패널** (`m4l/ClaudePanel/`, Max for Live) — 상세: `docs/design/phase-5.md`
 - 구성:
@@ -135,9 +141,13 @@ Ableton_CC/
   catalog/{devices.json, browser_index.json}
   scripts/{install.sh, produce.sh, dump_device_catalog.py, build_browser_index.py, smoke_live.py, smoke_compose.py, smoke_sound.py}
   .claude/{settings.json, skills/*, agents/{session-auditor, fable-planner, fable-escalation}.md}
-  docs/{PLAN.md, api-findings.md, design/phase-N.md, escalations/NNN-*.md}
-  .mcp.json  CLAUDE.md
+  .claude-plugin/{plugin.json, marketplace.json}
+  agents/session-auditor.md  hooks/hooks.json  skills/setup/SKILL.md
+  docs/{PLAN.md, api-findings.md, design/{phase-N, av-1, plugin}.md, escalations/NNN-*.md}
+  .mcp.json  CLAUDE.md  README.md
 ```
+
+`.claude-plugin/`, 루트의 `agents/`·`hooks/`·`skills/`는 플러그인으로 쓸 때만 읽힌다. `agents/session-auditor.md`는 `.claude/agents/session-auditor.md`의 사본이다.
 
 ## 개발 방식 (모델 배치)
 
@@ -227,6 +237,13 @@ Ableton_CC/
 - 에이전트(`m4l/ClaudePanel/agent/`, TypeScript, esbuild 단일 번들 `dist/agent.js`): MCP 클라이언트 → Claude 도구 변환(정렬·cache_control), 로컬 도구 `read_skill`, 절차 스킬 3개를 system에 내장, 세션 스냅샷은 user 턴, 루프 상한 30, 확인 카드(`policy.json` = settings `ask`), Stop, 턴·세션 비용. HTTP 서버가 없으면 `ABLETON_CC_UV`/`ABLETON_CC_ROOT`(install.sh가 env 파일에 기록)로 spawn
 - 키: Keychain → `~/.config/ableton-cc/env`. 로그는 `~/Library/Logs/ableton-cc/{panel,mcp-http}.log`
 - 테스트: `test_http_mode.py`(401·tools 56·CLI·stdin), `agent/test`(가짜 Anthropic·MCP: 요청 형식, append-only, 확인, stop_reason, abort, 비용), `test_panel_build.py`. Live 체크리스트 8개는 사용자(`docs/panel-setup.md`). 완료 조건: 테스트 전부 통과, "템포 100으로 바꿔줘"가 패널에서 되고, 삭제는 확인 카드를 거치며, 장치 제거 시 HTTP 서버가 끝나고, 키가 어디에도 남지 않는다
+
+**플러그인 배포** — 상세: `docs/design/plugin.md`
+- 추가하는 파일: `.claude-plugin/plugin.json`·`marketplace.json`, `agents/session-auditor.md`, `hooks/hooks.json`, `skills/setup/SKILL.md`, `README.md`, `mcp_server/tests/test_plugin.py`. MCP 서버, Remote Script, `install.sh`, `.claude/`, `.mcp.json`은 바꾸지 않는다. 도구는 56개 그대로다
+- 설치는 로컬 경로만 다룬다(`claude plugin marketplace add <레포>` → `claude plugin install ableton-cc@ableton-cc`, 또는 `claude --plugin-dir <레포>`). 이때 플러그인은 복사되지 않고 레포에서 바로 읽힌다
+- 버전은 `plugin.json`과 `mcp_server/pyproject.toml`을 같게 둔다(테스트로 고정)
+- 완료 조건: `test_plugin.py` 통과, `claude plugin validate .` 종료 코드 0(`--strict` 없이), 다른 폴더에서 `--plugin-dir`로 서버 하나가 보인다. 실제 세션 동작과 hook의 확인 창은 사용자가 확인한다
+- 정하지 않은 것: 라이선스, 아이콘, git 호스팅과 공개 등록
 
 **Phase 6. 선택 확장**
 - 공식 **Extensions SDK** 실험:

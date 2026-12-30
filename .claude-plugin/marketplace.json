@@ -1,0 +1,12 @@
+{
+  "name": "ableton-cc",
+  "owner": { "name": "ssojux2" },
+  "description": "Local marketplace for the ableton-cc plugin. This repository is the plugin.",
+  "plugins": [
+    {
+      "name": "ableton-cc",
+      "source": "./",
+      "description": "Control Ableton Live 12 from Claude Code through the ClaudeBridge Remote Script."
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "description": "Ask before ableton-cc tools that delete from the Live set or call the Live API directly.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__plugin_ableton-cc_ableton__delete_track|mcp__plugin_ableton-cc_ableton__delete_scene|mcp__plugin_ableton-cc_ableton__delete_clip|mcp__plugin_ableton-cc_ableton__remove_notes|mcp__plugin_ableton-cc_ableton__lom_set|mcp__plugin_ableton-cc_ableton__lom_call|mcp__plugin_ableton-cc_ableton__delete_device",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"ableton-cc: this tool deletes from the Live set or calls the Live API directly. Confirm before it runs.\"}}'",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

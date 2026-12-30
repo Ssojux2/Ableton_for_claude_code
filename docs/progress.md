@@ -190,3 +190,26 @@
   - 바꾼 곳: `theory/chords.py`(`_roman_interval`), `compose_chords` 설명, `ableton-compose` 스킬 4절. 스킬의 진행 표기 `i VII VI V7`, `i VI III VII`은 그대로 둔다.
   - 자동 검증: MCP 507개 통과(skip 9), 패널 에이전트 91개 통과. 2.3.1절 표의 모든 칸이 공식과 맞았다.
   - 반영: 열려 있는 MCP 서버와 패널 서버는 재시작해야 한다. 패널 장치는 `bash scripts/install.sh` 뒤 다시 올린다.
+
+
+## Claude Code 플러그인 `ableton-cc` (2026-12-30)
+
+- 설계: `docs/design/plugin.md`(fable-planner). 구현은 Opus가 했다. 레포 루트가 플러그인이다.
+- 추가한 것:
+  - `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`
+  - `agents/session-auditor.md`: `.claude/agents/session-auditor.md`에서 도구 접두사만 바꾼 사본
+  - `hooks/hooks.json`: 삭제 도구 5개와 `lom_set`, `lom_call`을 실행하기 전에 확인을 묻는다.
+  - `skills/setup/SKILL.md`: 설치 스킬 `/ableton-cc:setup`
+  - `README.md`, `mcp_server/tests/test_plugin.py`(테스트 12개)
+- 자동 검증: MCP 519개 통과(skip 9), Remote Script 오프라인 111개 통과, 패널 에이전트 91개 통과. 새 테스트 12개는 레포 사본에서 지키는 대상을 망가뜨려 모두 실패하는 것을 확인했다.
+- CLI 확인(2.1.358):
+  - `claude plugin validate .`는 종료 코드 0이다. 스킬 7개와 에이전트 1개가 보인다. 경고는 루트 `CLAUDE.md` 하나다. `onFailure`는 오류로 나오지 않았다.
+  - 다른 폴더에서 `claude --plugin-dir <레포> mcp list`를 실행하면 `plugin:ableton-cc:ableton`이 레포의 `mcp_server` 경로로 보인다. 신뢰하지 않은 폴더라서 서버 연결은 검사되지 않았다.
+- 실제 세션에서 확인하지 않은 것(방법은 설계 11절):
+  - MCP 서버가 뜨고 도구 56개가 보이는지
+  - `/ableton-cc:setup`에서 `${CLAUDE_PLUGIN_ROOT}`가 경로로 바뀌는지
+  - hook이 확인 창을 띄우는지, 그 도구를 `allow`에 넣었을 때와 권한 건너뛰기 모드에서도 묻는지, hook이 실패하면 호출이 막히는지
+  - 플러그인 에이전트가 플러그인 접두사로 된 도구 이름을 받아들이는지
+  - 레포 안에서 프로젝트와 플러그인이 함께 읽힐 때 서버와 스킬이 두 벌이 되는지, `--scope local`로 꺼지는지
+  - 로컬 마켓플레이스로 설치하면 레포에서 바로 읽히는지. `claude plugin marketplace add`와 `claude plugin install`은 사용자 설정에 쓰므로 실행하지 않았다.
+- 정해지지 않은 것: 라이선스, 아이콘, 공개 배포
