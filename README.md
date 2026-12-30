@@ -8,6 +8,22 @@ It uses the official Live API only. It does not automate the UI and it does not 
 
 This is a personal project. It is not affiliated with Ableton or Anthropic.
 
+## Demo
+
+[![Demo: Claude Code makes a house loop in Ableton Live](assets/demo.gif)](assets/demo.mp4)
+
+Click the image to open the video with sound ([assets/demo.mp4](assets/demo.mp4), 45 seconds). The image above is a silent preview of the same video.
+
+In the video, Claude Code makes a short house loop in a new Live set:
+
+1. It sets the tempo to 124 BPM.
+2. It writes MIDI clips for drums, bass and chords.
+3. It loads a drum kit, a bass and an organ from Live's library.
+4. It sets levels, a low cut on the chords, and reverb and delay sends.
+5. It plays the loop, reads the meters, lowers the chords and measures again.
+
+The waits between steps are cut. The sound is Live's own output, recorded together with the screen. The panel on the left of the video was added afterwards and covers Live's browser.
+
 ## What is in the plugin
 
 | Part | What it does |
