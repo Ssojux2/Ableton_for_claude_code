@@ -46,7 +46,7 @@ claude plugin install ableton-cc@ableton-cc
 
 세 명령을 같은 폴더에서 실행한다. 다른 폴더에서 마켓플레이스를 추가할 때는 `./Ableton_for_claude_code` 자리에 받은 폴더의 경로를 적는다. 경로는 `/`, `./`, `../`, `~/` 가운데 하나로 시작해야 한다. 폴더 이름만 쓰면 경로로 읽히지 않는다.
 
-Claude Code는 받은 폴더에서 플러그인을 바로 읽는다. 파일은 복사되지 않는다. 설치한 뒤에 폴더를 옮기거나 지우지 않는다.
+Claude Code는 받은 폴더에서 플러그인을 읽는다. 설치한 뒤에 폴더를 옮기거나 지우지 않는다.
 
 **B. GitHub에서 바로 설치 (빠른 방법)**
 
@@ -61,7 +61,7 @@ Claude Code가 플러그인을 자기 캐시 폴더(`~/.claude/plugins/cache/`)�
 
 | | A. 레포를 받아서 설치 | B. GitHub에서 바로 설치 |
 |---|---|---|
-| 플러그인 위치 | 받은 폴더 | Claude Code의 캐시 폴더 |
+| Claude Code가 플러그인을 읽는 곳 | 받은 폴더 | Claude Code의 캐시 폴더 |
 | Live의 Remote Script | 받은 폴더를 가리키는 symlink | 복사본 |
 | 새 버전 받기 | `git pull` | 플러그인 업데이트 명령 뒤 setup을 다시 실행 |
 | 내 라이브러리로 카탈로그 다시 만들기 | 된다 | 하기 어렵다 |

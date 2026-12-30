@@ -46,7 +46,7 @@ claude plugin install ableton-cc@ableton-cc
 
 Run the three commands in the same folder. If you add the marketplace from another folder, write the path to the cloned folder instead of `./Ableton_for_claude_code`. The path must start with `/`, `./`, `../` or `~/`. A bare folder name is not read as a path.
 
-Claude Code reads the plugin straight from the cloned folder. Nothing is copied. Do not move or delete the folder after installing.
+Claude Code reads the plugin from the cloned folder. Do not move or delete the folder after installing.
 
 **B. Install straight from GitHub (quick)**
 
@@ -61,7 +61,7 @@ How the two ways differ:
 
 | | A. Clone | B. Straight from GitHub |
 |---|---|---|
-| Where the plugin lives | The folder you cloned | Claude Code's cache folder |
+| Where Claude Code reads the plugin from | The folder you cloned | Claude Code's cache folder |
 | Remote Script in Live | A symlink to the cloned folder | A copy |
 | Getting a new version | `git pull` | Plugin update commands, then run setup again |
 | Rebuilding the catalog for your own library | Yes | Not practical |
