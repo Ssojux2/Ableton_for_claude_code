@@ -34,7 +34,7 @@ Claude Code から Ableton Live 12 を操作するための Claude Code プラ�
 
 ### 手順 1. Claude Code にプラグインを追加する
 
-2 つの方法のどちらかを選びます。
+2 つの方法のどちらかを選びます。同時に使うのは片方だけにしてください。どちらも `ableton-cc` という名前でマーケットプレイスを登録します。
 
 **A. リポジトリをクローンしてインストール(推奨)**
 
@@ -44,7 +44,7 @@ claude plugin marketplace add ./Ableton_for_claude_code
 claude plugin install ableton-cc@ableton-cc
 ```
 
-3 つのコマンドは同じフォルダーで実行します。別のフォルダーからマーケットプレイスを追加する場合は、`./Ableton_for_claude_code` の代わりにクローンしたフォルダーのパスを書きます。パスは `/`、`./`、`../`、`~/` のいずれかで始める必要があります。フォルダー名だけではパスとして認識されません。
+3 つのコマンドは同じフォルダーで実行します。この README で `./Ableton_for_claude_code` を含むコマンドは、すべてそのフォルダーを基準に書いています。別のフォルダーで実行する場合は、その部分をクローンしたフォルダーのパスに置き換えます。パスは `/`、`./`、`../`、`~/` のいずれかで始める必要があります。フォルダー名だけではパスとして認識されません。
 
 Claude Code はクローンしたフォルダーからプラグインを読み込みます。インストール後にフォルダーを移動したり削除したりしないでください。
 
@@ -55,7 +55,7 @@ claude plugin marketplace add Ssojux2/Ableton_for_claude_code
 claude plugin install ableton-cc@ableton-cc
 ```
 
-Claude Code がプラグインを自身のキャッシュフォルダー(`~/.claude/plugins/cache/`)にコピーします。
+Claude Code がプラグインを自身のキャッシュフォルダー(`~/.claude/plugins/cache/`)にコピーします。`CLAUDE_CONFIG_DIR` で Claude Code の設定フォルダーを別の場所にしている場合は、方法 A でインストールしてください。
 
 2 つの方法の違いは次のとおりです。
 
@@ -67,10 +67,10 @@ Claude Code がプラグインを自身のキャッシュフォルダー(`~/.cla
 | 自分のライブラリでカタログを作り直す | できます | 現実的ではありません |
 | Claude Panel のビルド | できます | できません |
 
-インストールせずに 1 つのセッションだけで試す場合は、リポジトリをクローンしてから、別のフォルダーで Claude Code を次のように起動します。`<repo>` はクローンしたフォルダーのパスです。
+インストールせずに 1 つのセッションだけで試す場合は、リポジトリをクローンしてから、Claude Code を次のように起動します。
 
 ```
-claude --plugin-dir <repo>
+claude --plugin-dir ./Ableton_for_claude_code
 ```
 
 ### 手順 2. Live に Remote Script をインストールする
@@ -91,7 +91,7 @@ Claude がインストールスクリプトの実行許可を求めます。ス�
 リポジトリをクローンした場合は、スクリプトを自分で実行することもできます。
 
 ```
-bash <repo>/scripts/install.sh
+bash ./Ableton_for_claude_code/scripts/install.sh
 ```
 
 ### 手順 3. Live で ClaudeBridge を有効にする
@@ -191,7 +191,7 @@ MCP サーバー全体は許可しないでください。全体を許可する�
 自分のライブラリで作り直すには、インストール方法 A を使います。ClaudeBridge を有効にした状態で Live を開き、次を実行します。
 
 ```
-cd <repo>
+cd ./Ableton_for_claude_code
 uv run --python 3.11 scripts/build_browser_index.py
 ```
 
@@ -204,7 +204,7 @@ uv run --python 3.11 scripts/build_browser_index.py
 **A. クローンしてインストールした場合**
 
 ```
-cd <repo>
+cd ./Ableton_for_claude_code
 git pull
 ```
 
@@ -225,7 +225,12 @@ claude plugin update ableton-cc@ableton-cc
 
 **Claude Panel。** Live 内のチャットパネルです。Node.js でのビルドと、自分の Anthropic API キーが必要です。そのため、インストール方法 A でのみ使えます。手順は `docs/panel-setup.md` にあります。
 
-インストール方法 B で setup を実行したことがあり、パネルを使いたい場合は、`~/.config/ableton-cc/env` から `ABLETON_CC_ROOT=` で始まる行を削除します。そのあと、クローンしたフォルダーで `bash <repo>/scripts/install.sh` を実行します。パネルはその行からリポジトリの場所を見つけます。
+インストール方法 B で setup を実行したことがあり、パネルを使いたい場合は、次の順序で方法 A に移行します。
+
+1. `claude plugin uninstall ableton-cc@ableton-cc` と `claude plugin marketplace remove ableton-cc` を実行し、そのあと方法 A の 3 つのコマンドを実行します。
+2. `~/.config/ableton-cc/env` から `ABLETON_CC_ROOT=` で始まる行を削除します。ほかの行はそのままにします。パネルはこの行からリポジトリの場所を見つけます。
+3. コピーでインストールされたフォルダー `~/Music/Ableton/User Library/Remote Scripts/ClaudeBridge` を削除します。
+4. 手順 2 のインストールスクリプト(クローンしたフォルダーの `scripts/install.sh`)を実行します。
 
 ## トラブルシューティング
 
@@ -239,7 +244,7 @@ claude plugin update ableton-cc@ableton-cc
 4. Live のログにスクリプトが起動した記録がある。インストール方法 A では次のように確認します。
 
 ```
-grep -n ClaudeBridge "$(bash <repo>/scripts/live_log.sh)" | tail -5
+grep -n ClaudeBridge "$(bash ./Ableton_for_claude_code/scripts/live_log.sh)" | tail -5
 ```
 
 **Control Surface の一覧に `ClaudeBridge` がない。** Live が Remote Script を見つけられていません。`~/Music/Ableton/User Library/Remote Scripts/ClaudeBridge` があるか確認し、Live を再起動します。User Library が別の場所にある場合、インストールスクリプトはそれを見つけられません。`remote_script/ClaudeBridge` フォルダーを User Library の `Remote Scripts` に手動でコピーすれば動くと思われますが、確認していません。
@@ -259,7 +264,7 @@ claude plugin disable ableton-cc@ableton-cc --scope local
 インストール方法 A では、先に Live に入れたファイルを削除し、そのあとプラグインを削除します。
 
 ```
-bash <repo>/scripts/install.sh --uninstall
+bash ./Ableton_for_claude_code/scripts/install.sh --uninstall
 claude plugin uninstall ableton-cc@ableton-cc
 claude plugin marketplace remove ableton-cc
 ```

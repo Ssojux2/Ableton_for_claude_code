@@ -4,7 +4,6 @@
   "description": "Control Ableton Live 12 from Claude Code through the ClaudeBridge Remote Script.",
   "author": { "name": "ssojux2" },
   "license": "MIT",
-  "repository": "https://github.com/Ssojux2/Ableton_for_claude_code",
   "skills": "./.claude/skills/",
   "agents": ["./agents/session-auditor.md"],
   "mcpServers": {

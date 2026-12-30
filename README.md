@@ -34,7 +34,7 @@ There are four steps. Steps 1, 2 and 4 are done in a terminal or in Claude Code.
 
 ### Step 1. Add the plugin to Claude Code
 
-Pick one of the two ways.
+Pick one of the two ways. Use only one at a time: both register a marketplace named `ableton-cc`.
 
 **A. Clone the repository (recommended)**
 
@@ -44,7 +44,7 @@ claude plugin marketplace add ./Ableton_for_claude_code
 claude plugin install ableton-cc@ableton-cc
 ```
 
-Run the three commands in the same folder. If you add the marketplace from another folder, write the path to the cloned folder instead of `./Ableton_for_claude_code`. The path must start with `/`, `./`, `../` or `~/`. A bare folder name is not read as a path.
+Run the three commands in the same folder. Every command in this README that contains `./Ableton_for_claude_code` is written for that folder. From another folder, write the path to the cloned folder instead. The path must start with `/`, `./`, `../` or `~/`. A bare folder name is not read as a path.
 
 Claude Code reads the plugin from the cloned folder. Do not move or delete the folder after installing.
 
@@ -55,7 +55,7 @@ claude plugin marketplace add Ssojux2/Ableton_for_claude_code
 claude plugin install ableton-cc@ableton-cc
 ```
 
-Claude Code copies the plugin into its own cache folder (`~/.claude/plugins/cache/`).
+Claude Code copies the plugin into its own cache folder (`~/.claude/plugins/cache/`). If you keep Claude Code's settings somewhere else with `CLAUDE_CONFIG_DIR`, use way A.
 
 How the two ways differ:
 
@@ -67,10 +67,10 @@ How the two ways differ:
 | Rebuilding the catalog for your own library | Yes | Not practical |
 | Building the Claude Panel | Yes | No |
 
-To try the plugin for one session without installing it, clone the repository and start Claude Code like this from any other folder. `<repo>` is the path to the cloned folder.
+To try the plugin for one session without installing it, clone the repository and start Claude Code like this.
 
 ```
-claude --plugin-dir <repo>
+claude --plugin-dir ./Ableton_for_claude_code
 ```
 
 ### Step 2. Install the Remote Script into Live
@@ -91,7 +91,7 @@ Claude asks for permission to run the install script. The script does the follow
 If you cloned the repository, you can also run the script yourself.
 
 ```
-bash <repo>/scripts/install.sh
+bash ./Ableton_for_claude_code/scripts/install.sh
 ```
 
 ### Step 3. Turn on ClaudeBridge in Live
@@ -191,7 +191,7 @@ Do not allow the whole MCP server. That would let the write tools run without as
 To rebuild it from your own library, use install way A. Open Live with ClaudeBridge on, then run this.
 
 ```
-cd <repo>
+cd ./Ableton_for_claude_code
 uv run --python 3.11 scripts/build_browser_index.py
 ```
 
@@ -204,7 +204,7 @@ The script only reads Live's browser. The MCP server picks up the new file by it
 **A. Clone**
 
 ```
-cd <repo>
+cd ./Ableton_for_claude_code
 git pull
 ```
 
@@ -225,7 +225,12 @@ Then run `/ableton-cc:setup` again so the copy of the Remote Script in Live is r
 
 **Claude Panel.** A chat panel inside Live. It needs a build with Node.js and your own Anthropic API key, so it works with install way A only. The steps are in `docs/panel-setup.md`.
 
-If you ran setup from install way B before and now want the panel, delete the line that starts with `ABLETON_CC_ROOT=` from `~/.config/ableton-cc/env`, then run `bash <repo>/scripts/install.sh` from the cloned folder. The panel finds the repository through that line.
+If you ran setup with install way B and now want the panel, move to way A in this order.
+
+1. Run `claude plugin uninstall ableton-cc@ableton-cc` and `claude plugin marketplace remove ableton-cc`, then the three commands of way A.
+2. Delete the line that starts with `ABLETON_CC_ROOT=` from `~/.config/ableton-cc/env`. Leave the other lines. The panel finds the repository through this line.
+3. Delete the copied folder `~/Music/Ableton/User Library/Remote Scripts/ClaudeBridge`.
+4. Run the install script from Step 2 (`scripts/install.sh` in the cloned folder).
 
 ## Troubleshooting
 
@@ -239,7 +244,7 @@ If you ran setup from install way B before and now want the panel, delete the li
 4. The Live log shows that the script started. With install way A:
 
 ```
-grep -n ClaudeBridge "$(bash <repo>/scripts/live_log.sh)" | tail -5
+grep -n ClaudeBridge "$(bash ./Ableton_for_claude_code/scripts/live_log.sh)" | tail -5
 ```
 
 **`ClaudeBridge` is not in the Control Surface list.** Live did not find the Remote Script. Check that `~/Music/Ableton/User Library/Remote Scripts/ClaudeBridge` exists, then restart Live. If your User Library is somewhere else, the install script does not find it. Copying the `remote_script/ClaudeBridge` folder into `Remote Scripts` in your User Library by hand should work, but this was not tested.
@@ -259,7 +264,7 @@ claude plugin disable ableton-cc@ableton-cc --scope local
 With install way A, remove the files from Live first, then the plugin.
 
 ```
-bash <repo>/scripts/install.sh --uninstall
+bash ./Ableton_for_claude_code/scripts/install.sh --uninstall
 claude plugin uninstall ableton-cc@ableton-cc
 claude plugin marketplace remove ableton-cc
 ```

@@ -224,6 +224,7 @@
   - GitHub 저장소 이름을 `Ssojux2/Ableton_for_claude_code`로 바꿨다. 플러그인과 마켓플레이스 이름은 `ableton-cc` 그대로다. 로컬 작업 폴더 이름도 그대로다.
   - README를 세 파일로 나눴다: `README.md`(영어), `README.ko.md`, `README.ja.md`. 코드 블록(명령과 허용 설정)은 세 파일이 같다(`test_readme_translations`). 일본어는 원어민 검토를 받지 않았다.
   - 설치 방법은 둘이다. A는 `git clone` 뒤 로컬 경로로 추가한다(권장). B는 GitHub 주소로 바로 추가한다. 차이, 업데이트, 제거, 문제 해결, 카탈로그 다시 만들기를 README에 적었다.
-  - `plugin.json`에 `repository`를 넣었다. 버전은 0.1.0 그대로다(문서와 테스트만 바뀜).
+  - 버전은 0.1.0 그대로다(문서와 테스트만 바뀜). `plugin.json`에는 `repository`를 넣지 않는다(설계 2절).
   - 설치 확인은 `docs/api-findings.md`의 "플러그인 설치 확인" 절에 있다. 실제 세션과 Live에서 확인하지 않은 것은 위 목록 그대로다.
-  - 남은 문제: B로 설치하면 `install.sh`가 `ABLETON_CC_ROOT`에 캐시 경로를 적는다. 패널만 이 값을 쓴다. README에 우회 방법을 적었고 `install.sh`는 바꾸지 않았다.
+  - 남은 문제: B로 설치하면 `install.sh`가 `ABLETON_CC_ROOT`에 캐시 경로를 적는다. 패널만 이 값을 쓴다. README에 B에서 A로 옮기는 네 단계를 적었고 `install.sh`는 바꾸지 않았다(설계 11절).
+  - B로 설치한 사용자는 `plugin.json`의 버전이 올라야 새 커밋을 받는다. 그래서 플러그인에 실리는 것이 바뀌면 버전을 올린다(설계 12절).

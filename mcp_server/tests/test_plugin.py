@@ -58,10 +58,9 @@ def hook_group() -> dict:
 
 def test_manifest_shape():
     assert MANIFEST["name"] == "ableton-cc"
-    assert set(MANIFEST) == {"name", "version", "description", "author", "license", "repository", "skills", "agents", "mcpServers"}
+    assert set(MANIFEST) == {"name", "version", "description", "author", "license", "skills", "agents", "mcpServers"}
     assert set(MANIFEST["author"]) == {"name"}
     assert MANIFEST["license"] == "MIT"
-    assert MANIFEST["repository"] == REPO_URL
     assert read("LICENSE").startswith("MIT License\n")
     assert SERVER == "ableton"
     assert MANIFEST["mcpServers"]["ableton"] == {
@@ -184,7 +183,7 @@ def test_readme():
         f"claude plugin marketplace add {REPO_SLUG}",
         "claude plugin install ableton-cc@ableton-cc",
         "/ableton-cc:setup",
-        "bash <repo>/scripts/install.sh --uninstall",
+        f"bash ./{folder}/scripts/install.sh --uninstall",
         "claude plugin validate .",
     ):
         assert any(text in body for _, body in blocks), text
