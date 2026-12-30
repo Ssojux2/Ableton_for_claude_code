@@ -11,12 +11,14 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 import fake_live  # noqa: E402  (installs stub Live/_Framework modules)
 from fake_live import FakeCInstance, Track  # noqa: E402
 
 from ClaudeBridge import config  # noqa: E402
 from ClaudeBridge import create_instance  # noqa: E402
+from ClaudeBridge import dispatcher as dispatcher_module  # noqa: E402
 
 
 def _free_port():
@@ -62,7 +64,8 @@ class BridgeOfflineTest(unittest.TestCase):
         token_path = os.path.join(self.tmp.name, "token")
         with open(token_path, "w") as f:
             f.write(self.token + "\n")
-        self._saved = {k: getattr(config, k) for k in ("TOKEN_PATH", "PORT", "LOG_DIR", "LOG_FILE", "METHOD_TIMEOUTS")}
+        self._saved = {k: getattr(config, k) for k in ("TOKEN_PATH", "PORT", "LOG_DIR", "LOG_FILE", "METHOD_TIMEOUTS",
+                                                        "MAX_LINE_BYTES")}
         config.TOKEN_PATH = token_path
         config.PORT = _free_port()
         config.LOG_DIR = self.tmp.name
@@ -154,6 +157,132 @@ class BridgeOfflineTest(unittest.TestCase):
         self.ticking.set()
         time.sleep(0.1)
         self.assertTrue(c.call("auth", {"token": self.token})["result"]["ok"])  # connection still usable
+        c.close()
+
+    def test_timeout_before_start_never_runs(self):
+        ran = []
+        self.bridge._dispatcher.register("test.mark", lambda p: ran.append(1))
+        config.METHOD_TIMEOUTS["test.mark"] = 0.2
+        self.ticking.clear()
+        c = self.authed_client()
+        error = c.call("test.mark")["error"]
+        self.assertEqual(error["code"], -32001)
+        self.assertIn("not run", error["message"])
+        self.assertNotIn("data", error)
+        self.ticking.set()
+        self.assertTrue(c.call("ping")["result"]["pong"])  # queued after the abandoned job
+        self.assertEqual(ran, [])
+        c.close()
+
+    def test_timeout_while_running_says_so(self):
+        release = threading.Event()
+        song = self.bridge.song()
+
+        def slow(params):
+            release.wait(5)
+            song.tempo = 90.0
+
+        self.bridge._dispatcher.register("test.slow", slow)
+        config.METHOD_TIMEOUTS["test.slow"] = 0.3
+        c = self.authed_client()
+        try:
+            error = c.call("test.slow")["error"]
+        finally:
+            release.set()
+        self.assertEqual((error["code"], error["data"]), (-32001, {"started": True}))
+        self.assertIn("still running", error["message"])
+        self.assertTrue(c.call("ping")["result"]["pong"])
+        self.assertEqual(song.tempo, 90.0)
+        c.close()
+
+    def test_result_landing_at_the_deadline_is_returned(self):
+        self.ticking.clear()
+        time.sleep(0.1)  # let a running tick finish
+        dispatcher = self.bridge._dispatcher
+        real_job = dispatcher_module.Job
+
+        class LateEvent(threading.Event):
+            def wait(self, timeout=None):
+                dispatcher.drain()  # the job finishes just as the wait gives up
+                return False
+
+        def make_job(*args):
+            job = real_job(*args)
+            job.done = LateEvent()
+            return job
+
+        with mock.patch.object(dispatcher_module, "Job", make_job):
+            self.assertTrue(dispatcher.call("ping", {})["pong"])
+
+    def test_begin_undo_step_failure_rejects_only_that_job(self):
+        song = self.bridge.song()
+        real_begin = song.begin_undo_step
+
+        def failing_begin():
+            song.begin_undo_step = real_begin
+            raise RuntimeError("no undo now")
+
+        song.begin_undo_step = failing_begin
+        c = self.authed_client()
+        started = time.monotonic()
+        error = c.call("tracks.create", {"kind": "midi"})["error"]
+        self.assertLess(time.monotonic() - started, 3)
+        self.assertEqual((error["code"], error["message"]), (-32003, "no undo now"))
+        self.assertEqual(len(song.tracks), 2)
+        self.assertTrue(self.tick_thread.is_alive())
+        self.assertEqual(c.call("tracks.create", {"kind": "midi"})["result"]["index"], 2)
+        c.call("ping")  # one more tick closes the step
+        self.assertEqual(song.undo_log, ["begin", "end"])  # no "end" for the step that never began
+        c.close()
+
+    def test_deeply_nested_json_is_a_parse_error(self):
+        c = self.authed_client()
+        c.send_raw(b"[" * 200000 + b"\n")
+        self.assertEqual(c.read()["error"]["code"], -32700)
+        self.assertTrue(c.call("ping")["result"]["pong"])
+        c.close()
+        c = Client(config.PORT)  # before auth: answered, then closed
+        c.send_raw(b"[" * 200000 + b"\n")
+        self.assertEqual(c.read()["error"]["code"], -32700)
+        self.assertIsNone(c.read())
+        c.close()
+
+    def test_surrogate_token_is_unauthorized(self):
+        c = Client(config.PORT)
+        self.assertEqual(c.call("auth", {"token": "\ud800"})["error"]["code"], -32000)
+        self.assertIsNone(c.read())
+        c.close()
+
+    def test_oversized_lines(self):
+        config.MAX_LINE_BYTES = 1000
+        for data in (b"x" * 1001, b"x" * 1001 + b"\n"):  # without and with the line end
+            c = self.authed_client()
+            c.send_raw(data)
+            error = c.read()["error"]
+            self.assertEqual((error["code"], error["message"]), (-32600, "message too large"))
+            self.assertIsNone(c.read())
+            c.close()
+
+    def test_unexpected_exception_is_answered(self):
+        dispatcher = self.bridge._dispatcher
+        real_has = dispatcher.has
+        c = self.authed_client()
+        dispatcher.has = lambda name: 1 / 0
+        resp = c.call("ping")
+        self.assertEqual(resp["error"], {"code": -32603, "message": "internal error"})
+        self.assertEqual(resp["id"], 2)
+        dispatcher.has = real_has
+        self.assertTrue(c.call("ping")["result"]["pong"])
+        c.close()
+        with open(config.LOG_FILE) as f:
+            self.assertIn("ZeroDivisionError", f.read())
+
+    def test_unexpected_exception_before_auth_closes(self):
+        with open(config.TOKEN_PATH, "wb") as f:
+            f.write(b"\xff\xfe")  # not UTF-8: reading the token raises
+        c = Client(config.PORT)
+        self.assertEqual(c.call("auth", {"token": self.token})["error"]["code"], -32603)
+        self.assertIsNone(c.read())
         c.close()
 
     def test_disconnect_frees_port(self):

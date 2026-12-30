@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Agent, ABORTED } from "../src/agent";
-import { CFG, FakeClient, FakeMcp, FakeUi, HANG, msg, text, toolUse, TOOLS } from "./helpers";
+import { assertHistoryValid, CFG, FakeClient, FakeMcp, FakeUi, HANG, msg, text, toolUse, TOOLS } from "./helpers";
 
 test("abort during tool execution closes every tool_use; next run starts cleanly", async () => {
   const client = new FakeClient([
@@ -36,6 +36,7 @@ test("abort during tool execution closes every tool_use; next run starts cleanly
   assert.equal(msgs.length, 4);
   assert.equal(msgs[3].role, "user");
   assert.equal(agent.messages.at(-1)!.role, "assistant");
+  assertHistoryValid(client, agent);
 });
 
 test("abort while streaming: assistant message not recorded", async () => {
@@ -52,10 +53,11 @@ test("abort while streaming: assistant message not recorded", async () => {
   await agent.run("again");
   assert.equal(client.calls.length, 2);
   assert.equal(agent.messages.length, 3);
+  assertHistoryValid(client, agent);
 });
 
 test("abort during a pending confirm denies it without calling the tool", async () => {
-  const client = new FakeClient([msg([toolUse("d", "delete_track", { track: 0 })], "tool_use")]);
+  const client = new FakeClient([msg([toolUse("d", "delete_track", { track: 0 })], "tool_use"), msg([text("ok")], "end_turn")]);
   const ui = new FakeUi();
   const mcp = new FakeMcp();
   const agent = new Agent({ client, mcp, ui, cfg: CFG, tools: TOOLS });
@@ -65,6 +67,9 @@ test("abort during a pending confirm denies it without calling the tool", async 
   await agent.run("delete");
   assert.equal(mcp.callsOf("delete_track").length, 0);
   assert.equal(agent.messages.at(-1)!.content[0].is_error, true);
+  await agent.run("again");
+  assert.equal(client.calls.length, 2);
+  assertHistoryValid(client, agent);
 });
 
 test("reset while busy clears after the turn stops", async () => {

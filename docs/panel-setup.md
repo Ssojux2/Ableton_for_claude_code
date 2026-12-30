@@ -52,6 +52,7 @@ Keychain을 쓰지 않으려면 `~/.config/ableton-cc/env`(권한 600)에 `ANTHR
 | 2 | `Open chat`을 누른다 | 채팅 창이 뜬다. 안 뜨면 `Browser`로 기본 브라우저에서 열리는지 본다 |
 | 3 | "템포 100으로 바꿔줘" | 도구 칩 `set_session_state {tempo: 100}`이 보이고 Live 템포가 100이 된다. 상단 비용이 0보다 크다. 두 번째 메시지부터 캐시 읽기 토큰이 0보다 크다(툴팁) |
 | 4 | "Drums라는 MIDI 트랙 만들어줘" → "Drums 트랙 지워줘" | 생성은 확인 없이 된다. 삭제는 확인 카드가 뜬다. **거부**하면 트랙이 남는다. 다시 요청해 **실행**하면 지워지고, Cmd+Z 한 번에 돌아온다 |
+| 4a | "Drums 트랙 지워줘"를 보내고, 확인 카드가 뜰 때까지 입력창에 다음 메시지를 계속 친다. 카드가 뜬 뒤 Space와 Enter도 누른다 | 카드가 화면에 보이지만 커서는 입력창에 그대로 있다. 삭제는 실행되지 않고 카드가 `실행`/`거부`를 기다린다(Enter로 보낸 글은 "대기 1"이 된다) |
 | 5 | "92 BPM 붐뱁 8마디 비트 스케치해줘" 도중 `Stop` | 턴이 멈추고 다음 입력을 받는다 |
 | 5a | 긴 작업 도중 입력창에 메시지를 쓰고 Enter, 다른 메시지는 `지금 보내기` | Enter로 보낸 것은 입력창 위 "대기 1"로 남았다가 작업이 끝나면 이어서 실행된다. `지금 보내기`는 진행 중인 작업을 멈추고 바로 실행된다. 대기 중에 `Stop`을 누르면 대기 메시지가 입력창으로 돌아온다 |
 | 6 | 장치를 지운다 | 5초 안에 `pgrep -f "ableton-cc-mcp --http"` 결과가 비어 있다 |
@@ -62,7 +63,7 @@ Keychain을 쓰지 않으려면 `~/.config/ableton-cc/env`(권한 600)에 `ANTHR
 
 ## 3. 문제 해결
 
-- **상태 `key missing`:** 1절의 Keychain 명령을 실행하고 `New chat`을 누른다.
+- **상태 `key missing`:** 1절의 Keychain 명령을 실행한 뒤 장치를 지우고 다시 올린다. 키는 장치가 시작할 때 한 번만 읽으므로 `New chat`으로는 바뀌지 않는다.
 - **`MCP server not reachable`:** 다른 터미널에서 `bash scripts/panel_server.sh`로 서버를 직접 띄워 본다. `ABLETON_CC_ROOT`, `ABLETON_CC_UV`가 env 파일에 있는지 확인한다(`install.sh`가 넣는다).
 - **`not the ableton server (health proof mismatch)`:** 8765 포트를 다른 프로세스가 쓰고 있다. 토큰은 보내지 않았다. `lsof -nP -iTCP:8765 -sTCP:LISTEN`으로 확인해 끄거나, env 파일에서 `ABLETON_CC_HTTP_PORT`를 바꾼다.
 - **`bridge down`:** Live 설정에서 Control Surface가 ClaudeBridge로 돼 있는지 본다.

@@ -82,12 +82,16 @@ def swing(notes: list[dict], amount: float, unit: float = 0.25) -> list[dict]:
 
 
 def humanize(notes: list[dict], timing: float = 0.0, velocity: float = 0.0, seed: int = 0) -> list[dict]:
-    """Per note, in order: start jitter (clamped at 0) then velocity jitter. Two draws per note."""
+    """Per note, in order: start jitter (clamped at 0) then velocity jitter. Two draws per note.
+    A field whose amount is 0 keeps its exact value."""
     rng = random.Random(seed)
     out = _copy(notes)
     for n in out:
-        n["start"] = max(0.0, n["start"] + rng.uniform(-timing, timing))
-        n["velocity"] = max(1, min(127, round(n["velocity"] + rng.uniform(-velocity, velocity))))
+        start_jitter, velocity_jitter = rng.uniform(-timing, timing), rng.uniform(-velocity, velocity)
+        if timing:
+            n["start"] = max(0.0, n["start"] + start_jitter)
+        if velocity:
+            n["velocity"] = max(1, min(127, round(n["velocity"] + velocity_jitter)))
     return out
 
 

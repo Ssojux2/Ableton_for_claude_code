@@ -1,17 +1,24 @@
+import json
+import sys
 import threading
 import time
+from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 from conftest import TOKEN
 from fake_bridge import DropConnection, FakeBridgeError
 
 from ableton_cc.bridge_client import (
+    MAX_REQUEST_BYTES,
     BridgeClient,
     BridgeError,
     BridgeTimeout,
     BridgeUnavailable,
+    RequestTooLarge,
     timeout_for,
 )
+from ableton_cc.tools import TOOLS
 from ableton_cc.tools._common import tool_error
 
 
@@ -198,3 +205,60 @@ def test_concurrent_calls_are_serialized(fake_bridge, bridge_client):
         t.join(5)
     assert results == {n: {"n": n} for n in range(16)}
     assert fake_bridge.connections == 1
+
+
+def test_request_over_the_line_limit_is_not_sent(fake_bridge, bridge_client):
+    def params_for(total):  # params whose encoded request line (without the newline) is `total` bytes
+        empty = len(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "echo", "params": {"x": ""}},
+                               separators=(",", ":")))
+        return {"x": "a" * (total - empty)}
+
+    with pytest.raises(RequestTooLarge, match=r"request too large \(1048577 bytes > 1048576\)"):
+        bridge_client.call("echo", params_for(MAX_REQUEST_BYTES + 1))
+    assert fake_bridge.connections == 0
+
+    bridge_client._next_id = 1
+    assert bridge_client.call("echo", params_for(MAX_REQUEST_BYTES))["echo"] == "echo"
+    with pytest.raises(RequestTooLarge):
+        bridge_client.call("echo", {"x": "a" * MAX_REQUEST_BYTES})
+    bridge_client.call("ping")
+    assert fake_bridge.connections == 1  # an existing connection stays usable
+
+
+@pytest.fixture
+def remote_script(monkeypatch):
+    """(dispatcher with every bridge method registered, bridge config) from remote_script/, without a server."""
+    root = Path(__file__).resolve().parents[2] / "remote_script"
+    before = set(sys.modules)
+    monkeypatch.syspath_prepend(str(root / "tests"))
+    monkeypatch.syspath_prepend(str(root))
+    try:
+        try:
+            import fake_live  # noqa: F401  (installs the Live / _Framework stubs)
+            from ClaudeBridge import config, handlers
+            from ClaudeBridge.dispatcher import Dispatcher
+        except ImportError as e:
+            pytest.skip(f"remote_script is not importable: {e}")
+        dispatcher = Dispatcher(MagicMock())
+        handlers.register(dispatcher, MagicMock(), MagicMock())
+        yield dispatcher, config
+    finally:
+        for name in set(sys.modules) - before:
+            if name.split(".")[0] in ("fake_live", "ClaudeBridge", "Live", "_Framework"):
+                del sys.modules[name]
+
+
+def test_client_waits_longer_than_the_bridge(remote_script):
+    dispatcher, _ = remote_script
+    assert dispatcher.timeout_for("batch") == 30 and dispatcher.timeout_for("browser.find") == 20  # really read
+    methods = {spec.method for spec in TOOLS.values()} - {"catalog"}  # device_catalog makes no bridge call
+    methods |= {"browser.find", "browser.load", "tracks.meters", "session.get", "clips.get", "lom.get", "notes.get",
+                "clips.create_session", "clips.create_arrangement"}  # called by composite tools
+    for method in sorted(methods):
+        assert dispatcher.has(method), method
+        assert timeout_for(method) >= dispatcher.timeout_for(method) + 5, method
+
+
+def test_request_limit_matches_the_bridge(remote_script):
+    _, config = remote_script
+    assert MAX_REQUEST_BYTES == config.MAX_LINE_BYTES

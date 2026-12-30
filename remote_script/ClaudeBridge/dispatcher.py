@@ -34,7 +34,7 @@ class RpcError(Exception):
 class Job:
     """One request to run on Live's main thread; a reader thread waits on `done`."""
 
-    __slots__ = ("method", "params", "handler", "done", "result", "error", "abandoned", "created_at")
+    __slots__ = ("method", "params", "handler", "done", "result", "error", "started", "abandoned", "created_at")
 
     def __init__(self, method, params, handler):
         self.method = method
@@ -43,7 +43,8 @@ class Job:
         self.done = threading.Event()
         self.result = None
         self.error = None
-        self.abandoned = False
+        self.started = False    # `started` and `abandoned` are set under Dispatcher._claim_lock,
+        self.abandoned = False  # and never both
         self.created_at = time.monotonic()
 
     def resolve(self, result):
@@ -63,6 +64,7 @@ class Dispatcher:
         self._methods = {}
         self._meta = {}
         self._queue = queue.Queue(maxsize=config.QUEUE_LIMIT)
+        self._claim_lock = threading.Lock()
         self._closed = False
         self.tick_count = 0
         self.song = None            # callable returning the Live Song; set by the surface
@@ -105,9 +107,20 @@ class Dispatcher:
             raise RpcError(BUSY, "too many pending requests")
         timeout = self.timeout_for(method)
         if not job.done.wait(timeout):
-            job.abandoned = True
-            self._log.warn("job timed out: %s after %.1fs" % (method, timeout))
-            raise RpcError(TIMEOUT, "timed out after %.1fs waiting for Live's main thread" % timeout)
+            with self._claim_lock:
+                finished = job.done.is_set()  # the result landed just after the wait gave up
+                started = job.started
+                if not started:
+                    job.abandoned = True
+            if not finished:
+                self._log.warn("job timed out: %s after %.1fs (%s)" % (
+                    method, timeout, "still running" if started else "not started"))
+                if started:
+                    raise RpcError(TIMEOUT, "timed out after %.1fs but the request is still running in Live and "
+                                            "its changes may land; read the state again before retrying" % timeout,
+                                   {"started": True})
+                raise RpcError(TIMEOUT, "timed out after %.1fs waiting for Live's main thread; the request was "
+                                        "not run" % timeout)
         if job.error is not None:
             raise RpcError(*job.error)
         return job.result
@@ -126,12 +139,16 @@ class Dispatcher:
             except queue.Empty:
                 break
             handled += 1
-            if job.abandoned:
-                continue
+            with self._claim_lock:
+                if job.abandoned:
+                    continue
+                job.started = True
             bracket = self.undo_mode != "none" and self._meta[job.method]["undo_step"] and self.song is not None
-            if bracket:
-                self.song().begin_undo_step()
+            opened = False  # only a step that really began gets an end
             try:
+                if bracket:
+                    self.song().begin_undo_step()
+                    opened = True
                 job.resolve(job.handler(job.params))
             except RpcError as e:
                 job.reject(e.code, e.message, e.data)
@@ -143,12 +160,12 @@ class Dispatcher:
                     "traceback": traceback.format_exc(),
                 })
             finally:
-                if bracket:
+                if opened:
                     if self.undo_mode == "per_job":
                         self._end_undo_step()
                     else:
                         self._pending_end = True
-            if bracket and self.undo_mode == "deferred_end":
+            if opened and self.undo_mode == "deferred_end":
                 # Later jobs (writes, transport undo) run next tick, after the step is closed.
                 break
 

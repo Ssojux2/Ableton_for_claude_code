@@ -1,5 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { StreamableHTTPClientTransport, StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { McpError } from "@modelcontextprotocol/sdk/types.js";
 import type { McpLike, ToolCallResult } from "./agent";
 import { errorMessage, nullLogger, type Logger } from "./log";
 import type { ToolInfo } from "./tools";
@@ -31,83 +32,127 @@ export function resultText(result: { content?: unknown; structuredContent?: unkn
   return { text: parts.join("\n"), isError: result.isError === true };
 }
 
-/** Errors where the request most likely never reached the server: safe to reconnect and retry once. */
-function isConnectionError(e: unknown): boolean {
-  const code = (e as { code?: unknown })?.code;
-  if (code === 404) return true; // session gone (server restarted)
-  const msg = `${errorMessage(e)} ${String((e as { cause?: unknown })?.cause ?? "")}`;
-  return /ECONNREFUSED|ECONNRESET|fetch failed|Not connected|socket hang up|terminated|session/i.test(msg);
+/** The request provably did not run: nothing listened on the port, the session was unknown, or it was never sent. */
+function neverRan(e: unknown): boolean {
+  if (e instanceof StreamableHTTPError) return e.code === 404; // session gone (server restarted)
+  if ((e as { cause?: { code?: unknown } })?.cause?.code === "ECONNREFUSED") return true;
+  return e instanceof Error && e.message === "Not connected"; // the SDK client was already closed
+}
+
+/** The server answered with an error (or the call timed out): the connection is fine, nothing to retry. */
+function wasAnswered(e: unknown): boolean {
+  return e instanceof McpError || (e instanceof StreamableHTTPError && e.code !== undefined && e.code >= 400 && e.code < 500);
+}
+
+interface Connection {
+  client: Client;
+  info: McpConnectInfo;
+  /** Calls in flight. A replaced connection is closed when the last one settles, so they are not cut off. */
+  calls: number;
 }
 
 /** MCP client over streamable HTTP with `Authorization: Bearer <token>` on every request. */
 export class McpBridge implements McpLike {
-  private client: Client | null = null;
-  private transport: StreamableHTTPClientTransport | null = null;
+  private conn: Connection | null = null;
+  /** The connect in progress, shared by every caller that needs a connection. */
+  private connecting: Promise<Connection> | null = null;
   private readonly log: Logger;
-  private info: McpConnectInfo | null = null;
 
   constructor(private readonly opts: McpBridgeOptions) {
     this.log = opts.log ?? nullLogger;
   }
 
   get connected(): boolean {
-    return this.client !== null;
+    return this.conn !== null;
   }
 
   async connect(): Promise<McpConnectInfo> {
-    await this.close();
+    return (await this.open(false)).info;
+  }
+
+  private open(ensure: boolean): Promise<Connection> {
+    this.connecting ??= this.openNew(ensure).finally(() => {
+      this.connecting = null;
+    });
+    return this.connecting;
+  }
+
+  private async openNew(ensure: boolean): Promise<Connection> {
+    this.drop(this.conn);
+    if (ensure) await this.opts.ensure?.();
     const transport = new StreamableHTTPClientTransport(new URL(this.opts.url), {
       requestInit: { headers: { Authorization: `Bearer ${this.opts.token()}` } },
     });
     const client = new Client({ name: "claude-panel", version: "0.1.0" });
-    await client.connect(transport);
-    const listed = await client.listTools();
-    const tools: ToolInfo[] = listed.tools
-      .map((t) => ({
-        name: t.name,
-        description: t.description,
-        inputSchema: t.inputSchema as Record<string, unknown>,
-        annotations: (t.annotations ?? null) as ToolInfo["annotations"],
-      }))
-      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-    this.client = client;
-    this.transport = transport;
-    this.info = { tools, instructions: client.getInstructions() ?? "" };
-    this.log.info(`mcp connected: ${tools.length} tools`);
-    return this.info;
-  }
-
-  async callTool(name: string, args: Record<string, unknown>, timeoutMs = 60000, signal?: AbortSignal): Promise<ToolCallResult> {
     try {
-      return await this.callOnce(name, args, timeoutMs, signal);
+      await client.connect(transport);
+      const listed = await client.listTools();
+      const tools: ToolInfo[] = listed.tools
+        .map((t) => ({
+          name: t.name,
+          description: t.description,
+          inputSchema: t.inputSchema as Record<string, unknown>,
+          annotations: (t.annotations ?? null) as ToolInfo["annotations"],
+        }))
+        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      this.conn = { client, info: { tools, instructions: client.getInstructions() ?? "" }, calls: 0 };
+      this.log.info(`mcp connected: ${tools.length} tools`);
+      return this.conn;
     } catch (e) {
-      if (signal?.aborted || !isConnectionError(e)) throw e;
-      this.log.error(`mcp call ${name} failed (${errorMessage(e)}); reconnecting once`);
-      await this.opts.ensure?.();
-      await this.connect();
-      return this.callOnce(name, args, timeoutMs, signal);
+      await closeClient(client);
+      throw e;
     }
   }
 
-  private async callOnce(name: string, args: Record<string, unknown>, timeoutMs: number, signal?: AbortSignal): Promise<ToolCallResult> {
-    if (!this.client) {
-      await this.opts.ensure?.();
-      await this.connect();
+  /** Stops using `conn` (the next call reconnects). No-op when another call already replaced it. */
+  private drop(conn: Connection | null): void {
+    if (!conn || this.conn !== conn) return;
+    this.conn = null;
+    if (conn.calls === 0) void closeClient(conn.client);
+  }
+
+  /**
+   * Reconnects and sends the call again (once) only if that cannot apply a change twice: the request never ran,
+   * or the tool is read-only. Otherwise the caller (the model) is told that the change may have been applied.
+   */
+  async callTool(name: string, args: Record<string, unknown>, timeoutMs = 60000, signal?: AbortSignal): Promise<ToolCallResult> {
+    for (let attempt = 0; ; attempt++) {
+      const conn = this.conn ?? (await this.open(true));
+      conn.calls++;
+      try {
+        const r = await conn.client.callTool({ name, arguments: args }, undefined, { timeout: timeoutMs, signal });
+        return resultText(r as { content?: unknown; structuredContent?: unknown; isError?: boolean });
+      } catch (e) {
+        const unsent = neverRan(e);
+        if (signal?.aborted || (!unsent && wasAnswered(e))) throw e;
+        this.drop(conn);
+        const safe = unsent || conn.info.tools.some((t) => t.name === name && t.annotations?.readOnlyHint === true);
+        this.log.error(`mcp call ${name} failed (${errorMessage(e)}); ${!safe ? "not sent again" : attempt === 0 ? "reconnecting once" : "giving up"}`);
+        if (!safe) {
+          throw new Error(
+            `the connection was lost before ${name} answered (${errorMessage(e)}). The change may already have been applied. ` +
+              "Re-read the state (get_session_overview, get_track, ...) before you try it again.",
+          );
+        }
+        if (attempt > 0) throw e;
+      } finally {
+        conn.calls--;
+        if (conn.calls === 0 && this.conn !== conn) void closeClient(conn.client);
+      }
     }
-    const r = await this.client!.callTool({ name, arguments: args }, undefined, { timeout: timeoutMs, signal });
-    return resultText(r as { content?: unknown; structuredContent?: unknown; isError?: boolean });
   }
 
   async close(): Promise<void> {
-    const c = this.client;
-    this.client = null;
-    this.transport = null;
-    if (c) {
-      try {
-        await c.close();
-      } catch {
-        /* ignore */
-      }
-    }
+    const c = this.conn;
+    this.conn = null;
+    if (c) await closeClient(c.client);
+  }
+}
+
+async function closeClient(client: Client): Promise<void> {
+  try {
+    await client.close();
+  } catch {
+    /* ignore */
   }
 }

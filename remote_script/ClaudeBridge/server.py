@@ -6,6 +6,7 @@ import time
 
 from . import config
 from .dispatcher import (
+    INTERNAL_ERROR,
     INVALID_PARAMS,
     INVALID_REQUEST,
     METHOD_NOT_FOUND,
@@ -167,15 +168,29 @@ class ClientSession:
             self._log.info("client disconnected %s:%s" % self._addr)
 
     def _handle_line(self, line):
-        """Handle one message. Returns False when the connection must close."""
+        """Handle one line. Returns False when the connection must close."""
         if len(line) > config.MAX_LINE_BYTES:
             self.send(_error(None, INVALID_REQUEST, "message too large"))
             return False
+        msg = None
         try:
-            msg = json.loads(line.decode("utf-8"))
-        except (ValueError, UnicodeDecodeError):
-            self.send(_error(None, PARSE_ERROR, "parse error"))
+            try:
+                msg = json.loads(line.decode("utf-8"))
+            except (ValueError, RecursionError):  # RecursionError: nested too deep
+                self.send(_error(None, PARSE_ERROR, "parse error"))
+                return self._authed
+            return self._handle_message(msg)
+        except OSError:
+            raise  # the socket is gone; _run ends the session
+        except Exception:
+            self._log.exception("unexpected error while handling a message")
+            req_id = msg.get("id") if isinstance(msg, dict) else None
+            if not isinstance(req_id, (int, float, str)):
+                req_id = None
+            self.send(_error(req_id, INTERNAL_ERROR, "internal error"))
             return self._authed
+
+    def _handle_message(self, msg):
         if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
             self.send(_error(msg.get("id") if isinstance(msg, dict) else None, INVALID_REQUEST, "invalid request"))
             return self._authed
@@ -216,7 +231,8 @@ class ClientSession:
             method == "auth"
             and token
             and isinstance(given, str)
-            and hmac.compare_digest(given.encode("utf-8"), token.encode("utf-8"))
+            # surrogatepass: a lone surrogate must compare unequal, not raise. The token file is strict UTF-8.
+            and hmac.compare_digest(given.encode("utf-8", "surrogatepass"), token.encode("utf-8"))
         )
         if not ok:
             self._log.warn("auth failed for %s:%s" % self._addr)

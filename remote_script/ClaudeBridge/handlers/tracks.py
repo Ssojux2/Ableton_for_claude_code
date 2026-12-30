@@ -9,11 +9,14 @@ KINDS = ("midi", "audio", "return")
 CROSSFADE = {"A": 0, "none": 1, "B": 2}  # [unverified] MixerDevice.crossfade_assign values
 
 
-def _apply_basic(track, params):
+def _basic(params):
+    """Validated [(attribute, value)] for name / color_index."""
+    out = []
     if has(params, "name"):
-        track.name = require(params, "name", "str")
+        out.append(("name", require(params, "name", "str")))
     if has(params, "color_index"):
-        track.color_index = in_range("color_index", require(params, "color_index", "int"), 0, 69)
+        out.append(("color_index", in_range("color_index", require(params, "color_index", "int"), 0, 69)))
+    return out
 
 
 def create(song, params):
@@ -21,6 +24,7 @@ def create(song, params):
     if kind not in KINDS:
         raise invalid("kind must be one of %s" % ", ".join(KINDS))
     index = opt(params, "index", "int", -1)
+    basic = _basic(params)  # checked before the track exists
     if kind == "return":
         before = len(song.return_tracks)
         song.create_return_track()
@@ -36,7 +40,7 @@ def create(song, params):
         else:
             song.create_audio_track(index)
         track = song.tracks[count if index == -1 else index]
-    _apply_basic(track, params)
+    common.apply_writes([(track, attr, value) for attr, value in basic])
     return common.track_detail(track, song)
 
 
@@ -75,7 +79,7 @@ def send_index(song, key, count):
 
 
 def _send_writes(song, mixer, params):
-    """Validate sends / sends_db up front -> [(send parameter, raw value)]."""
+    """Validate sends / sends_db -> [(send parameter, "value", raw value)]."""
     writes = []
     sends = list(common.safe(mixer, "sends", None) or [])
     for key, as_db in (("sends", False), ("sends_db", True)):
@@ -89,7 +93,7 @@ def _send_writes(song, mixer, params):
                 raw = common.db_to_raw(send, number)
             else:
                 raw = in_range("%s.%s" % (key, send_key), number, send.min, send.max)
-            writes.append((send, raw))
+            writes.append((send, "value", raw))
     return writes
 
 
@@ -106,33 +110,36 @@ def set_track(song, params):
             raise invalid("crossfade_assign must be A, none or B")
         if where == "master":
             raise invalid("master track has no crossfade assign")
-    _apply_basic(track, params)
+    writes = [(track, attr, value) for attr, value in _basic(params)]
     for flag in ("mute", "solo"):
         if has(params, flag):
             if where == "master":
                 raise invalid("master track has no %s" % flag)
-            setattr(track, flag, require(params, flag, "bool"))
+            writes.append((track, flag, require(params, flag, "bool")))
     if has(params, "arm"):
         if where != "tracks" or not track.can_be_armed:
             raise invalid("this track cannot be armed")
-        track.arm = require(params, "arm", "bool")
+        writes.append((track, "arm", require(params, "arm", "bool")))
     if has(params, "volume"):
-        mixer.volume.value = in_range("volume", require(params, "volume", "float"), mixer.volume.min, mixer.volume.max)
+        writes.append((mixer.volume, "value", in_range("volume", require(params, "volume", "float"),
+                                                       mixer.volume.min, mixer.volume.max)))
     if has(params, "volume_db"):
-        mixer.volume.value = common.db_to_raw(mixer.volume, require(params, "volume_db", "float"))
+        writes.append((mixer.volume, "value",
+                       common.db_to_raw(mixer.volume, require(params, "volume_db", "float"))))
     if has(params, "pan"):
-        mixer.panning.value = in_range("pan", require(params, "pan", "float"), -1.0, 1.0)
+        writes.append((mixer.panning, "value", in_range("pan", require(params, "pan", "float"), -1.0, 1.0)))
     if has(params, "send_index") or has(params, "send_value"):
         send_index = require(params, "send_index", "int")
         sends = mixer.sends
         if send_index < 0 or send_index >= len(sends):
             raise invalid("send_index %d out of range (%d sends)" % (send_index, len(sends)))
         send = sends[send_index]
-        send.value = in_range("send_value", require(params, "send_value", "float"), send.min, send.max)
-    for send, raw in send_writes:
-        send.value = raw
+        writes.append((send, "value", in_range("send_value", require(params, "send_value", "float"),
+                                               send.min, send.max)))
+    writes += send_writes
     if crossfade is not None:
-        mixer.crossfade_assign = CROSSFADE[crossfade]
+        writes.append((mixer, "crossfade_assign", CROSSFADE[crossfade]))
+    common.apply_writes(writes)
     return common.track_detail(track, song)
 
 
@@ -156,9 +163,12 @@ def duplicate(song, params):
         raise invalid("only regular tracks can be duplicated")
     count = len(song.tracks)
     song.duplicate_track(index)
-    if len(song.tracks) != count + 1:
+    # Duplicating a group also adds its children, and the copy then follows the original's last child,
+    # so it sits `added` places on (1 for a normal track). [unverified] The group case was not run in Live.
+    added = len(song.tracks) - count
+    if added < 1:
         raise invalid("duplicate_track did not add a track")
-    return common.track_detail(song.tracks[index + 1], song)
+    return common.track_detail(song.tracks[index + added], song)
 
 
 def register(dispatcher, surface, logger):

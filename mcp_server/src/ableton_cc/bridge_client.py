@@ -22,7 +22,10 @@ DEFAULT_TOKEN_PATH = "~/.config/ableton-cc/token"
 
 # Socket timeouts in seconds (= the bridge's own per-method timeout + 5).
 DEFAULT_TIMEOUT = 15.0
-TIMEOUTS = {"batch": 35.0, "session.overview": 15.0, "notes.*": 20.0}
+TIMEOUTS = {"batch": 35.0, "session.overview": 15.0, "notes.*": 20.0, "browser.*": 25.0}
+
+# The bridge refuses a longer request line and closes the connection (MAX_LINE_BYTES in ClaudeBridge/config.py).
+MAX_REQUEST_BYTES = 1024 * 1024
 
 UNAUTHORIZED = -32000
 
@@ -43,6 +46,10 @@ class BridgeUnavailable(Exception):
 
 class BridgeTimeout(Exception):
     """The bridge did not answer within the socket timeout."""
+
+
+class RequestTooLarge(Exception):
+    """The encoded request is over the bridge's line limit; nothing was sent."""
 
 
 def timeout_for(method: str) -> float:
@@ -86,6 +93,12 @@ class BridgeClient:
         with self._lock:
             req_id = self._take_id()
             data = _encode({"jsonrpc": "2.0", "id": req_id, "method": method, "params": params or {}})
+            size = len(data) - 1  # the bridge counts the line without its newline
+            if size > MAX_REQUEST_BYTES:
+                raise RequestTooLarge(
+                    f"request too large ({size} bytes > {MAX_REQUEST_BYTES}); split the batch or send fewer notes "
+                    "per call. Nothing was sent."
+                )
             self._send_with_reconnect(data, timeout)
             return self._await(req_id, method, timeout)
 

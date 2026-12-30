@@ -1,9 +1,12 @@
+from types import SimpleNamespace
+
 import pytest
 from fake_bridge import FakeBridgeError
 from mcp import Client
+from pydantic import BaseModel
 
 from ableton_cc.server import INSTRUCTIONS, create_server
-from ableton_cc.tools import TOOLS
+from ableton_cc.tools import TOOLS, _common
 
 pytestmark = pytest.mark.anyio
 
@@ -320,3 +323,78 @@ def test_settings_permissions_match_tool_table():
     assert allow == {name for name, spec in TOOLS.items() if spec.read_only}
     assert ask == DESTRUCTIVE | {"lom_set", "lom_call"}
     assert not allow & ask
+
+
+# --- unknown arguments ---
+
+
+async def test_every_schema_forbids_unknown_arguments(client):
+    for t in (await client.list_tools()).tools:
+        assert t.input_schema.get("additionalProperties") is False, t.name
+
+
+@pytest.mark.parametrize("name", sorted(TOOLS))
+async def test_unknown_argument_is_refused(name, client, fake_bridge):
+    args = (SAMPLES[name] or ({},))[0]
+    text = error_text(await client.call_tool(name, {**args, "volume_dB": -6}))
+    assert "volume_dB" in text and "Extra inputs are not permitted" in text
+    assert fake_bridge.requests == []
+
+
+def test_registration_fails_loudly_if_the_sdk_changes(monkeypatch):
+    monkeypatch.setattr(_common, "PARAM_NAMES", {})
+
+    class Args(BaseModel):
+        track: int = 0
+
+    def fake_mcp(tool):
+        return SimpleNamespace(_tool_manager=SimpleNamespace(get_tool=lambda name: tool))
+
+    with pytest.raises(RuntimeError, match="cannot make tool 'fake' refuse unknown arguments"):
+        _common._forbid_unknown_args(fake_mcp(None), "fake")
+    lenient = SimpleNamespace(arg_model=Args, validate_arguments=lambda args: args)  # ignores arg_model
+    with pytest.raises(RuntimeError, match="'fake' still accepts unknown arguments"):
+        _common._forbid_unknown_args(fake_mcp(SimpleNamespace(fn_metadata=lenient, parameters={})), "fake")
+
+
+async def test_misspelled_compose_argument_is_refused(client, fake_bridge):
+    text = error_text(await client.call_tool("compose_drums", {"pattern": {"hh": "xxxx"}, "swnig": 0.5}))
+    assert "swnig" in text
+    assert fake_bridge.requests == []
+
+
+@pytest.mark.parametrize(("op", "key"), [
+    ({"tool": "set_track", "params": {"track": 0, "volume_dB": -6}}, "volume_dB"),
+    ({"tool": "compose_drums", "params": {"clip": CLIP, "pattern": {"hh": "xxxx"}, "swnig": 0.5}}, "swnig"),
+    ({"tool": "create_track", "params": {"kind": "midi", "colour": None}}, "colour"),
+    ({"tool": "get_track", "params": {"track": 0, "ctx": 1}}, "ctx"),
+])
+async def test_batch_refuses_unknown_params(op, key, client, fake_bridge):
+    text = error_text(await client.call_tool("batch", {"ops": [
+        {"tool": "compose_chords", "params": {"clip": CLIP, "chords": ["i"]}}, op]}))
+    assert "ops[1]" in text and op["tool"] in text and f"'{key}'" in text
+    assert fake_bridge.requests == []
+
+
+@pytest.mark.parametrize("name", sorted(n for n, s in TOOLS.items() if s.batchable and not s.composite))
+async def test_batch_accepts_every_sample(name, client, fake_bridge):
+    fake_bridge.handler = lambda m, p: {"results": [{"ok": True, "result": {}} for _ in p["ops"]]}
+    result = await client.call_tool("batch", {"ops": [{"tool": name, "params": SAMPLES[name][0]}]})
+    assert not result.is_error, result.content
+    assert fake_bridge.requests[0]["params"]["ops"][0]["method"] == TOOLS[name].method
+
+
+async def test_batch_allows_references_in_typed_fields(client, fake_bridge):
+    fake_bridge.handler = lambda m, p: {"results": [{"ok": True, "result": {}} for _ in p["ops"]]}
+    result = await client.call_tool("batch", {"ops": [
+        {"tool": "create_scene", "params": {}},
+        {"tool": "create_session_clip", "params": {"track": 0, "slot": "$0.index", "length_beats": 4}}]})
+    assert not result.is_error, result.content
+
+
+async def test_oversized_batch_is_refused_with_a_clear_error(client, fake_bridge):
+    notes = [{"pitch": 60, "start": i * 0.123456, "duration": 0.123456, "velocity": 100.5} for i in range(4096)]
+    ops = [{"tool": "add_notes", "params": {"clip": CLIP, "notes": notes}}] * 5
+    text = error_text(await client.call_tool("batch", {"ops": ops}))
+    assert "request too large" in text and "split the batch" in text and "Is Live running" not in text
+    assert fake_bridge.requests == [] and fake_bridge.connections == 0

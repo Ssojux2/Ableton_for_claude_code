@@ -131,3 +131,11 @@ def test_inputs_never_mutated():
     scale_velocity(notes, 0.5, 3, 2)
     fit_to_scale(notes, key)
     assert notes == saved
+
+
+def test_humanize_leaves_the_field_with_no_amount_alone():
+    notes = [n(start=-0.5, velocity=87.4)]
+    assert humanize(notes, 0.0, 5, seed=3)[0]["start"] == -0.5
+    assert humanize(notes, 0.05, 0.0, seed=3)[0]["velocity"] == 87.4
+    # both draws still happen, so the other field's values do not depend on it
+    assert humanize(notes, 0.0, 5, seed=3)[0]["velocity"] == humanize(notes, 0.05, 5, seed=3)[0]["velocity"]

@@ -31,7 +31,7 @@ ABLETON_CC_HTTP_PORT=18765 node agent.js
 
 Ctrl+C로 끝내면 UI 서버를 닫고, 에이전트가 띄운 MCP HTTP 서버도 stdin이 닫혀 같이 끝난다. 메시지를 보내면 실제 Anthropic API를 호출하므로 비용이 든다.
 
-설정은 `~/.config/ableton-cc/env`(`KEY=value`)나 환경 변수로 준다: `ABLETON_CC_MODEL`(기본 `claude-opus-5-5`), `ABLETON_CC_EFFORT`(기본 `high`), `ABLETON_CC_HTTP_PORT`(8765), `ABLETON_CC_ROOT`, `ABLETON_CC_UV`, `ABLETON_CC_MAX_ITER`(30), `ABLETON_CC_FALLBACKS`(1), `ABLETON_CC_SPAWN`(1). API 키는 `ANTHROPIC_API_KEY` 환경 변수 → Keychain(`security add-generic-password -s ableton-cc -a "$USER" -w`) → env 파일 순서로 읽는다. 키는 로그·UI·Max 콘솔에 나오지 않는다.
+설정은 `~/.config/ableton-cc/env`(`KEY=value`)나 환경 변수로 준다: `ABLETON_CC_MODEL`(기본 `claude-opus-5-5`), `ABLETON_CC_EFFORT`(기본 `high`), `ABLETON_CC_HTTP_PORT`(8765), `ABLETON_CC_ROOT`, `ABLETON_CC_UV`, `ABLETON_CC_MAX_ITER`(0, 한도 없음), `ABLETON_CC_FALLBACKS`(1), `ABLETON_CC_SPAWN`(1). API 키는 `ANTHROPIC_API_KEY` 환경 변수 → Keychain(`security add-generic-password -s ableton-cc -a "$USER" -w`) → env 파일 순서로 읽는다. 키는 로그·UI·Max 콘솔에 나오지 않는다.
 
 ## 구성
 

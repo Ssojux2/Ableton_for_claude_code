@@ -161,6 +161,8 @@ def watch_stdin(stream: IO[bytes], on_close: Callable[[], None]) -> threading.Th
 def _port_in_use(host: str, port: int) -> bool:
     family = socket.AF_INET6 if ":" in host else socket.AF_INET
     with socket.socket(family, socket.SOCK_STREAM) as s:
+        # Like uvicorn: connections left in TIME_WAIT by the last server do not block the port, a listener does.
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             s.bind((host, port))
         except OSError as e:

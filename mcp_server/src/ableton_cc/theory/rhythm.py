@@ -25,6 +25,11 @@ def check_steps_per_beat(steps_per_beat: int) -> None:
         raise ValueError(f"steps_per_beat must be an int 1..12, got {steps_per_beat!r}")
 
 
+def step_count(length_beats: float, steps_per_beat: int) -> int:
+    """Grid steps that start within length_beats (a partial last step counts)."""
+    return math.ceil(length_beats * steps_per_beat - 1e-9)
+
+
 def parse_grid(text: str, mode: str = "hit") -> list[tuple[int, str]]:
     """Grid string -> [(step index, token)] for every step. Spaces and '|' are ignored; '-' becomes '.'."""
     if mode not in ("hit", "bass"):
@@ -50,7 +55,8 @@ def grid_hits(
 ) -> list[tuple[float, float, str, int]]:
     """Tokens -> [(start, duration, token, velocity)] for each hit.
 
-    duration = gate * step_len * (1 + ties). With length_beats the pattern repeats or is cut to fill it.
+    duration = gate * step_len * (1 + ties). With length_beats the pattern repeats or is cut to fill it,
+    and no hit lasts past length_beats (before swing).
     velocity is the hit-mode grid value (meaningful for drum/chord grids; bass callers ignore it).
     A string is parsed in hit mode.
     """
@@ -66,7 +72,7 @@ def grid_hits(
     else:
         if length_beats <= 0:
             raise ValueError(f"length_beats must be > 0, got {length_beats}")
-        total = math.ceil(length_beats * steps_per_beat - 1e-9)
+        total = step_count(length_beats, steps_per_beat)
     hits: list[list] = []  # [step, ties, token]
     current: list | None = None
     for step in range(total):
@@ -79,10 +85,13 @@ def grid_hits(
         else:
             current = [step, 0, tok]
             hits.append(current)
-    return [
-        (step * step_len, gate * step_len * (1 + ties), tok, token_velocity(tok))
-        for step, ties, tok in hits
-    ]
+    out = []
+    for step, ties, tok in hits:
+        start, duration = step * step_len, gate * step_len * (1 + ties)
+        if length_beats is not None and start + duration > length_beats + 1e-9:
+            duration = length_beats - start
+        out.append((start, duration, tok, token_velocity(tok)))
+    return out
 
 
 def apply_swing(

@@ -9,23 +9,26 @@ def create(song, params):
     count = len(song.scenes)
     if index < -1 or index > count:
         raise invalid("index %d out of range (-1..%d)" % (index, count))
+    name = opt(params, "name", "str")  # checked before the scene exists
     song.create_scene(index)
     scene = song.scenes[count if index == -1 else index]
-    if has(params, "name"):
-        scene.name = require(params, "name", "str")
+    if name is not None:
+        scene.name = name
     return common.scene_summary(scene, song)
 
 
 def set_scene(song, params):
     scene = common.resolve_scene(song, require(params, "scene", "ref"))
+    writes = []
     if has(params, "name"):
-        scene.name = require(params, "name", "str")
+        writes.append((scene, "name", require(params, "name", "str")))
     if has(params, "color_index"):
-        scene.color_index = in_range("color_index", require(params, "color_index", "int"), 0, 69)
+        writes.append((scene, "color_index", in_range("color_index", require(params, "color_index", "int"), 0, 69)))
     if has(params, "tempo"):
-        scene.tempo = in_range("tempo", require(params, "tempo", "float"), 20.0, 999.0)
+        writes.append((scene, "tempo", in_range("tempo", require(params, "tempo", "float"), 20.0, 999.0)))
     if has(params, "tempo_enabled"):
-        scene.tempo_enabled = require(params, "tempo_enabled", "bool")
+        writes.append((scene, "tempo_enabled", require(params, "tempo_enabled", "bool")))
+    common.apply_writes(writes)
     return common.scene_summary(scene, song)
 
 

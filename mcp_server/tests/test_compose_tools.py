@@ -1,5 +1,7 @@
 """compose_* / transform_notes / batch expansion against the fake bridge (phase-2.md 8.2)."""
 
+from pathlib import Path
+
 import pytest
 
 from ableton_cc import theory
@@ -216,3 +218,124 @@ async def test_k_transform_quantize_strength(client, fake_bridge):
     fake_bridge.requests.clear()
     r = await call(client, "transform_notes", {"clip": CLIP, "quantize": "1/16"})
     assert [n["start"] for n in fake_bridge.requests[1]["params"]["notes"]] == [0.0, 1.0, 1.25]
+
+
+# --- batch: the set's key is read before the batch runs ---
+
+
+@pytest.mark.parametrize("key_op", [{"root_note": 9, "scale_name": "Minor"}, {"root_note": 9}, {"scale_name": "Minor"}])
+@pytest.mark.parametrize("op", [
+    {"tool": "compose_chords", "params": {"clip": CLIP, "chords": ["i", "iv"]}},
+    {"tool": "compose_bass", "params": {"clip": CLIP, "chords": ["Am"], "rhythm": "1.2."}},
+    {"tool": "compose_melody", "params": {"clip": CLIP}},
+])
+async def test_batch_refuses_set_key_after_key_change(op, key_op, client, fake_bridge):
+    fake_bridge.handler = recording_handler()
+    r = await call(client, "batch", {"ops": [
+        {"tool": "compose_chords", "params": {"clip": CLIP, "chords": ["i"]}},  # before the change: set key is right
+        {"tool": "set_session_state", "params": key_op},
+        op,
+    ]})
+    assert r.is_error
+    text = r.content[0].text
+    assert "ops[2]" in text and "key=" in text and "ops[1]" in text
+    assert fake_bridge.requests == []
+
+
+async def test_batch_with_key_after_key_change_passes(client, fake_bridge):
+    fake_bridge.handler = recording_handler()
+    r = await call(client, "batch", {"ops": [
+        {"tool": "set_session_state", "params": {"root_note": 9, "scale_name": "Minor"}},
+        {"tool": "compose_chords", "params": {"clip": CLIP, "chords": ["i", "iv"], "key": "A minor"}},
+    ]})
+    assert not r.is_error, r.content
+    assert fake_bridge.methods == ["batch"]
+    notes = fake_bridge.requests[0]["params"]["ops"][1]["params"]["notes"]
+    assert {n["pitch"] % 12 for n in notes if n["start"] == 0.0} == {9, 0, 4}  # A m
+    assert {n["pitch"] % 12 for n in notes if n["start"] == 4.0} == {2, 5, 9}  # D m
+
+
+async def test_batch_key_not_needed_or_not_changed_passes(client, fake_bridge):
+    fake_bridge.handler = recording_handler()
+    for state, op in [
+        ({"root_note": 9}, {"tool": "compose_drums", "params": {"clip": CLIP, "pattern": DRUMS}}),
+        ({"root_note": 9}, {"tool": "compose_chords", "params": {"clip": CLIP, "chords": ["Am", "Dm"]}}),
+        ({"tempo": 90, "root_note": None}, {"tool": "compose_chords", "params": {"clip": CLIP, "chords": ["i"]}}),
+    ]:
+        r = await call(client, "batch", {"ops": [{"tool": "set_session_state", "params": state}, op]})
+        assert not r.is_error, r.content
+    r = await call(client, "batch", {"ops": [  # composed before the change: the set's key is still right
+        {"tool": "compose_chords", "params": {"clip": CLIP, "chords": ["i"]}},
+        {"tool": "set_session_state", "params": {"root_note": 0}}]})
+    assert not r.is_error, r.content
+
+
+# --- transform_notes touches only what a transform changed ---
+
+TRIPLET = {"id": 1, "pitch": 60, "start": 0.333333, "duration": 0.166667, "velocity": 87.4}
+PICKUP = {"id": 2, "pitch": 62, "start": -0.5, "duration": 0.25, "velocity": 100}
+
+
+@pytest.mark.parametrize(("note", "args", "sent"), [
+    (TRIPLET, {"transpose": 12}, {"id": 1, "pitch": 72}),
+    (PICKUP, {"velocity_mul": 0.5}, {"id": 2, "velocity": 50}),
+    (TRIPLET, {"quantize": 0.25}, {"id": 1, "start": 0.25}),
+    (PICKUP, {"humanize_velocity": 20, "seed": 1}, {"id": 2, "velocity": 114}),
+    (TRIPLET, {"humanize_timing": 0.1, "seed": 1}, {"id": 1, "start": 0.2602}),
+])
+async def test_transform_sends_only_changed_fields(note, args, sent, client, fake_bridge):
+    fake_bridge.handler = recording_handler(notes_get([note]))
+    preview = await call(client, "transform_notes", {"clip": CLIP, **args, "preview": True})
+    assert preview.structured_content["notes"] == [{**note, **sent}]
+    assert preview.structured_content["changed"] == 1
+    r = await call(client, "transform_notes", {"clip": CLIP, **args})
+    assert not r.is_error, r.content
+    assert fake_bridge.requests[-1] == {"method": "notes.modify", "params": {"clip": CLIP, "notes": [sent]}}
+
+
+async def test_transform_without_effect_sends_nothing(client, fake_bridge):
+    fake_bridge.handler = recording_handler(notes_get([TRIPLET, PICKUP]))
+    r = await call(client, "transform_notes", {"clip": CLIP, "quantize": "1/16T"})
+    assert r.structured_content == {"modified": 0, "changed_fields": []}
+    assert fake_bridge.methods == ["notes.get"]
+
+
+# --- generated content ---
+
+
+async def test_bass_triplet_length_chords_get_one_root_each(client, fake_bridge):
+    r = await call(client, "compose_bass", {"chords": ["Am", "F", "G"], "durations": [4 / 3] * 3})
+    assert not r.is_error, r.content
+    assert [(n["start"], n["pitch"]) for n in r.structured_content["notes"]] == [(0.0, 45), (1.3333, 41), (2.6667, 43)]
+    assert max(n["start"] + n["duration"] for n in r.structured_content["notes"]) <= 4.0
+
+
+async def test_bass_dim7_seventh(client, fake_bridge):
+    r = await call(client, "compose_bass", {"chords": ["Bdim7"], "rhythm": "1.3.5.7."})
+    assert [n["pitch"] % 12 for n in r.structured_content["notes"]][:4] == [11, 2, 5, 8]  # B D F G#
+
+
+# --- roman numerals: b/# are not applied twice (phase-2.md 2.3.1) ---
+
+
+@pytest.mark.parametrize(("chords", "key", "expected"), [
+    (["i", "VII", "VI", "V7"], "A minor", ["Am", "G", "F", "E7"]),  # Andalusian (skill)
+    (["i", "VI", "III", "VII"], "A minor", ["Am", "F", "C", "G"]),  # trap template (skill)
+    (["bVII"], "C major", ["Bb"]),
+    (["i", "bVII", "bVI", "V7"], "A minor", ["Am", "G", "F", "E7"]),
+    (["i", "bVI", "bIII", "bVII"], "A minor", ["Am", "F", "C", "G"]),
+    (["bIII", "bVI", "bII"], "C major", ["Eb", "Ab", "Db"]),
+])
+async def test_skill_progressions(chords, key, expected, client, fake_bridge):
+    r = await call(client, "compose_chords", {"chords": chords, "key": key})
+    assert not r.is_error, r.content
+    got = [{p % 12 for p in c["pitches"]} for c in r.structured_content["chords"]]
+    assert got == [set(theory.parse_chord(c).pitch_classes()) for c in expected]
+
+
+async def test_roman_rule_is_documented(client):
+    skill = (Path(__file__).resolve().parents[2] / ".claude/skills/ableton-compose/SKILL.md").read_text(encoding="utf-8")
+    assert "`i VII VI V7`" in skill and "`i VI III VII`" in skill
+    assert "`bVII` = `VII` = G" in skill
+    tools = {t.name: t for t in (await client.list_tools()).tools}
+    assert "bVII = VII = G" in tools["compose_chords"].description

@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 
 from .pitch import NOTE_NAMES, pitch_class
-from .scales import Key
+from .scales import SCALES, Key
 
 QUALITIES: dict[str, tuple[int, ...]] = {
     "": (0, 4, 7),
@@ -89,6 +89,8 @@ class Chord:
         return self._first(7, 6, 8)
 
     def seventh(self) -> int | None:
+        if 6 in self.intervals and 9 in self.intervals:  # dim7; in 6 / m6 chords the 9 is a sixth
+            return 9
         return self._first(10, 11)
 
 
@@ -150,8 +152,26 @@ _ROMAN_FIXED: dict[str, str] = {
 }
 
 
+_MAJOR = SCALES["Major"]
+_MINOR = SCALES["Minor"]
+
+
+def _roman_interval(key: Key, degree: int, acc: str) -> int:
+    """Semitones from the key root to a roman numeral's root; acc is '', 'b' or '#'."""
+    d = degree - 1
+    s = key.intervals[d]
+    if acc == "b" and s >= _MAJOR[d]:
+        return s - 1
+    if acc == "#" and s <= (_MINOR if key.intervals[2] == 3 else _MAJOR)[d]:
+        return s + 1
+    return s
+
+
 def chord_from_roman(text: str, key: Key) -> Chord:
-    """'V7' in C Major -> G7. Upper/lower case numeral decides the third."""
+    """'V7' in C Major -> G7. Upper/lower case numeral decides the third.
+
+    b/# shift the key's own degree, unless the scale already has it lowered (vs major) or raised (vs natural minor in minor-third keys, else major).
+    """
     raw = str(text).strip()
     m = _ROMAN_RE.match(raw)
     if not m:
@@ -171,8 +191,7 @@ def chord_from_roman(text: str, key: Key) -> Chord:
     if quality is None:
         raise ValueError(f"unknown roman numeral quality '{suffix}' in '{raw}'")
     degree = _ROMAN_DEGREE[numeral.lower()]
-    accidental = {"": 0, "b": -1, "#": 1}[acc_s]
-    root = (key.root + key.intervals[degree - 1] + accidental) % 12
+    root = (key.root + _roman_interval(key, degree, acc_s)) % 12
     return Chord(root, QUALITIES[quality], NOTE_NAMES[root] + quality)
 
 

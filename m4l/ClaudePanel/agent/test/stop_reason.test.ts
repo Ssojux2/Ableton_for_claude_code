@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Agent, COMPACT_NOTICE, CUT_OFF, MAX_OUTPUT_RECOVERY, RESUME_PROMPT } from "../src/agent";
-import { CFG, FakeClient, FakeMcp, FakeUi, msg, text, thinking, toolUse, TOOLS } from "./helpers";
+import { assertHistoryValid, CFG, FakeClient, FakeMcp, FakeUi, msg, text, thinking, toolUse, TOOLS } from "./helpers";
 
 function setup(steps: ConstructorParameters<typeof FakeClient>[0], cfg = CFG) {
   const client = new FakeClient(steps);
@@ -35,6 +35,7 @@ test("max_tokens: resumes on its own; dangling tool_use closed in the same user 
   });
   assert.equal(client.calls[1].params.messages.length, 3);
   assert.equal(agent.messages.at(-1)!.role, "assistant");
+  assertHistoryValid(client, agent);
 });
 
 test("max_tokens more than MAX_OUTPUT_RECOVERY times stops with tool_use answered", async () => {
@@ -48,6 +49,8 @@ test("max_tokens more than MAX_OUTPUT_RECOVERY times stops with tool_use answere
   assert.deepEqual(last, { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: CUT_OFF, is_error: true }] });
   // the next run is a valid request again
   assert.equal(agent.isBusy, false);
+  await agent.run("계속");
+  assertHistoryValid(client, agent);
 });
 
 test("compaction: block is echoed back, a notice is shown once, compaction tokens are billed", async () => {
@@ -114,6 +117,7 @@ test("endless tool_use stops at maxIter 30 with an error; next run works", async
   assert.equal(last.role, "user");
   assert.equal(last.content[0].type, "tool_result");
   assert.equal(agent.isBusy, false);
+  assertHistoryValid(client, agent);
 });
 
 test("API error surfaces as an error event and frees the agent", async () => {
@@ -135,4 +139,53 @@ test("compaction rejected with a 400: retried once without it, later requests st
   assert.equal(client.calls[1].headers?.["anthropic-beta"], "server-side-fallback-2026-07-01");
   await agent.run("y");
   assert.equal("context_management" in client.calls[2].params, false);
+});
+
+const apiError = (status: number, message: string) => Object.assign(new Error(message), { status });
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+for (const status of [400, 413]) {
+  test(`${status} on the first request of a turn: the rejected message leaves the history, the next one works`, async () => {
+    const err = apiError(status, "messages.2.content.1.image.source.base64: the image was specified as image/jpeg but appears to be image/png");
+    const { client, ui, agent } = setup([msg([text("hi")], "end_turn"), err, msg([text("ok")], "end_turn")]);
+    await agent.run("first");
+    const before = structuredClone(agent.messages);
+    await agent.run("이 화면 봐줘", [{ media_type: "image/jpeg", data: PNG }]);
+    assert.equal(client.calls.length, 2);
+    assert.match(ui.ofType("error")[0].message, new RegExp(`API 오류 ${status}.*대화에서 뺐습니다`));
+    assert.deepEqual(agent.messages, before, "back to the start of the turn");
+
+    await agent.run("그냥 텍스트");
+    assert.equal(ui.ofType("error").length, 1);
+    const sent = client.calls[2].params.messages;
+    assert.equal(sent.length, 3);
+    assert.ok(!JSON.stringify(sent).includes('"image"'), "no image in the next request");
+    assert.equal(sent[2].content.at(-1)!.text, "그냥 텍스트");
+    assertHistoryValid(client, agent);
+  });
+}
+
+test("400 after a tool round: history stays, the error points to New chat", async () => {
+  const { client, ui, agent } = setup([msg([toolUse("t1", "set_track", { track: 0 })], "tool_use"), apiError(400, "messages: invalid"), msg([text("ok")], "end_turn")]);
+  await agent.run("x");
+  assert.equal(client.calls.length, 2);
+  assert.deepEqual(agent.messages.map((m) => m.role), ["user", "assistant", "user"]);
+  assert.match(ui.ofType("error")[0].message, /API 오류 400.*New chat으로 다시 시작하세요/);
+  await agent.run("y");
+  assert.equal(client.calls[2].params.messages.length, 4);
+  assertHistoryValid(client, agent);
+});
+
+test("400 after a resumed response (no tools ran): history stays too", async () => {
+  const { ui, agent } = setup([msg([text("half")], "max_tokens"), apiError(400, "messages: invalid")]);
+  await agent.run("x");
+  assert.deepEqual(agent.messages.map((m) => m.role), ["user", "assistant", "user"]);
+  assert.match(ui.ofType("error")[0].message, /New chat/);
+});
+
+test("other API errors (529) keep the message, so '계속' can pick it up", async () => {
+  const { ui, agent } = setup([apiError(529, "overloaded")]);
+  await agent.run("x");
+  assert.equal(agent.messages.length, 1);
+  assert.doesNotMatch(ui.ofType("error")[0].message, /New chat|뺐습니다/);
 });

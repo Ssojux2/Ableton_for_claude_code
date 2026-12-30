@@ -25,8 +25,9 @@ mode="link"
 [[ "${1:-}" == "--uninstall" ]] && mode="uninstall"
 
 if [[ "$mode" == "uninstall" ]]; then
+  status=0
   if [[ -L "$DEST" ]]; then rm "$DEST"; echo "removed $DEST"
-  elif [[ -e "$DEST" ]]; then echo "error: $DEST is not a symlink; remove it by hand" >&2; exit 1
+  elif [[ -e "$DEST" ]]; then echo "error: $DEST is not a symlink; remove it by hand" >&2; status=1
   else echo "nothing to remove"; fi
   for entry in "${M4L_DEVICES[@]}"; do
     src="$ROOT/m4l/${entry%%|*}"
@@ -34,7 +35,7 @@ if [[ "$mode" == "uninstall" ]]; then
     if [[ -L "$dest" ]] || { [[ -f "$dest" ]] && cmp -s "$src" "$dest"; }; then rm "$dest"; echo "removed $dest"
     elif [[ -e "$dest" ]]; then echo "kept    $dest (differs from $src; remove it by hand)"; fi
   done
-  exit 0
+  exit "$status"
 fi
 
 mkdir -p "$DEST_DIR"
@@ -95,9 +96,14 @@ fi
 ENV_FILE="$CONF_DIR/env"
 (umask 077; touch "$ENV_FILE")
 chmod 600 "$ENV_FILE"
-grep -q '^ABLETON_CC_ROOT=' "$ENV_FILE" || { echo "ABLETON_CC_ROOT=$ROOT" >> "$ENV_FILE"; echo "added   ABLETON_CC_ROOT to $ENV_FILE"; }
+add_env() {
+  # The user may have saved the file without a final newline: never glue a setting onto their last line.
+  if [[ -s "$ENV_FILE" && -n "$(tail -c 1 "$ENV_FILE")" ]]; then echo >> "$ENV_FILE"; fi
+  echo "$1" >> "$ENV_FILE"
+}
+grep -q '^ABLETON_CC_ROOT=' "$ENV_FILE" || { add_env "ABLETON_CC_ROOT=$ROOT"; echo "added   ABLETON_CC_ROOT to $ENV_FILE"; }
 if command -v uv >/dev/null 2>&1 && ! grep -q '^ABLETON_CC_UV=' "$ENV_FILE"; then
-  echo "ABLETON_CC_UV=$(command -v uv)" >> "$ENV_FILE"; echo "added   ABLETON_CC_UV to $ENV_FILE"
+  add_env "ABLETON_CC_UV=$(command -v uv)"; echo "added   ABLETON_CC_UV to $ENV_FILE"
 fi
 
 if command -v uv >/dev/null 2>&1; then

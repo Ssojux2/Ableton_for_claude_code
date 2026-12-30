@@ -207,9 +207,15 @@ export class HttpUi {
   }
 
   private handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
-    const u = new URL(req.url ?? "/", `http://${HOST}`);
     if (!this.allowedHost(req.headers.host)) {
       res.writeHead(403, { "content-type": "text/plain" }).end("forbidden");
+      return;
+    }
+    let u: URL;
+    try {
+      u = new URL(req.url ?? "/", `http://${HOST}`);
+    } catch {
+      res.writeHead(400, { "content-type": "text/plain" }).end("bad request"); // e.g. `GET //`
       return;
     }
     if (req.method === "GET" && (u.pathname === "/" || u.pathname === "/index.html")) {

@@ -10,9 +10,9 @@ from typing import TYPE_CHECKING, Annotated, Any, Callable
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from ..bridge_client import BridgeClient, BridgeError, BridgeTimeout, BridgeUnavailable
+from ..bridge_client import BridgeClient, BridgeError, BridgeTimeout, BridgeUnavailable, RequestTooLarge
 
 if TYPE_CHECKING:
     from mcp.server import MCPServer
@@ -89,7 +89,7 @@ def tool_error(exc: Exception) -> ToolError:
             if exc.data.get("traceback"):
                 log.warning("Live error traceback:\n%s", exc.data["traceback"])
         return ToolError(text)
-    if isinstance(exc, (BridgeUnavailable, BridgeTimeout)):
+    if isinstance(exc, (BridgeUnavailable, BridgeTimeout, RequestTooLarge)):
         return ToolError(str(exc))
     return ToolError(f"unexpected error talking to ClaudeBridge: {exc}")
 
@@ -98,7 +98,7 @@ def forward(ctx: Context, method: str, params: dict[str, Any] | None = None) -> 
     """Send one bridge request; map bridge failures to ToolError."""
     try:
         result = get_client(ctx).call(method, clean_params(params or {}))
-    except (BridgeError, BridgeUnavailable, BridgeTimeout) as e:
+    except (BridgeError, BridgeUnavailable, BridgeTimeout, RequestTooLarge) as e:
         raise tool_error(e) from e
     if isinstance(result, dict):
         return result
@@ -116,6 +116,34 @@ def call(ctx: Context, tool_name: str, args: dict[str, Any]) -> dict[str, Any]:
     return forward(ctx, TOOLS[tool_name].method, params)
 
 
+# tool name -> its parameter names, filled at registration (`batch` checks op params against it).
+PARAM_NAMES: dict[str, frozenset[str]] = {}
+
+
+def _forbid_unknown_args(mcp: MCPServer, tool_name: str) -> None:
+    """Make a registered tool refuse arguments it does not have (the SDK drops them silently).
+
+    mcp 2.x has no option for this, so its Tool object is changed: `fn_metadata.arg_model` validates calls and
+    `parameters` is the schema tools/list publishes. If a later SDK moves either, this raises at startup.
+    """
+    try:
+        registered = mcp._tool_manager.get_tool(tool_name)
+        model = registered.fn_metadata.arg_model
+        strict = type(model.__name__, (model,), {"model_config": ConfigDict(extra="forbid"),
+                                                 "__module__": model.__module__})
+        registered.fn_metadata.arg_model = strict
+        registered.parameters = strict.model_json_schema(by_alias=True)
+        PARAM_NAMES[tool_name] = frozenset(registered.parameters["properties"])
+    except (AttributeError, KeyError, TypeError, ValueError) as e:
+        raise RuntimeError(f"cannot make tool '{tool_name}' refuse unknown arguments with this mcp SDK: {e!r}") from e
+    try:
+        registered.fn_metadata.validate_arguments({"not_a_parameter": 1})
+    except ValidationError as e:
+        if any(err["type"] == "extra_forbidden" for err in e.errors()):
+            return
+    raise RuntimeError(f"tool '{tool_name}' still accepts unknown arguments with this mcp SDK")
+
+
 def tool(mcp: MCPServer, name: str | None = None) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Register a tool with annotations from the TOOLS table and a dedented docstring."""
     from . import TOOLS
@@ -129,6 +157,7 @@ def tool(mcp: MCPServer, name: str | None = None) -> Callable[[Callable[..., Any
             description=inspect.cleandoc(fn.__doc__ or ""),
             annotations=spec.annotations(),
         )
+        _forbid_unknown_args(mcp, tool_name)
         return fn
 
     return deco
