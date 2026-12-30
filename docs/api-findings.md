@@ -280,5 +280,7 @@
 - **캐시 사본의 `install.sh --copy`:** `HOME`을 임시 폴더로 두고 실행했다. ClaudeBridge와 `.amxd` 3개를 복사하고, `m4l/ClaudePanel/dist/agent.js`는 건너뛴다(빌드 안 됨). 토큰을 만들고 `ABLETON_CC_ROOT=<캐시 경로>`와 `ABLETON_CC_UV`를 적는다. 캐시 경로는 버전마다 바뀌는데 이미 있는 줄은 다시 쓰지 않는다. 이 값은 패널만 쓴다.
 - **레포를 받아 로컬 경로로 설치:** 새로 받은 사본에서 `claude plugin marketplace add ./Ableton_for_claude_code`와 `plugin install`이 된다. `plugin list --json`의 `readFromFolder`가 받은 폴더이고 `claude mcp list`의 서버 경로도 받은 폴더다. 다만 캐시에도 사본이 하나 생긴다(`installPath`는 `<설정 폴더>/plugins/cache/ableton-cc/ableton-cc/0.1.0`, 5.7 MB).
 - **`claude mcp list`:** 두 방법 모두 서버가 `plugin:ableton-cc:ableton` 하나로 보인다. 경로는 각각 캐시와 받은 폴더다. 신뢰하지 않은 폴더라서 연결 검사는 되지 않았다.
-- **업데이트:** GitHub 주소로 설치한 쪽에서 `claude plugin marketplace update ableton-cc` 뒤 `claude plugin update ableton-cc@ableton-cc`를 실행하면 "already at the latest version (0.1.0)"이 나온다. `plugin.json`의 버전을 올리지 않은 커밋은 이 방법의 사용자에게 가지 않는다.
+- **업데이트는 버전으로 정해진다:** 버전을 0.1.0으로 둔 채 새 커밋 둘을 push한 뒤, GitHub 주소로 설치한 쪽에서 `claude plugin marketplace update ableton-cc`와 `claude plugin update ableton-cc@ableton-cc`를 실행했다. "already at the latest version (0.1.0)"이 나오고 캐시 사본은 옛 커밋 그대로였다(`README.ko.md` 없음). 마켓플레이스 사본에는 새 파일이 있었다. `plugin.json`의 버전을 올리지 않은 커밋은 이 방법의 사용자에게 가지 않는다.
+- **로컬 경로 설치의 업데이트:** 받은 폴더에서 `git pull`을 하면 받은 폴더가 바뀐다. `readFromFolder`는 계속 받은 폴더다. 캐시의 사본은 옛 내용 그대로 남는다.
+- **GitHub 주소 설치에서 로컬 경로 설치로 옮기기:** `plugin uninstall`, `marketplace remove`, `marketplace add ./Ableton_for_claude_code`, `plugin install` 순서로 된다. 서버 경로가 받은 폴더로 바뀐다. 복사로 설치된 `ClaudeBridge`가 있으면 `install.sh`는 "not a symlink" 오류로 끝난다. `ABLETON_CC_ROOT=` 줄과 복사된 폴더를 지운 뒤 다시 실행하면 symlink가 걸리고 `ABLETON_CC_ROOT`에 받은 폴더가 적힌다(`HOME`을 임시 폴더로 두고 확인).
 - **저장소 이름 변경:** `gh repo rename` 뒤에도 옛 주소 `Ssojux2/Ableton_CC`로 `git ls-remote`가 된다. GitHub가 새 주소로 넘겨준다.

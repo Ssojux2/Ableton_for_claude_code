@@ -34,7 +34,7 @@ Claude Code가 Ableton Live 12를 제어하게 하는 Claude Code 플러그인(`
 
 ### 1단계. Claude Code에 플러그인 추가
 
-두 방법 가운데 하나를 고른다.
+두 방법 가운데 하나를 고른다. 한 번에 하나만 쓴다. 두 방법 모두 `ableton-cc`라는 이름으로 마켓플레이스를 등록한다.
 
 **A. 레포를 받아서 설치 (권장)**
 
@@ -44,7 +44,7 @@ claude plugin marketplace add ./Ableton_for_claude_code
 claude plugin install ableton-cc@ableton-cc
 ```
 
-세 명령을 같은 폴더에서 실행한다. 다른 폴더에서 마켓플레이스를 추가할 때는 `./Ableton_for_claude_code` 자리에 받은 폴더의 경로를 적는다. 경로는 `/`, `./`, `../`, `~/` 가운데 하나로 시작해야 한다. 폴더 이름만 쓰면 경로로 읽히지 않는다.
+세 명령을 같은 폴더에서 실행한다. 이 README에서 `./Ableton_for_claude_code`가 든 명령은 모두 그 폴더를 기준으로 적었다. 다른 폴더에서는 그 자리에 받은 폴더의 경로를 적는다. 경로는 `/`, `./`, `../`, `~/` 가운데 하나로 시작해야 한다. 폴더 이름만 쓰면 경로로 읽히지 않는다.
 
 Claude Code는 받은 폴더에서 플러그인을 읽는다. 설치한 뒤에 폴더를 옮기거나 지우지 않는다.
 
@@ -55,7 +55,7 @@ claude plugin marketplace add Ssojux2/Ableton_for_claude_code
 claude plugin install ableton-cc@ableton-cc
 ```
 
-Claude Code가 플러그인을 자기 캐시 폴더(`~/.claude/plugins/cache/`)에 복사한다.
+Claude Code가 플러그인을 자기 캐시 폴더(`~/.claude/plugins/cache/`)에 복사한다. `CLAUDE_CONFIG_DIR`로 Claude Code 설정 폴더를 다른 곳에 두고 쓴다면 방법 A로 설치한다.
 
 두 방법의 차이는 아래와 같다.
 
@@ -67,10 +67,10 @@ Claude Code가 플러그인을 자기 캐시 폴더(`~/.claude/plugins/cache/`)�
 | 내 라이브러리로 카탈로그 다시 만들기 | 된다 | 하기 어렵다 |
 | Claude Panel 빌드 | 된다 | 안 된다 |
 
-설치하지 않고 한 세션에서만 써 보려면 레포를 받은 뒤 다른 폴더에서 Claude Code를 이렇게 연다. `<repo>`는 받은 폴더의 경로다.
+설치하지 않고 한 세션에서만 써 보려면 레포를 받은 뒤 Claude Code를 이렇게 연다.
 
 ```
-claude --plugin-dir <repo>
+claude --plugin-dir ./Ableton_for_claude_code
 ```
 
 ### 2단계. Live에 Remote Script 설치
@@ -91,7 +91,7 @@ Claude가 설치 스크립트를 실행해도 되는지 묻는다. 스크립트�
 레포를 받았다면 스크립트를 직접 실행해도 된다.
 
 ```
-bash <repo>/scripts/install.sh
+bash ./Ableton_for_claude_code/scripts/install.sh
 ```
 
 ### 3단계. Live에서 ClaudeBridge 켜기
@@ -191,7 +191,7 @@ MCP 서버 전체를 허용하지 않는다. 전체를 허용하면 쓰기 도�
 내 라이브러리로 다시 만들려면 설치 방법 A를 쓴다. ClaudeBridge를 켠 채 Live를 열고 아래를 실행한다.
 
 ```
-cd <repo>
+cd ./Ableton_for_claude_code
 uv run --python 3.11 scripts/build_browser_index.py
 ```
 
@@ -204,7 +204,7 @@ uv run --python 3.11 scripts/build_browser_index.py
 **A. 레포를 받아서 설치한 경우**
 
 ```
-cd <repo>
+cd ./Ableton_for_claude_code
 git pull
 ```
 
@@ -225,7 +225,12 @@ claude plugin update ableton-cc@ableton-cc
 
 **Claude Panel.** Live 안 채팅 패널이다. Node.js로 빌드해야 하고 본인의 Anthropic API 키가 필요하다. 그래서 설치 방법 A에서만 쓸 수 있다. 순서는 `docs/panel-setup.md`에 있다.
 
-설치 방법 B로 setup을 실행한 적이 있는데 패널을 쓰려면 `~/.config/ableton-cc/env`에서 `ABLETON_CC_ROOT=`로 시작하는 줄을 지운다. 그다음 받은 폴더에서 `bash <repo>/scripts/install.sh`를 실행한다. 패널은 그 줄로 레포 위치를 찾는다.
+설치 방법 B로 setup을 실행한 적이 있는데 패널을 쓰려면 아래 순서로 방법 A로 옮긴다.
+
+1. `claude plugin uninstall ableton-cc@ableton-cc`와 `claude plugin marketplace remove ableton-cc`를 실행한 뒤 방법 A의 세 명령을 실행한다.
+2. `~/.config/ableton-cc/env`에서 `ABLETON_CC_ROOT=`로 시작하는 줄을 지운다. 다른 줄은 그대로 둔다. 패널은 이 줄로 레포 위치를 찾는다.
+3. 복사로 설치된 폴더 `~/Music/Ableton/User Library/Remote Scripts/ClaudeBridge`를 지운다.
+4. 2단계의 설치 스크립트(받은 폴더의 `scripts/install.sh`)를 실행한다.
 
 ## 문제 해결
 
@@ -239,7 +244,7 @@ claude plugin update ableton-cc@ableton-cc
 4. Live 로그에 스크립트가 시작된 기록이 있다. 설치 방법 A에서는 이렇게 본다.
 
 ```
-grep -n ClaudeBridge "$(bash <repo>/scripts/live_log.sh)" | tail -5
+grep -n ClaudeBridge "$(bash ./Ableton_for_claude_code/scripts/live_log.sh)" | tail -5
 ```
 
 **Control Surface 목록에 `ClaudeBridge`가 없다.** Live가 Remote Script를 찾지 못한 것이다. `~/Music/Ableton/User Library/Remote Scripts/ClaudeBridge`가 있는지 확인하고 Live를 재시작한다. User Library가 다른 위치에 있으면 설치 스크립트가 찾지 못한다. `remote_script/ClaudeBridge` 폴더를 User Library의 `Remote Scripts`에 직접 복사하면 될 것으로 보이지만 확인하지 않았다.
@@ -259,7 +264,7 @@ claude plugin disable ableton-cc@ableton-cc --scope local
 설치 방법 A에서는 Live에 넣은 파일을 먼저 지우고 플러그인을 지운다.
 
 ```
-bash <repo>/scripts/install.sh --uninstall
+bash ./Ableton_for_claude_code/scripts/install.sh --uninstall
 claude plugin uninstall ableton-cc@ableton-cc
 claude plugin marketplace remove ableton-cc
 ```
