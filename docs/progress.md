@@ -228,3 +228,4 @@
   - 설치 확인은 `docs/api-findings.md`의 "플러그인 설치 확인" 절에 있다. 실제 세션과 Live에서 확인하지 않은 것은 위 목록 그대로다.
   - 남은 문제: B로 설치하면 `install.sh`가 `ABLETON_CC_ROOT`에 캐시 경로를 적는다. 패널만 이 값을 쓴다. README에 B에서 A로 옮기는 네 단계를 적었고 `install.sh`는 바꾸지 않았다(설계 11절).
   - B로 설치한 사용자는 `plugin.json`의 버전이 올라야 새 커밋을 받는다. 그래서 플러그인에 실리는 것이 바뀌면 버전을 올린다(설계 12절).
+- 버전 0.2.0(2026-12-30): `plugin.json`, `mcp_server/pyproject.toml`, `uv.lock`을 함께 올렸다. GitHub 주소로 설치한 사용자가 0.1.0 뒤의 커밋을 받게 하기 위해서다.
