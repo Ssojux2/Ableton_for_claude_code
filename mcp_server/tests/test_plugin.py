@@ -24,6 +24,8 @@ PROJECT_PREFIX = "mcp__ableton__"
 READ_ONLY = {PLUGIN_PREFIX + name for name, spec in TOOLS.items() if spec.read_only}
 PROJECT_SKILLS = {"ableton-compose", "ableton-mix", "ableton-sound-design", "arrange-song", "beat-sketch", "mix-check"}
 
+REPO_URL = "https://github.com/Ssojux2/Ableton_CC"  # the only address the README may name
+
 AUDITOR = "agents/session-auditor.md"
 SED = (
     "run from the repo root: sed 's/mcp__ableton__/mcp__plugin_ableton-cc_ableton__/g' "
@@ -166,13 +168,14 @@ def test_readme():
     settings = json.loads(next(block for block in blocks if '"permissions"' in block))
     assert set(settings["permissions"]["allow"]) == READ_ONLY
     for text in (
-        "claude plugin marketplace add",
+        f"git clone {REPO_URL}.git",
+        "claude plugin marketplace add ./Ableton_CC",
         "claude plugin install ableton-cc@ableton-cc",
         "/ableton-cc:setup",
         "claude plugin validate .",
     ):
         assert text in readme, text
     for rel in ("README.md", ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json"):
-        text = read(rel).replace("ableton-cc@ableton-cc", "")
+        text = read(rel).replace("ableton-cc@ableton-cc", "").replace(REPO_URL, "")
         assert not re.search(r"[A-Za-z0-9.+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.]+", text), rel
         assert "github.com" not in text, rel
