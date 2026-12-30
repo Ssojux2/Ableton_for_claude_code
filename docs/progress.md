@@ -217,4 +217,5 @@
   - 플러그인 에이전트가 플러그인 접두사로 된 도구 이름을 받아들이는지
   - 레포 안에서 프로젝트와 플러그인이 함께 읽힐 때 서버와 스킬이 두 벌이 되는지, `--scope local`로 꺼지는지
   - 로컬 마켓플레이스로 설치하면 레포에서 바로 읽히는지. `claude plugin marketplace add`와 `claude plugin install`은 사용자 설정에 쓰므로 실행하지 않았다.
-- 정해지지 않은 것: 라이선스, 아이콘, 공개 배포
+- 정해지지 않은 것: 라이선스, 아이콘, 공개 마켓플레이스 등록
+- GitHub 공개(2026-12-30): 레포를 공개 저장소 `Ssojux2/Ableton_CC`로 올렸다. README의 설치는 `git clone` 뒤 로컬 경로로 추가하는 방식이다. GitHub 주소를 `claude plugin marketplace add`에 바로 넣는 설치는 설계 범위 밖이라 다루지 않는다(`docs/design/plugin.md` 11절, 캐시 경로 문제). `test_readme`의 `github.com` 금지는 이 레포 주소만 허용하도록 바꿨다.

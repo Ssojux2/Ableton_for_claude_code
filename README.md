@@ -18,16 +18,24 @@ Claude Code가 Ableton Live 12를 제어하게 하는 플러그인이다. 공식
 
 ## 설치
 
-아래에서 `<레포>`는 이 레포를 받은 폴더의 경로다.
+먼저 레포를 받는다.
 
 ```
-claude plugin marketplace add <레포>
+git clone https://github.com/Ssojux2/Ableton_CC.git
+```
+
+같은 폴더에서 받은 레포를 마켓플레이스로 추가하고 플러그인을 설치한다.
+
+```
+claude plugin marketplace add ./Ableton_CC
 claude plugin install ableton-cc@ableton-cc
 ```
 
-`<레포>`는 `/`, `./`, `../`, `~/` 가운데 하나로 시작하게 적는다. 폴더 이름만 쓰면 경로로 읽히지 않는다.
+아래에서 `<레포>`는 레포를 받은 폴더의 경로다. 다른 폴더에서 실행할 때는 `./Ableton_CC` 자리에 `<레포>`를 적는다. 경로는 `/`, `./`, `../`, `~/` 가운데 하나로 시작하게 적는다. 폴더 이름만 쓰면 경로로 읽히지 않는다.
 
 로컬 경로로 추가하면 파일이 복사되지 않는다. Claude Code가 레포에서 바로 읽는다. 그래서 설치한 뒤에 레포를 옮기거나 지우면 플러그인이 동작하지 않는다.
+
+GitHub 주소를 `claude plugin marketplace add`에 바로 넣는 설치는 다루지 않는다. 그렇게 하면 플러그인이 캐시 폴더에 복사되는데, 이 플러그인으로는 확인하지 않았다.
 
 한 세션에서만 쓰려면 설치하지 않고 이렇게 연다.
 
@@ -109,7 +117,7 @@ MCP 서버 전체를 허용하지 않는다. 전체를 허용하면 쓰기 도�
 
 ## 업데이트
 
-로컬 설치에서는 레포가 곧 플러그인이다. 레포를 고치면 다음 세션에서 반영된다. 열려 있는 세션에서는 `/reload-plugins`를 실행한다.
+로컬 설치에서는 레포가 곧 플러그인이다. 새 버전은 레포에서 `git pull`로 받는다. 레포가 바뀌면 다음 세션에서 반영된다. 열려 있는 세션에서는 `/reload-plugins`를 실행한다.
 
 Remote Script를 고쳤으면 Live에서 새 세트를 연다. `config.py`를 고쳤으면 Live를 재시작한다.
 
@@ -161,6 +169,6 @@ uv run --python 3.11 python -m unittest discover -s remote_script/tests -v
 
 - 라이선스가 없다.
 - 아이콘이 없다.
-- 공개 마켓플레이스에 올리지 않았다.
+- 공개 마켓플레이스에 올리지 않았다. 레포만 GitHub에 공개돼 있다.
 
 실제 세션에서 아직 확인하지 않은 동작은 `docs/design/plugin.md` 11절에 있다.
