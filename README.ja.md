@@ -12,7 +12,7 @@ Claude Code から Ableton Live 12 を操作するための Claude Code プラ�
 
 https://github.com/user-attachments/assets/8f1f248d-1953-4478-8940-0c5f51e7a64c
 
-動画には音があり、長さは 45 秒です。上にプレーヤーが表示されない場合は、同じ動画の [assets/demo.mp4](assets/demo.mp4) をダウンロードしてください。
+動画には音があり、長さは 45 秒です。音楽はループを再生する 0:19 ごろから始まります。上にプレーヤーが表示されない場合は、同じ動画の [assets/demo.mp4](assets/demo.mp4) をダウンロードしてください。
 
 動画では、Claude Code が新しい Live セットに短いハウスのループを作ります。
 

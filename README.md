@@ -12,7 +12,7 @@ This is a personal project. It is not affiliated with Ableton or Anthropic.
 
 https://github.com/user-attachments/assets/8f1f248d-1953-4478-8940-0c5f51e7a64c
 
-The video has sound and runs 45 seconds. If no player shows above, download [assets/demo.mp4](assets/demo.mp4), which is the same video.
+The video has sound and runs 45 seconds. The music starts at about 0:19, when the loop plays. If no player shows above, download [assets/demo.mp4](assets/demo.mp4), which is the same video.
 
 In the video, Claude Code makes a short house loop in a new Live set:
 

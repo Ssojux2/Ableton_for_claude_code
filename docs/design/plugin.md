@@ -30,7 +30,8 @@ skills/setup/SKILL.md               신규 (6절)
 README.md                           신규, 영어 (7절)
 README.ko.md, README.ja.md          신규, 한국어와 일본어 (7절)
 LICENSE                             신규, MIT
-assets/donate-qr.png                신규, 후원 QR 이미지 (7절 12번)
+assets/donate-qr.png                신규, 후원 QR 이미지 (7절 13번)
+assets/demo.mp4                     신규, 데모 영상의 레포 안 사본 (7절 2번)
 mcp_server/tests/test_plugin.py     신규 (9절)
 CLAUDE.md                           두 줄 추가 (8절). 다른 줄은 건드리지 않는다
 docs/progress.md                    플러그인 항목 (구현자가 적는다)
@@ -39,6 +40,11 @@ docs/PLAN.md                        플러그인 항목과 "레포 구조" (plan
 ```
 
 바꾸지 않는 파일: `.mcp.json`, `.claude/**`, `scripts/install.sh`, `mcp_server/src/**`, `remote_script/**`, `m4l/**`.
+
+`assets/` 아래 파일은 README가 쓰는 문서용 파일이다. 플러그인은 이 파일을 읽지 않는다. `assets/demo.mp4`에는 비용이 두 가지 있다.
+
+- **캐시 크기:** GitHub 주소로 설치하면 레포 전체가 플러그인 캐시에 복사되므로 이 파일(약 1.6 MB)도 복사된다. 설치한 뒤의 캐시 크기는 다시 재지 않았다.
+- **디렉터리 심사:** Anthropic의 플러그인 디렉터리는 공개 문서 기준으로 이미지가 아닌 256 KiB 초과 파일을 심사 보류로 둔다. 이 파일이 여기에 해당한다. `catalog/*.json`과 같은 종류의 문제다. README의 데모 주소(7절)도 심사에서 볼 외부 주소가 하나 더 생긴 것이다. 디렉터리 포털의 검사기로 확인하지는 않았다. 공개 마켓플레이스 등록은 정해지지 않았으므로 지금은 고치지 않는다(11절 "범위 밖이고 정해지지 않은 것").
 
 플러그인이 읽는 것과 프로젝트가 읽는 것:
 
@@ -206,12 +212,20 @@ disable-model-invocation: true
 
 절 순서와 꼭 들어갈 내용이다. 문장은 구현자가 쓴다. 과장하지 않는다. 이메일을 넣지 않는다.
 
-- **URL:** 적는 주소는 레포 주소 `https://github.com/Ssojux2/Ableton_for_claude_code` 와 후원 주소 `https://www.buymeacoffee.com/ssojux2` 둘뿐이다. 다른 `github.com` 주소와 다른 `http` 주소를 넣지 않는다.
-- **코드 블록:** 세 파일의 코드 블록은 개수, 순서, 내용이 같다(9절 13번). 그래서 코드 블록에는 명령과 설정 조각만 넣는다. 번역되는 글(예시 요청, 설명 주석)은 코드 블록 밖에 둔다. 코드 블록 안의 레포 폴더는 `<레포>`가 아니라 `./Ableton_for_claude_code`로 적는다. 코드 블록의 여는 줄과 닫는 줄은 세 파일 모두 줄 맨 앞에서 시작한다(목록 안에서 들여 쓰지 않는다). 아래 3번의 들여 쓴 블록은 이 문서의 표기일 뿐이다.
+- **URL:** 적는 주소는 셋뿐이다. 레포 주소 `https://github.com/Ssojux2/Ableton_for_claude_code`, 후원 주소 `https://www.buymeacoffee.com/ssojux2`, 데모 주소 `https://github.com/user-attachments/assets/8f1f248d-1953-4478-8940-0c5f51e7a64c`다. 다른 `github.com` 주소와 다른 `http` 주소를 넣지 않는다. 데모 주소는 데모 절에만 적는다(2번).
+- **코드 블록:** 세 파일의 코드 블록은 개수, 순서, 내용이 같다(9절 13번). 그래서 코드 블록에는 명령과 설정 조각만 넣는다. 번역되는 글(예시 요청, 설명 주석)은 코드 블록 밖에 둔다. 코드 블록 안의 레포 폴더는 `<레포>`가 아니라 `./Ableton_for_claude_code`로 적는다. 코드 블록의 여는 줄과 닫는 줄은 세 파일 모두 줄 맨 앞에서 시작한다(목록 안에서 들여 쓰지 않는다). 아래 4번의 들여 쓴 블록은 이 문서의 표기일 뿐이다.
 
 1. **제목과 한 문단.** Claude Code가 Ableton Live 12를 공식 Live API로 제어한다. 구성은 Remote Script `ClaudeBridge`, MCP 서버(도구 56개), 스킬 7개, 에이전트 1개다. UI 자동화와 `.als` 편집은 하지 않는다.
-2. **필요한 것.** macOS. Ableton Live 12 Suite(12.4.6, 12.4.7에서 확인). `uv`. Claude Code(2.1.358에서 확인, 삭제 확인 hook의 실패 처리는 2.1.295 이상).
-3. **설치.** 두 경로를 적는다. 한 번에 하나만 쓴다(마켓플레이스 이름이 둘 다 `ableton-cc`다).
+2. **데모.** 소개 문단 바로 뒤, 플러그인 구성을 적는 절 앞에 둔다. 제목은 `## Demo`, `## 데모`, `## デモ`다. 사용자가 요청한 절이다(2026-12-30).
+   - **형식:** 데모 주소만 한 줄에 적는다. 그 줄의 위와 아래는 빈 줄이다. GitHub는 이런 줄을 영상 재생기로 바꾼다. 주소를 문장 안에 넣으면 링크로 남으므로 그렇게 적지 않는다. 세 파일이 같은 주소를 쓴다.
+   - **레포 안의 사본:** `assets/demo.mp4`는 같은 영상이다(45초, 1512x950, H.264와 AAC, 약 1.6 MB). 재생기가 보이지 않을 때 내려받아 보는 파일이다.
+   - **주소 아래 글:** 순서대로 세 가지를 적는다. 첫째, 한 줄이다. 영상에 소리가 있고 길이가 45초라는 것, 음악은 루프를 재생하는 0:19쯤부터 나온다는 것, 재생기가 보이지 않으면 같은 영상인 `assets/demo.mp4`를 내려받아 본다는 것을 적는다. 앞의 19초는 세트를 만드는 구간이라 소리가 없으므로, 이 말이 없으면 소리가 고장 난 것으로 보일 수 있다. 파일 이름에는 상대 경로 링크를 건다(`](assets/demo.mp4)`). 둘째, 영상에 나오는 다섯 단계다. 템포를 124 BPM으로 맞춘다. 드럼, 베이스, 코드의 MIDI 클립을 쓴다. 드럼 킷, 베이스, 오르간을 싣는다. 레벨을 맞추고 코드에 로우컷을 걸고 리버브와 딜레이 센드를 준다. 재생해서 미터를 읽고 코드를 내린 뒤 다시 잰다. 셋째, 영상이 어떻게 만들어졌는지다. 단계 사이의 대기 시간은 잘라 냈다. 소리는 Live의 출력을 화면과 함께 녹음한 것이다. 왼쪽 패널은 나중에 넣은 것이고 Live의 브라우저를 가린다.
+   - **GitHub 첨부 주소를 쓰는 이유:** GitHub는 README의 `<video>` 태그를 지운다(`gh api markdown`으로 확인했다). 레포에 든 mp4도 재생하지 않는다. 파일 화면에는 "View raw"만 나오고, raw 주소는 `application/octet-stream`으로 응답해서 브라우저가 내려받는다. 처음에는 GIF 미리보기에 mp4 링크를 거는 형태를 썼다. 재생되는 영상이 없어서 그 형태를 버렸고 GIF 파일도 지웠다.
+   - **확인한 것:** 커밋 `c5f7297`을 푸시한 뒤, 로그인하지 않은 브라우저에서 README를 열었다. 재생기가 보이고 재생된다. 길이는 44.6초, 크기는 1512x950이고 오디오 트랙이 있다.
+   - **영상을 바꿀 때:** 첨부는 레포 소유자의 GitHub 계정으로 이 레포의 새 이슈 입력란에 올린 것이다. 이슈는 만들지 않았다. 첨부는 GitHub 화면에서 지울 수 없다. 영상을 바꾸려면 새로 올려서 새 주소를 받는다. 그다음 `test_plugin.py`의 `DEMO_URL`, README 세 파일, 이 절의 주소, `assets/demo.mp4`를 함께 고친다. 올리는 일은 레포 소유자가 브라우저에서 직접 한다.
+   - 코드 블록과 `###` 제목을 넣지 않는다. 다섯 단계는 번호 목록으로 적는다.
+3. **필요한 것.** macOS. Ableton Live 12 Suite(12.4.6, 12.4.7에서 확인). `uv`. Claude Code(2.1.358에서 확인, 삭제 확인 hook의 실패 처리는 2.1.295 이상).
+4. **설치.** 두 경로를 적는다. 한 번에 하나만 쓴다(마켓플레이스 이름이 둘 다 `ableton-cc`다).
    - **권장(레포를 받아서 설치):**
      ```
      git clone https://github.com/Ssojux2/Ableton_for_claude_code.git
@@ -225,9 +239,9 @@ disable-model-invocation: true
      claude plugin install ableton-cc@ableton-cc
      ```
      레포 전체가 플러그인 캐시에 복사된다. Remote Script와 AV 장치는 복사로 설치된다(설정 스킬이 `--copy`를 쓴다). 이 경로의 한계를 적는다. 플러그인을 업데이트할 때마다 `/ableton-cc:setup`을 다시 실행해야 한다. 버전이 오른 판만 받는다. Live 채팅 패널은 쓸 수 없다(번들이 git에 없다). `CLAUDE_CONFIG_DIR`로 설정 폴더를 바꿔 쓰는 사람은 권장 경로로 설치하라고 한 줄 적는다(11절).
-4. **설정.** 세션에서 `/ableton-cc:setup`을 실행한다. 그다음 Live에서 직접 할 세 단계(재시작, Control Surface에서 ClaudeBridge 선택, 빈 세트)를 적는다. 확인은 "Ableton 연결 상태 알려줘"(`bridge_status`)다. 스킬이 경로를 바꿔 주지 않을 때를 위해 권장 경로의 직접 명령 `bash ./Ableton_for_claude_code/scripts/install.sh`도 적는다.
-5. **쓰는 법.** 예시 요청 3개("90 BPM 로파이 8마디 비트 스케치해줘", "믹스 점검해줘", "verse 8마디, chorus 8마디로 Arrangement에 깔아줘"). 스킬 표(`/ableton-cc:beat-sketch`, `mix-check`, `arrange-song`, `ableton-compose`, `ableton-sound-design`, `ableton-mix`, `setup`). 에이전트 `ableton-cc:session-auditor`(읽기 전용). 쓰기 요청 하나가 undo 한 단계라는 점.
-6. **권한.** 삭제 도구 5개와 `lom_set`, `lom_call`은 hook이 실행 전에 확인을 묻는다. 읽기 도구 16개를 묻지 않게 하려면 `~/.claude/settings.json`에 아래를 넣는다. 서버 전체를 허용하지 말라고 적는다.
+5. **설정.** 세션에서 `/ableton-cc:setup`을 실행한다. 그다음 Live에서 직접 할 세 단계(재시작, Control Surface에서 ClaudeBridge 선택, 빈 세트)를 적는다. 확인은 "Ableton 연결 상태 알려줘"(`bridge_status`)다. 스킬이 경로를 바꿔 주지 않을 때를 위해 권장 경로의 직접 명령 `bash ./Ableton_for_claude_code/scripts/install.sh`도 적는다.
+6. **쓰는 법.** 예시 요청 3개("90 BPM 로파이 8마디 비트 스케치해줘", "믹스 점검해줘", "verse 8마디, chorus 8마디로 Arrangement에 깔아줘"). 스킬 표(`/ableton-cc:beat-sketch`, `mix-check`, `arrange-song`, `ableton-compose`, `ableton-sound-design`, `ableton-mix`, `setup`). 에이전트 `ableton-cc:session-auditor`(읽기 전용). 쓰기 요청 하나가 undo 한 단계라는 점.
+7. **권한.** 삭제 도구 5개와 `lom_set`, `lom_call`은 hook이 실행 전에 확인을 묻는다. 읽기 도구 16개를 묻지 않게 하려면 `~/.claude/settings.json`에 아래를 넣는다. 서버 전체를 허용하지 말라고 적는다.
    ```json
    {
      "permissions": {
@@ -252,16 +266,16 @@ disable-model-invocation: true
      }
    }
    ```
-7. **업데이트.** 경로마다 다르다.
+8. **업데이트.** 경로마다 다르다.
    - 권장 경로: 받은 폴더에서 `git pull`을 한다. 다음 세션이나 `/reload-plugins`에서 반영된다. Remote Script는 symlink라서 Live에서 새 세트를 열면 다시 읽힌다(`config.py`는 Live 재시작).
    - 빠른 설치: `claude plugin marketplace update ableton-cc`, `claude plugin update ableton-cc@ableton-cc`를 실행하고 `/ableton-cc:setup`을 다시 실행한다. 버전이 오르지 않았으면 새 커밋을 받지 않는다(12절).
-8. **플러그인에 들어 있지 않은 것.** Live 채팅 패널의 에이전트 번들(`m4l/ClaudePanel/dist/agent.js`, 빌드가 필요하다. `docs/panel-setup.md`). 개발용 에이전트 `fable-planner`, `fable-escalation`. 프로젝트 설정(모델, `permissions`). `CLAUDE.md`의 규칙(핵심은 MCP 서버 안내문으로 전달된다). 저장·익스포트·freeze·그룹은 API로 되지 않는다.
+9. **플러그인에 들어 있지 않은 것.** Live 채팅 패널의 에이전트 번들(`m4l/ClaudePanel/dist/agent.js`, 빌드가 필요하다. `docs/panel-setup.md`). 개발용 에이전트 `fable-planner`, `fable-escalation`. 프로젝트 설정(모델, `permissions`). `CLAUDE.md`의 규칙(핵심은 MCP 서버 안내문으로 전달된다). 저장·익스포트·freeze·그룹은 API로 되지 않는다.
    - **패널을 쓰려면 권장 경로로 설치한다.** 빠른 설치에서 설정을 실행한 적이 있으면 옮기는 순서를 적는다(11절 "패널과 `ABLETON_CC_ROOT`"의 네 단계).
-9. **이 레포 안에서 작업할 때.** 프로젝트 설정이 같은 서버와 스킬을 이미 읽는다. 플러그인을 사용자 범위로 설치했다면 레포에서 한 번 `claude plugin disable ableton-cc@ableton-cc --scope local`을 실행해 겹치지 않게 한다.
-10. **제거.** `claude plugin uninstall ableton-cc@ableton-cc`, `claude plugin marketplace remove ableton-cc`. Live 쪽 파일은 권장 경로에서 `bash ./Ableton_for_claude_code/scripts/install.sh --uninstall`로 지운다. 빠른 설치에서는 복사된 `ClaudeBridge` 폴더와 `.amxd` 파일을 사용자가 직접 지운다. 위치(`~/Music/Ableton/User Library/Remote Scripts/ClaudeBridge`, `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/`)를 적는다. 토큰(`~/.config/ableton-cc/`)은 남는다는 점도 적는다.
-11. **검증 명령.** `claude plugin validate .`(`--strict` 없이), `cd mcp_server && uv run pytest`, `uv run --python 3.11 python -m unittest discover -s remote_script/tests -v`.
-12. **후원.** 라이선스 절 바로 앞에 둔다. 후원 주소로 가는 링크와 이미지 `assets/donate-qr.png`(350 px PNG, Markdown 이미지 문법)를 넣는다. 사용자가 요청한 절이다(2026-12-30).
-13. **라이선스와 정해지지 않은 것.** 라이선스는 MIT다(`LICENSE`). 아이콘이 없다. 공개 마켓플레이스 목록에 올리지 않았다.
+10. **이 레포 안에서 작업할 때.** 프로젝트 설정이 같은 서버와 스킬을 이미 읽는다. 플러그인을 사용자 범위로 설치했다면 레포에서 한 번 `claude plugin disable ableton-cc@ableton-cc --scope local`을 실행해 겹치지 않게 한다.
+11. **제거.** `claude plugin uninstall ableton-cc@ableton-cc`, `claude plugin marketplace remove ableton-cc`. Live 쪽 파일은 권장 경로에서 `bash ./Ableton_for_claude_code/scripts/install.sh --uninstall`로 지운다. 빠른 설치에서는 복사된 `ClaudeBridge` 폴더와 `.amxd` 파일을 사용자가 직접 지운다. 위치(`~/Music/Ableton/User Library/Remote Scripts/ClaudeBridge`, `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/`)를 적는다. 토큰(`~/.config/ableton-cc/`)은 남는다는 점도 적는다.
+12. **검증 명령.** `claude plugin validate .`(`--strict` 없이), `cd mcp_server && uv run pytest`, `uv run --python 3.11 python -m unittest discover -s remote_script/tests -v`.
+13. **후원.** 라이선스 절 바로 앞에 둔다. 후원 주소로 가는 링크와 이미지 `assets/donate-qr.png`(350 px PNG, Markdown 이미지 문법)를 넣는다. 사용자가 요청한 절이다(2026-12-30).
+14. **라이선스와 정해지지 않은 것.** 라이선스는 MIT다(`LICENSE`). 아이콘이 없다. 공개 마켓플레이스 목록에 올리지 않았다.
 
 ## 8. `CLAUDE.md`에 넣을 두 줄
 
@@ -339,16 +353,18 @@ PROJECT_SKILLS = {"ableton-compose", "ableton-mix", "ableton-sound-design", "arr
     - `owner`의 키는 `{"name"}`뿐이다. 최상위 `description`이 있다.
     - `plugins`는 하나다. 그 항목의 키는 `{name, source, description}`뿐이고 `name == MANIFEST["name"]`, `source == "./"`, `description == MANIFEST["description"]`이다.
 12. `test_readme`
-    - 값: `REPO_SLUG = "Ssojux2/Ableton_for_claude_code"`, `REPO_URL = f"https://github.com/{REPO_SLUG}"`, `READMES = {"README.md": "**English**", "README.ko.md": "**한국어**", "README.ja.md": "**日本語**"}`(파일 → 굵게 적은 자기 언어 이름), `DONATE_URL = "https://www.buymeacoffee.com/ssojux2"`.
+    - 값: `REPO_SLUG = "Ssojux2/Ableton_for_claude_code"`, `REPO_URL = f"https://github.com/{REPO_SLUG}"`, `READMES = {"README.md": "**English**", "README.ko.md": "**한국어**", "README.ja.md": "**日本語**"}`(파일 → 굵게 적은 자기 언어 이름), `DONATE_URL = "https://www.buymeacoffee.com/ssojux2"`, `DEMO_URL = "https://github.com/user-attachments/assets/8f1f248d-1953-4478-8940-0c5f51e7a64c"`.
     - 코드 블록은 `fenced(text)`로 얻는다. 줄 맨 앞에서 시작하는 블록의 `(언어 표시, 내용)` 목록이다.
     - `README.md`의 `json` 코드 블록 가운데 `"permissions"`가 든 첫 블록을 `json.loads`한다. 그 `permissions.allow`의 집합이 `{PLUGIN_PREFIX + n for n, spec in TOOLS.items() if spec.read_only}`와 같다.
     - 아래 문자열이 각각 `README.md`의 코드 블록 안에 있다: `git clone {REPO_URL}.git`, `claude plugin marketplace add ./Ableton_for_claude_code`, `claude plugin marketplace add {REPO_SLUG}`, `claude plugin install ableton-cc@ableton-cc`, `/ableton-cc:setup`, `bash ./Ableton_for_claude_code/scripts/install.sh --uninstall`, `claude plugin validate .`.
-    - README 세 파일, `plugin.json`, `marketplace.json`에서 문자열 `ableton-cc@ableton-cc`, `REPO_URL`, `DONATE_URL`을 지운 글에 이메일 꼴(`[A-Za-z0-9.+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.]+`), `github.com`, `http`가 없다.
+    - README 세 파일, `plugin.json`, `marketplace.json`에서 문자열 `ableton-cc@ableton-cc`, `REPO_URL`, `DONATE_URL`, `DEMO_URL`을 지운 글에 이메일 꼴(`[A-Za-z0-9.+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.]+`), `github.com`, `http`가 없다.
 13. `test_readme_translations`
     - 세 파일 각각의 `fenced(text)`가 `README.md`의 것과 같다(개수, 순서, 언어 표시, 내용).
     - `##`와 `###` 제목의 수가 `README.md`와 같다.
     - 셋째 줄에 `READMES`의 자기 값이 있다. 그 줄에 다른 두 파일로 가는 링크(`](파일 이름)`)가 있고 자기 파일로 가는 링크는 없다.
     - `assets/donate-qr.png`가 있다. 세 파일 각각에 `DONATE_URL`로 가는 링크와 `assets/donate-qr.png` 이미지 참조가 있다.
+    - `assets/demo.mp4`의 다섯째부터 여덟째 바이트(`[4:8]`)가 `ftyp`다.
+    - 세 파일 각각에 `f"\n\n{DEMO_URL}\n\n"`이 있다. 데모 주소가 빈 줄 사이에 혼자 있다는 뜻이다. 세 파일 각각에 `](assets/demo.mp4)`도 있다.
 
 실행: `cd mcp_server && uv run pytest`(전체), `uv run pytest tests/test_plugin.py`(이 파일만). 기존 테스트 수는 줄지 않는다.
 
@@ -388,12 +404,12 @@ PROJECT_SKILLS = {"ableton-compose", "ableton-mix", "ableton-sound-design", "arr
 | 항목 | 검증 방법 | 실패할 때 |
 |---|---|---|
 | 플러그인으로 연 세션의 `/mcp`에 서버가 뜨고 도구 56개가 보이는지 | 다른 폴더에서 `claude --plugin-dir <레포>` → `/mcp` | `uv` 경로와 첫 실행 시간을 확인한다. `api-findings.md`에 적는다 |
-| `/ableton-cc:setup`에서 `${CLAUDE_PLUGIN_ROOT}`가 경로로 바뀌는지, 캐시 설치에서 `--copy`를 고르는지 | 스킬을 실행해 명령에 절대 경로가 보이는지 본다. 권장 경로에서는 그 경로가 캐시 사본이 아니라 받은 폴더여야 한다 | 권장 경로는 README의 직접 명령을 쓴다(7절 4번). 빠른 설치에는 받은 폴더가 없으므로 README에서 권장 경로로 안내한다 |
+| `/ableton-cc:setup`에서 `${CLAUDE_PLUGIN_ROOT}`가 경로로 바뀌는지, 캐시 설치에서 `--copy`를 고르는지 | 스킬을 실행해 명령에 절대 경로가 보이는지 본다. 권장 경로에서는 그 경로가 캐시 사본이 아니라 받은 폴더여야 한다 | 권장 경로는 README의 직접 명령을 쓴다(7절 5번). 빠른 설치에는 받은 폴더가 없으므로 README에서 권장 경로로 안내한다 |
 | hook이 실제로 확인 창을 띄우는지 | "Drums 트랙 지워줘" → 확인 창과 사유 문장이 보인다 | matcher와 출력 형식을 다시 본다. 3번 고쳐도 안 되면 에스컬레이션 |
 | 사용자가 그 도구를 `allow`에 넣었거나 권한 건너뛰기 모드일 때도 hook의 `"ask"`가 묻는지 | 삭제 도구를 `allow`에 넣고 위를 반복한다 | README 세 파일의 권한 절에 한계를 적는다 |
 | `onFailure: "block"`을 검사기와 실행기가 받아들이는지 | 10절 1번, 그리고 위 확인 | 필드를 뺀다(5절) |
 | 플러그인 에이전트의 `tools:`가 플러그인 접두사 이름을 받아들이는지 | "ableton-cc:session-auditor로 세트 점검해줘" → `get_session_overview`가 불리고 쓰기 도구는 불리지 않는다 | 도구가 하나도 없으면 planner에게 돌려보낸다. `tools:`를 빼는 방법은 읽기 전용 보장이 깨지므로 쓰지 않는다 |
-| 프로젝트와 플러그인이 함께 읽힐 때 서버와 스킬이 두 벌이 되는지, `--scope local`로 꺼지는지 | 레포에서 세션을 열어 `/mcp`를 본다 | README 세 파일의 9절 문구를 고친다 |
+| 프로젝트와 플러그인이 함께 읽힐 때 서버와 스킬이 두 벌이 되는지, `--scope local`로 꺼지는지 | 레포에서 세션을 열어 `/mcp`를 본다 | README 세 파일의 "이 레포 안에서 작업할 때" 절(7절 10번) 문구를 고친다 |
 | Live 쪽 동작(Control Surface, 소리). 복사로 설치한 Remote Script도 포함한다 | 기존 `docs/` 절차 | 이 설계의 범위가 아니다 |
 
 ### 패널과 `ABLETON_CC_ROOT` (지금의 입장)
@@ -412,13 +428,14 @@ PROJECT_SKILLS = {"ableton-compose", "ableton-mix", "ableton-sound-design", "arr
 
 ### 범위 밖이고 정해지지 않은 것
 
-- 아이콘, 공개 마켓플레이스 목록 등록. `claude plugin validate --profile directory`는 통과 기준이 아니다.
+- 아이콘, 공개 마켓플레이스 목록 등록. `claude plugin validate --profile directory`는 통과 기준이 아니다. 등록할 때 다시 볼 것에 `assets/demo.mp4`와 README의 데모 주소가 더해졌다(1절).
 - 플러그인 사용자를 위한 모델 기본값. 플러그인은 모델을 정하지 않는다.
 
 ## 12. 버전 규칙
 
 - `plugin.json`의 `version`과 `mcp_server/pyproject.toml`의 `version`은 항상 같다(`test_version_matches_server`).
 - 플러그인에 실리는 것(MCP 도구, 스킬, 에이전트, hook, Remote Script)이 바뀌어 `main`에 들어갈 때 두 값을 함께 올린다. 캐시 설치가 쓰는 `scripts/install.sh`, `catalog/`, `.amxd`가 바뀔 때도 올린다. 문서와 테스트만 바뀌면 올리지 않는다.
+- `assets/` 아래 파일(데모 영상, 후원 QR 이미지)은 문서다. 이 파일만 바뀌면 올리지 않는다. README의 데모 주소와 `DEMO_URL`을 바꾸는 것도 문서와 테스트의 변경이므로 올리지 않는다. 데모를 더한 커밋도 `0.2.0` 그대로다.
 - 로컬 설치는 `version`으로 고정되지 않는다. 받은 폴더에서 읽히므로 `git pull`이 곧 업데이트다(11절 확인 5번). GitHub 주소로 받은 설치는 `version`이 받는 판을 정한다. 버전을 올리지 않은 커밋은 그 사용자에게 전달되지 않는다(11절 확인 6번).
 - bridge 버전(`config.py`, 0.3.0)은 따로 간다.
 
