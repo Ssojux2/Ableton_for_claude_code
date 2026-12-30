@@ -317,6 +317,12 @@ export function echoContent(content: ContentBlock[]): ContentBlock[] {
   return content.filter((b, i) => i >= last || b.type === "text");
 }
 
+/** The API refused the request itself (invalid or too large): sending the same history again fails again. */
+function isRejectedRequest(e: unknown): boolean {
+  const status = (e as { status?: unknown })?.status;
+  return status === 400 || status === 413;
+}
+
 function apiErrorMessage(e: unknown): string {
   const status = (e as { status?: unknown })?.status;
   const msg = errorMessage(e);
@@ -339,7 +345,7 @@ export class Agent {
   private readonly hooks: AgentHooks;
   private readonly timeouts: AgentTimeouts;
 
-  /** Conversation history: append-only, assistant content passed back unchanged. */
+  /** Conversation history: append-only (except a user message the API rejected, see runOne), assistant content passed back unchanged. */
   readonly messages: MessageParam[] = [];
   private transcript: HistoryItem[] = [];
   private openAssistant: { kind: "assistant"; text: string } | null = null;
@@ -545,12 +551,23 @@ export class Agent {
     const ac = new AbortController();
     this.ac = ac;
     this.interrupting = false;
+    const turnStart = this.messages.length;
     try {
       await this.turn(item.text, ac, item.blocks, item.history);
     } catch (e) {
       if (!ac.signal.aborted) {
         this.log.error(`turn failed: ${errorMessage(e)}`);
-        this.emit({ type: "error", message: apiErrorMessage(e) });
+        let message = apiErrorMessage(e);
+        if (isRejectedRequest(e)) {
+          if (this.messages.length === turnStart + 1) {
+            // Only the user message was added: drop it, or every later request would carry it and fail too.
+            this.messages.length = turnStart;
+            message += " 이 메시지는 대화에서 뺐습니다. 다음 메시지도 같은 오류가 나면 New chat으로 다시 시작하세요.";
+          } else {
+            message += " 같은 오류가 계속 나면 New chat으로 다시 시작하세요.";
+          }
+        }
+        this.emit({ type: "error", message });
       }
     } finally {
       if (this.openAssistant) this.emit({ type: "assistant_done" });
@@ -658,10 +675,12 @@ export class Agent {
       }
 
       // Full content, so a compaction block goes back too (the API drops what came before it).
-      this.messages.push({ role: "assistant", content: echoContent(final.content) });
+      const content = echoContent(final.content);
+      this.messages.push({ role: "assistant", content });
       this.emit({ type: "assistant_done" });
 
-      const toolUses = final.content.filter((b): b is ToolUseBlock & ContentBlock => b.type === "tool_use");
+      // From the echoed content: a tool_use left out of the history must not run or get a tool_result.
+      const toolUses = content.filter((b): b is ToolUseBlock & ContentBlock => b.type === "tool_use");
 
       if (stop === "max_tokens") {
         const closed = toolUses.map((b) => ({ type: "tool_result", tool_use_id: b.id, content: CUT_OFF, is_error: true }) as ContentBlock);

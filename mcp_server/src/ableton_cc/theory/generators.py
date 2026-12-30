@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 
 from .chords import Chord
-from .rhythm import apply_swing, check_steps_per_beat, grid_hits, parse_grid, resolve_drum
+from .rhythm import apply_swing, check_steps_per_beat, grid_hits, parse_grid, resolve_drum, step_count
 from .scales import Key
 
 DEFAULT_MELODY_RHYTHM = "x.x.x.x.x.x.x.x."
@@ -103,7 +103,7 @@ def drum_notes(
 
 def _steps(steps_per_beat: int, duration: float) -> int:
     check_steps_per_beat(steps_per_beat)
-    n = round(duration * steps_per_beat)
+    n = step_count(duration, steps_per_beat)
     if n < 1:
         raise ValueError(f"duration {duration} is shorter than one step")
     return n

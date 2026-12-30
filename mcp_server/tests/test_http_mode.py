@@ -2,6 +2,7 @@
 
 import json
 import os
+import socket
 import threading
 import time
 import urllib.error
@@ -16,7 +17,7 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.shared._httpx_utils import create_mcp_http_client
 from test_tools import DESTRUCTIVE, EXPECTED_TOOL_COUNT
 
-from ableton_cc.http import build_http_app, watch_stdin
+from ableton_cc.http import _port_in_use, build_http_app, watch_stdin
 from ableton_cc.server import create_server, parse_args
 from ableton_cc.tools import TOOLS
 
@@ -201,3 +202,20 @@ def test_panel_policy_matches_settings():
     assert set(confirm) == ask_names == DESTRUCTIVE | {"lom_set", "lom_call"}
     assert set(confirm) <= set(TOOLS)
     assert len(TOOLS) == EXPECTED_TOOL_COUNT == 56
+
+
+def test_port_in_use_ignores_time_wait():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # like uvicorn
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        port = listener.getsockname()[1]
+        assert port not in RESERVED_PORTS
+        assert _port_in_use("127.0.0.1", port) is True
+        with socket.create_connection(("127.0.0.1", port), timeout=5) as conn:
+            accepted, _ = listener.accept()
+            accepted.close()  # the server closes first, so its end goes to TIME_WAIT
+            assert conn.recv(1) == b""
+        assert _port_in_use("127.0.0.1", port) is True  # still listening
+    time.sleep(0.05)
+    assert _port_in_use("127.0.0.1", port) is False

@@ -26,7 +26,7 @@ Gate = Annotated[float, Field(ge=0.05, le=1.0, description="note length as a fra
 Unit = Annotated[float, Field(ge=0.0, le=1.0)]
 Velocity = Annotated[int, Field(ge=1, le=127)]
 ChordList = Annotated[list[str], Field(min_length=1, max_length=64,
-                                       description='symbols ("Am7", "G7/B") or roman numerals ("ii7", "V7", "bVII")')]
+                                       description='symbols ("Am7", "G7/B") or roman numerals ("ii7", "V7", "bVII"; A minor: bVII = VII = G)')]
 
 # ------------------------------------------------------------------ parameter models
 
@@ -307,14 +307,23 @@ def run(ctx: Context, tool_name: str, args: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def expand_for_batch(ctx: Context, tool_name: str, params: dict[str, Any], index: int,
-                     key_cache: dict[str, Any]) -> tuple[dict[str, Any], int]:
-    """Replace a compose op inside `batch` by one notes.add op (same position, so $N stays valid)."""
-    where = f"ops[{index}] ({tool_name}): "
+def check_for_batch(tool_name: str, params: dict[str, Any], index: int, key_changed_at: int | None) -> _Compose:
+    """Validate a compose op inside `batch` without any bridge request."""
     p = _validate(tool_name, {k: v for k, v in params.items() if v is not None}, f"ops[{index}]: ")
     if p.clip is None or p.track is not None or p.slot is not None or p.arrangement_start is not None:
         raise ToolError(f'ops[{index}]: inside batch {tool_name} needs clip (use "$N.path" of a '
                         "create_*_clip op); nothing was run")
+    if key_changed_at is not None and p.key is None and needs_key(tool_name, p):
+        # Notes are generated before the batch runs, so the set would still have its old key.
+        raise ToolError(f"ops[{index}] ({tool_name}): ops[{key_changed_at}] changes the set's key in this batch; "
+                        "pass key=... (e.g. 'A minor') here. Nothing was run.")
+    return p
+
+
+def expand_for_batch(ctx: Context, tool_name: str, p: _Compose, index: int,
+                     key_cache: dict[str, Any]) -> tuple[dict[str, Any], int]:
+    """Replace a compose op inside `batch` by one notes.add op (same position, so $N stays valid)."""
+    where = f"ops[{index}] ({tool_name}): "
     key = _key_for(ctx, tool_name, p, key_cache)
     gen = _generate_or_error(tool_name, p, key, where)
     op = {"method": "notes.add", "params": {"clip": p.clip, "notes": gen["notes"], "replace": p.replace}}
@@ -372,6 +381,8 @@ def transform(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         diff = {}
         for f in TRANSFORM_FIELDS:
             new = after[f]
+            if abs(float(new) - float(before[f])) <= 1e-6:
+                continue  # untouched by the transforms: keep Live's exact value
             if f in ("pitch", "velocity"):
                 new = int(round(new))
             else:
@@ -382,9 +393,9 @@ def transform(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             changed_fields.update(diff)
             changes.append({"id": before["id"], **diff})
     if a["preview"]:
-        return {"count": len(original), "changed": len(changes), "notes": [
-            {"id": n["id"], "pitch": int(round(n["pitch"])), "start": round(max(0.0, n["start"]), 4),
-             "duration": round(n["duration"], 4), "velocity": int(round(n["velocity"]))} for n in notes]}
+        by_id = {c["id"]: c for c in changes}
+        return {"count": len(original), "changed": len(changes),
+                "notes": [{**n, **by_id.get(n["id"], {})} for n in original]}
     if not changes:
         return {"modified": 0, "changed_fields": []}
     result = forward(ctx, "notes.modify", {"clip": a["clip"], "notes": changes})
@@ -423,7 +434,7 @@ def register(mcp: MCPServer) -> None:
         humanize: Unit = 0.0,
         seed: int = 0,
     ) -> dict[str, Any]:
-        """Generate chord notes from symbols ("Am7", "G7/B") or roman numerals ("ii7", "V7", "bVII"; need key) with voicing and voice leading.
+        """Generate chord notes from symbols ("Am7", "G7/B") or roman numerals ("ii7", "V7", "bVII"; need key) with voicing and voice leading. Romans: plain numerals are the key's scale degrees; b/# shift a degree one semitone unless the scale already has it lowered/raised (A minor: bVII = VII = G, bVI = VI = F, #vii° = G#).
         key "A minor" (omit = set's key); low/high MIDI (60=C3); pattern grid: x=hit X=accent o=ghost 1-9=velocity .=rest _=tie.
         commit=false returns notes only; commit=true writes once (clip, or track+slot / track+arrangement_start): one undo step; batchable with clip."""
         return run(ctx, "compose_chords", locals())

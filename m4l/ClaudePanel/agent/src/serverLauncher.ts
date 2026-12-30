@@ -25,6 +25,11 @@ export function healthProof(token: string, nonce: string): string {
 
 let child: ChildProcess | null = null;
 
+/** A process killed by a signal has a signalCode and no exitCode. */
+function exited(c: ChildProcess): boolean {
+  return c.exitCode !== null || c.signalCode !== null;
+}
+
 export function readToken(tokenPath: string): string {
   try {
     const t = readFileSync(tokenPath, "utf8").trim();
@@ -77,7 +82,7 @@ export async function ensureMcpServer(cfg: LauncherConfig, log: Logger, pollMs =
   if (!cfg.spawn) throw new Error(NOT_REACHABLE);
   if (!cfg.root) throw new Error(`${NOT_REACHABLE} (ABLETON_CC_ROOT is not set; run scripts/install.sh)`);
 
-  if (!child || child.exitCode !== null || child.killed) {
+  if (!child || exited(child) || child.killed) {
     let logFd: number | "ignore" = "ignore";
     try {
       mkdirSync(cfg.logDir, { recursive: true });
@@ -104,7 +109,7 @@ export async function ensureMcpServer(cfg: LauncherConfig, log: Logger, pollMs =
     const health = await checkHealth(cfg.httpPort, token);
     if (health === "ok") return { spawned: true };
     if (health === "impostor") throw new Error(NOT_OURS);
-    if (child && child.exitCode !== null) {
+    if (child && exited(child)) {
       // Bind failure ("already running") or a crash: one last health check, then give up.
       const last = await checkHealth(cfg.httpPort, token);
       if (last === "ok") return { spawned: false };
@@ -117,7 +122,7 @@ export async function ensureMcpServer(cfg: LauncherConfig, log: Logger, pollMs =
 
 /** Closes the spawned server's stdin so it shuts down (used on exit). */
 export function stopSpawnedServer(): void {
-  if (child && child.exitCode === null) {
+  if (child && !exited(child)) {
     try {
       child.stdin?.end();
     } catch {

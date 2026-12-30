@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { connect } from "node:net";
 import { test } from "node:test";
 import WebSocket from "ws";
 import { HttpUi, parseUiMessage } from "../src/ui";
@@ -158,4 +159,31 @@ test("parseUiMessage: clipboard and image shapes", () => {
       { media_type: "", data: "" },
     ],
   });
+});
+
+/** Sends one request byte for byte (fetch normalizes the path and sets Host) and returns the status code. */
+function rawStatus(port: number, requestLine: string, host: string): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const s = connect(port, "127.0.0.1", () => s.write(`${requestLine}\r\nHost: ${host}\r\nConnection: close\r\n\r\n`));
+    let data = "";
+    s.on("data", (d) => (data += d));
+    s.on("end", () => resolve(Number(/^HTTP\/1\.1 (\d+)/.exec(data)?.[1])));
+    s.on("error", reject);
+    s.setTimeout(2000, () => s.destroy(new Error(`no answer to ${requestLine}`)));
+  });
+}
+
+test("HttpUi: an unparsable request target is a 400, a bad Host a 403, and the server keeps running", async () => {
+  const ui = new HttpUi({ html: "<p>x</p>" });
+  const { port } = await ui.start();
+  const host = `127.0.0.1:${port}`;
+  try {
+    assert.equal(await rawStatus(port, "GET // HTTP/1.1", host), 400);
+    assert.equal(await rawStatus(port, "GET / HTTP/1.1", host), 200);
+    assert.equal(await rawStatus(port, "GET / HTTP/1.1", "evil.example"), 403);
+    assert.equal(await rawStatus(port, "GET // HTTP/1.1", "evil.example"), 403, "Host is checked first");
+    assert.equal(await rawStatus(port, "GET / HTTP/1.1", host), 200);
+  } finally {
+    await ui.close();
+  }
 });

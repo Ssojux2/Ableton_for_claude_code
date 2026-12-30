@@ -141,3 +141,52 @@
 - 패널 health 확인 보안 수정: 패널은 서버가 토큰을 가졌다는 HMAC proof를 확인한 뒤에만 토큰을 보낸다(`3804999`, Live 확인).
 - Live 12.4.7에서 smoke 3종 재실행: `smoke_live` 31/31, `smoke_compose` 10/10, `smoke_sound` 32 pass / 0 fail / 11 info.
 - 트랙·씬 참조의 숫자 문자열(`"4"`, `" -1 "`)을 인덱스로 받는다(`handlers/common.py`). 오프라인 85개 통과, Live 12.4.7에서 읽기 호출로 확인.
+
+
+## 전체 점검과 수정 (2026-12-29)
+
+- 방법: 영역 셋(Remote Script, MCP 서버, 패널·스크립트)을 따로 검토해 재현된 결함만 골랐다. 구현은 Opus(effort high)가 했다. 고친 항목마다 수정 전 코드에서 실패하는 테스트를 먼저 넣었다.
+- Remote Script:
+  - `tracks.set`·`tracks.create`·`clips.set`·`clips.create_*`·`session.set`·`scenes.set`·`scenes.create`는 모든 값을 검증한 뒤에 쓴다. 전에는 오류를 내고도 앞쪽 값이 이미 바뀌어 있었다.
+  - NaN과 Infinity를 거부한다(`common._check`, `devices.set`, `lom.set`).
+  - 타임아웃 오류가 요청이 실행 전인지 실행 중인지 구분한다. 실행 중이면 `data.started = true`와 함께 상태를 다시 읽으라고 알린다. `begin_undo_step`이 실패해도 요청이 바로 오류로 끝난다.
+  - `notes.modify`는 같은 id가 두 번 오면 합치고, `notes.add`와 같은 범위를 검사한다.
+  - 기본 `lom.get`은 읽을 수 없는 속성을 건너뛴다(마스터·리턴 트랙의 `arm` 등).
+  - `tracks.duplicate`는 트랙이 둘 이상 늘어도 성공으로 본다(그룹 트랙).
+  - `control_surfaces`를 경로와 속성에서 막았다.
+  - 깊게 중첩된 JSON, 깨진 토큰 문자열, 예상 밖 예외에도 연결 스레드가 응답을 보낸다(`INTERNAL_ERROR`).
+- MCP 서버:
+  - 도구에 없는 인자를 거부한다. 스키마에 `additionalProperties: false`가 나가고, batch 안의 op도 인자 이름을 검사한다.
+  - batch 안에서 키를 바꾼 뒤 `key` 없는 `compose_*`가 오면 거부한다. 노트가 batch를 보내기 전에 만들어져 옛 키로 써지기 때문이다.
+  - `browser.*` 타임아웃을 25초로 올리고, 모든 메서드에서 클라이언트 타임아웃이 bridge 타임아웃 + 5초 이상인지 테스트로 고정했다.
+  - 1 MiB를 넘는 요청은 보내기 전에 거부하고 나눠 보내라고 알린다.
+  - `transform_notes`는 바뀐 필드만 보낸다.
+  - 분수 길이 코드에서 여분의 베이스 노트가 생기지 않고, 히트가 코드 끝을 넘지 않는다(swing 적용 전 기준).
+  - dim7의 7음을 9로 본다(`phase-2.md` 2.3절 한 줄 반영).
+  - `ableton-compose` 스킬의 마이너 진행 두 개를 `i VII VI V7`, `i VI III VII`로 고치고 b/# 규칙을 적었다. 전 표기는 A minor에서 F#·E·B 코드를 냈다.
+  - HTTP 모드의 포트 확인에 `SO_REUSEADDR`를 켰다. 종료 직후 약 30초 동안 다시 띄울 수 없던 문제다.
+- 패널·스크립트:
+  - 확인 카드가 `실행` 버튼에 포커스를 주지 않는다. 입력 중에 Space나 Enter로 삭제가 승인되던 문제다.
+  - 연결이 끊긴 도구 호출은 실행되지 않은 것이 확실하거나 읽기 전용일 때만 다시 보낸다. 그 밖에는 모델에게 상태를 다시 읽으라고 알린다. 재연결은 호출들이 하나를 공유한다.
+  - `GET //` 요청에 에이전트가 죽지 않는다.
+  - fallback 뒤에 기록에서 빠진 `tool_use`는 실행하지 않는다.
+  - API가 400·413으로 거부한 첫 요청의 사용자 메시지를 기록에서 뺀다.
+  - 시그널로 죽은 MCP 서버를 다시 띄운다.
+  - `install.sh`: env 파일 끝에 줄바꿈이 없어도 API 키 줄에 설정이 붙지 않는다. `--uninstall`은 Remote Script가 폴더여도 장치를 지운다.
+  - `live_log.sh`: Live 폴더가 없으면 안내를 낸다.
+- 자동 검증: Remote Script 오프라인 111개, MCP 392개(skip 9), `m4l/tests` 51개, node 29개, 패널 에이전트 91개, `scripts/tests/test_shell_scripts.sh` 22개 통과. `build.py --check` 깨끗함.
+- Live에서 확인하지 않은 것:
+  - smoke 3종. Remote Script가 바뀌었으므로 빈 세트에서 다시 돌린다.
+  - 마스터·리턴 트랙에서 실제로 오류를 내는 속성 목록, 그룹 트랙 복제 위치, `clips.set`에서 `looping`을 바꿀 때 루프 경계 검사
+  - 패널: `bash scripts/install.sh` 뒤 장치를 다시 올리고 `docs/panel-setup.md` 체크리스트 4a를 본다.
+- 손대지 않고 남긴 것:
+  - swing의 코드별 위상·겹침. 설계 변경이라 planner 몫이다.
+  - 기존 세션에서 요청마다 HMAC proof를 확인하는 것, 가격을 모르는 모델의 비용 표시($0.00), None인 객체 속성에 대한 `lom.set`, `tracks.set_routing`의 부분 쓰기, 포트가 잡혀 있을 때 bridge가 다시 시도하지 않는 것
+
+- 로마 숫자 b/# 규칙 변경(같은 날, 사용자 결정):
+  - 설계: `docs/design/phase-2.md` 2.3.1절과 12절(fable-planner). 구현은 Opus가 했다.
+  - 규칙: 숫자만 쓰면 키 스케일의 도수다. b는 스케일이 메이저보다 이미 내린 도수에는 다시 적용하지 않는다. #은 스케일이 이미 올린 도수에는 다시 적용하지 않는다(단3도 키는 자연단조 기준, 그 밖은 메이저 기준).
+  - 결과: A minor에서 `bVII` = G, `bVI` = F, `bIII` = C, `bII` = Bb, `#vii°` = G#dim이다. 메이저 키는 그대로다(C major의 `bVII` = Bb).
+  - 바꾼 곳: `theory/chords.py`(`_roman_interval`), `compose_chords` 설명, `ableton-compose` 스킬 4절. 스킬의 진행 표기 `i VII VI V7`, `i VI III VII`은 그대로 둔다.
+  - 자동 검증: MCP 507개 통과(skip 9), 패널 에이전트 91개 통과. 2.3.1절 표의 모든 칸이 공식과 맞았다.
+  - 반영: 열려 있는 MCP 서버와 패널 서버는 재시작해야 한다. 패널 장치는 `bash scripts/install.sh` 뒤 다시 올린다.

@@ -92,12 +92,9 @@ def modify(song, params):
                 continue
             if key not in MODIFIABLE:
                 raise invalid("notes[%d].%s cannot be modified" % (index, key))
-            fields[key] = common.require(change, key, MODIFIABLE[key])
-        if "pitch" in fields:
-            in_range("notes[%d].pitch" % index, fields["pitch"], 0, 127)
-        if "duration" in fields and fields["duration"] <= 0:
-            raise invalid("notes[%d].duration must be > 0" % index)
-        by_id[note_id] = fields
+            fields[key] = common.check_note_field("notes[%d]." % index, key,
+                                                  require(change, key, MODIFIABLE[key]))
+        by_id.setdefault(note_id, {}).update(fields)  # a repeated id merges; the later value wins
     notes = clip.get_notes_by_id(tuple(by_id))
     found = {n.note_id for n in notes}
     missing = [i for i in by_id if i not in found]

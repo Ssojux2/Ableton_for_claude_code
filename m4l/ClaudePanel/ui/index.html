@@ -357,7 +357,8 @@
     cards[id] = card;
     add(card);
     if (!pending) closeCard(card, "닫힘");
-    else btns[0].focus();
+    // Show the card, but leave the keyboard where it is: the user may be typing, and Space/Enter must not approve.
+    else log.scrollTop = log.scrollHeight;
   }
   function renderHistory(items) {
     log.innerHTML = "";

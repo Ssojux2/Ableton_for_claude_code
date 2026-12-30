@@ -461,8 +461,37 @@ def _routing_types(kind, midi):
     return [RoutingType("Master", 21, ["Track In"]), RoutingType("Sends Only", 22)]
 
 
+def _track_prop(name):
+    """Track property that raises RuntimeError (not AttributeError) on tracks that lack it, like Live."""
+    key = "_" + name
+
+    def read(self):
+        if name in self.unsupported:
+            raise RuntimeError("this track has no '%s' state" % name)
+        return getattr(self, key)
+
+    def write(self, value):
+        if name in self.unsupported:
+            raise RuntimeError("this track has no '%s' state" % name)
+        setattr(self, key, value)
+
+    return property(read, write)
+
+
+# Which properties raise on which track is taken from a report of Live's behaviour, not measured here.
+RETURN_UNSUPPORTED = ("arm", "playing_slot_index", "fired_slot_index")
+MASTER_UNSUPPORTED = RETURN_UNSUPPORTED + ("mute", "solo")
+
+
 @_live_class
 class Track(LiveObject, _DeviceContainer):
+    unsupported = ()
+    mute = _track_prop("mute")
+    solo = _track_prop("solo")
+    arm = _track_prop("arm")
+    playing_slot_index = _track_prop("playing_slot_index")
+    fired_slot_index = _track_prop("fired_slot_index")
+
     def __init__(self, song, name, midi=True, n_slots=8):
         self.canonical_parent = song
         self.name = name
@@ -612,6 +641,7 @@ class Song(LiveObject):
         self.master_track.can_be_armed = False
         self.master_track.no_input = True
         self.master_track.no_monitoring = True
+        self.master_track.unsupported = MASTER_UNSUPPORTED
         self.create_return_track().name = "A-Reverb"
         self.view = View(self)
         self.view.selected_track = self.tracks[0] if self.tracks else None
@@ -640,6 +670,8 @@ class Song(LiveObject):
     def create_return_track(self):
         track = Track(self, "R", False, 0)
         track.no_monitoring = True
+        track.can_be_armed = False
+        track.unsupported = RETURN_UNSUPPORTED
         self.return_tracks.append(track)
         for t in self.tracks + self.return_tracks:  # like Live: every track gets a send per return
             while len(t.mixer_device.sends) < len(self.return_tracks):
@@ -673,9 +705,17 @@ class Song(LiveObject):
             del track.clip_slots[index]
 
     def duplicate_track(self, index):
+        """A group is copied with its children, and the copy goes after the original's last child."""
         source = self.tracks[index]
-        copy = Track(self, source.name, source.has_midi_input, len(self.scenes))
-        self.tracks.insert(index + 1, copy)
+        originals = [source] + [t for t in self.tracks if t.group_track is source]
+        copies = []
+        for original in originals:
+            copy = Track(self, original.name, original.has_midi_input, len(self.scenes))
+            copy.is_foldable = original.is_foldable
+            if original is not source:
+                copy.is_grouped, copy.group_track = True, copies[0]
+            copies.append(copy)
+        self.tracks[index + len(originals):index + len(originals)] = copies
 
     def duplicate_scene(self, index):
         copy = Scene(self, self.scenes[index].name)
@@ -711,8 +751,19 @@ class Song(LiveObject):
         pass
 
 
+class ControlSurfaceProxy:
+    """Stands in for the Python control surfaces Live lists under live_app control_surfaces."""
+
+    def __init__(self):
+        self.canonical_parent = None
+        self.tick_count = 0
+
+
 @_live_class
 class Application(LiveObject):
+    def __init__(self):
+        self.control_surfaces = [ControlSurfaceProxy()]
+
     def get_major_version(self):
         return 12
 

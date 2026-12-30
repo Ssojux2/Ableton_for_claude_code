@@ -7,6 +7,8 @@ INDEX_RE = re.compile(r"^-?\d+$")
 MAX_TOKENS = 16
 MAX_DEPTH = 12
 ROOTS = ("live_set", "live_app")
+# live_app control_surfaces holds the Python control surface objects, this bridge included.
+DENIED_NAMES = ("control_surfaces",)
 
 # Parent kind -> attributes that may hold the child, in lookup order.
 CONTAINERS = {
@@ -28,7 +30,15 @@ class PathError(ValueError):
 def check_name(name):
     if not NAME_RE.match(name) or name.endswith("_listener"):
         raise PathError("invalid name %r" % name)
+    if name in DENIED_NAMES:
+        raise PathError("'%s' is not accessible" % name)
     return name
+
+
+def is_hidden(name):
+    """Members that lom.describe and default summaries never read or list."""
+    return (name.startswith("_") or name.endswith("_listener") or name == "canonical_parent"
+            or name in DENIED_NAMES)
 
 
 def is_sequence(value):

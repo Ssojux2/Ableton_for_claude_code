@@ -5,6 +5,8 @@ properties may be read and written (Live itself refuses invalid writes). Methods
 called when they are in CALL_ALLOWLIST, which also says how each argument is converted.
 """
 
+import math
+
 from .. import lom_path
 from ..serialize import is_enum, to_json
 from . import common
@@ -89,7 +91,7 @@ def _summary_props(obj):
             return SUMMARY_PROPS[kind].split()
     names = []
     for name in sorted(dir(obj)):
-        if name.startswith("_") or name.endswith("_listener") or name == "canonical_parent":
+        if lom_path.is_hidden(name):
             continue
         try:
             value = getattr(obj, name)
@@ -180,16 +182,21 @@ def register(dispatcher, surface, logger):
         if not hasattr(obj, "canonical_parent") and not lom_path.is_sequence(obj):
             return {"path": path, "type": lom_path.type_name(obj), "value": to_json(obj, song)}
         requested = opt(params, "props", "list")
-        # Default summaries skip properties this Live version lacks; explicit ones must exist.
-        props = requested or [n for n in _summary_props(obj) if hasattr(obj, n)]
         out = {}
-        for name in props:
+        for name in requested or _summary_props(obj):
             if not isinstance(name, str):
                 raise invalid("props: expected strings")
             try:
-                out[name] = to_json(_read_prop(obj, name), song)
-            except lom_path.PathError as e:
-                raise invalid(str(e))
+                value = _read_prop(obj, name)
+            except Exception as e:
+                # Default summaries skip properties this Live version lacks or this object refuses (the
+                # master track raises on `arm`); explicit ones must be readable.
+                if not requested:
+                    continue
+                if isinstance(e, lom_path.PathError):
+                    raise invalid(str(e))
+                raise
+            out[name] = to_json(value, song)
         if lom_path.type_name(obj) == "DeviceParameter":
             out["text"] = obj.str_for_value(obj.value)
             if obj.is_quantized:
@@ -202,6 +209,8 @@ def register(dispatcher, surface, logger):
         if "value" not in params or params["value"] is None:
             raise invalid("value is required")
         value = params["value"]
+        if isinstance(value, float) and not math.isfinite(value):
+            raise invalid("value: expected a finite number, got %s" % value)
         try:
             current = _read_prop(obj, prop)
         except lom_path.PathError as e:
@@ -253,7 +262,7 @@ def register(dispatcher, surface, logger):
             raise invalid("nothing at '%s'" % path)
         props = []
         for name in sorted(dir(obj)):
-            if name.startswith("_") or name.endswith("_listener") or name == "canonical_parent":
+            if lom_path.is_hidden(name):
                 continue
             try:
                 value = getattr(obj, name)

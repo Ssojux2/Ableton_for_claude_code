@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import type {
   AgentEvent,
   AnthropicLike,
@@ -5,6 +6,7 @@ import type {
   McpLike,
   StreamEventLike,
   MessageLike,
+  MessageParam,
   RequestOptions,
   RequestParams,
   StreamLike,
@@ -123,6 +125,26 @@ export class FakeUi {
   ofType<T extends AgentEvent["type"]>(type: T): Extract<AgentEvent, { type: T }>[] {
     return this.events.filter((e) => e.type === type) as Extract<AgentEvent, { type: T }>[];
   }
+}
+
+/**
+ * The API rejects a request unless every tool_use is answered in the next message, and every
+ * tool_result answers a tool_use of the message before it.
+ */
+export function assertToolPairs(messages: MessageParam[]): void {
+  const ids = (m: MessageParam | undefined, role: MessageParam["role"], type: string, key: string): string[] =>
+    m?.role === role ? m.content.filter((b) => b.type === type).map((b) => String(b[key])) : [];
+  for (let i = 0; i <= messages.length; i++) {
+    const uses = ids(messages[i - 1], "assistant", "tool_use", "id");
+    const results = ids(messages[i], "user", "tool_result", "tool_use_id");
+    assert.deepEqual(results.sort(), uses.sort(), `tool_result ids of message ${i} match the tool_use ids before it`);
+  }
+}
+
+/** assertToolPairs on every request that was sent and on the history as it stands now. */
+export function assertHistoryValid(client: FakeClient, agent: { messages: MessageParam[] }): void {
+  for (const c of client.calls) assertToolPairs(c.params.messages);
+  assertToolPairs(agent.messages);
 }
 
 const read = { readOnlyHint: true };

@@ -2,8 +2,11 @@ import pytest
 
 from ableton_cc.theory import (
     QUALITIES,
+    SCALES,
     Chord,
+    Key,
     chord_from_roman,
+    key_from_intervals,
     parse_chord,
     parse_chord_or_roman,
     parse_key,
@@ -62,6 +65,10 @@ def test_chord_degrees():
     assert parse_chord("Cmaj7").seventh() == 11
     assert parse_chord("Csus4").third() is None
     assert parse_chord("C").seventh() is None
+    assert parse_chord("Bdim7").seventh() == 9
+    assert parse_chord("Bm7b5").seventh() == 10
+    for sixth in ("C6", "Am6", "C6/9"):  # 9 is a sixth here, not a diminished seventh
+        assert parse_chord(sixth).seventh() is None
     assert parse_chord("Cdim").fifth() == 6
     assert parse_chord("Am7").pitch_classes() == (9, 0, 4, 7)
 
@@ -107,6 +114,88 @@ def test_roman_a_minor():
     assert (vi.root, vi.intervals) == (5, (0, 4, 7))
     i = chord_from_roman("i", A_MINOR)
     assert (i.root, i.intervals) == (9, (0, 3, 7))
+
+
+# --- roman accidentals: the expected roots of phase-2.md 2.3.1 ---
+
+ACCIDENTAL_NUMERALS = ("bII", "bIII", "bV", "bVI", "bVII", "#IV", "#vi°", "#vii°")
+ACCIDENTAL_ROOTS = {  # key -> root pitch class per numeral above
+    "C major": (1, 3, 6, 8, 10, 6, 10, 0),
+    "A minor": (10, 0, 3, 5, 7, 3, 6, 8),
+    "A harmonic minor": (10, 0, 3, 5, 7, 3, 6, 8),
+    "A melodic minor": (10, 0, 3, 5, 7, 3, 6, 8),
+    "D Dorian": (3, 5, 8, 10, 0, 8, 11, 1),
+    "E Phrygian": (5, 7, 10, 0, 2, 10, 1, 3),
+    "F Lydian": (6, 8, 11, 1, 3, 11, 3, 5),
+    "G Mixolydian": (8, 10, 1, 3, 5, 1, 5, 6),
+}
+
+
+@pytest.mark.parametrize(
+    ("key", "numeral", "root"),
+    [(key, n, root) for key, roots in ACCIDENTAL_ROOTS.items() for n, root in zip(ACCIDENTAL_NUMERALS, roots, strict=True)]
+    + [
+        ("E Locrian", "bV", 10),
+        ("E Locrian", "bII", 5),
+        ("C Lydian", "#IV", 6),
+        ("E Phrygian", "#II", 6),
+        ("F Lydian", "bIV", 10),
+        ("C Lydian Augmented", "bV", 7),
+        ("C Lydian Augmented", "#V", 8),
+    ],
+)
+def test_roman_accidental_roots(key, numeral, root):
+    assert chord_from_roman(numeral, parse_key(key)).root == root
+
+
+@pytest.mark.parametrize(
+    ("key", "numeral", "root"),
+    [
+        ("A minor", "III", 0),
+        ("A minor", "VI", 5),
+        ("A minor", "VII", 7),
+        ("A harmonic minor", "VII", 8),
+        ("A harmonic minor", "vii°", 8),
+        ("A melodic minor", "VI", 6),
+        ("A melodic minor", "VII", 8),
+    ],
+)
+def test_roman_plain_numerals_are_scale_degrees(key, numeral, root):
+    assert chord_from_roman(numeral, parse_key(key)).root == root
+
+
+def test_roman_accidental_keeps_quality():
+    for numeral, root, intervals in [
+        ("bVII7", 7, (0, 4, 7, 10)),
+        ("bvii", 7, (0, 3, 7)),
+        ("#vii°7", 8, (0, 3, 6, 9)),
+        ("bIIImaj7", 0, (0, 4, 7, 11)),
+    ]:
+        chord = chord_from_roman(numeral, A_MINOR)
+        assert (chord.root, chord.intervals) == (root, intervals), numeral
+    assert chord_from_roman("bVII", A_MINOR).symbol == "G"
+
+
+def test_roman_accidentals_use_intervals_not_name():
+    key = key_from_intervals(9, [0, 2, 3, 5, 7, 8, 10], "Custom")
+    assert chord_from_roman("bVII", key).root == 7
+    assert chord_from_roman("#vii°", key).root == 8
+
+
+@pytest.mark.parametrize("root", [0, 9])
+@pytest.mark.parametrize("scale", [name for name, ivs in SCALES.items() if len(ivs) == 7])
+def test_roman_accidental_invariants(scale, root):
+    key = Key(root, SCALES[scale], scale)
+    for degree, numeral in enumerate(["I", "II", "III", "IV", "V", "VI", "VII"], start=1):
+        plain = chord_from_roman(numeral, key).root
+        flat = chord_from_roman("b" + numeral, key).root
+        sharp = chord_from_roman("#" + numeral, key).root
+        assert plain == key.degree_pitch_class(degree)
+        lowered, raised = (plain - 1) % 12, (plain + 1) % 12
+        if scale == "Major":
+            assert (flat, sharp) == (lowered, raised), numeral
+        else:
+            assert flat in (plain, lowered) and sharp in (plain, raised), numeral
 
 
 def test_roman_errors():
@@ -157,6 +246,7 @@ def test_voice_more():
     assert voice(c, "close", inversion=2, low=60) == [67, 72, 76]
     assert voice(c, "close", inversion=3, low=60) == [60, 64, 67]  # k mod n
     assert voice(parse_chord("Csus4"), "shell", low=60) == [60, 65, 67]
+    assert voice(parse_chord("Bdim7"), "shell", low=48) == [59, 62, 68]  # B D G#
     assert voice(parse_chord("C"), "shell", low=60) == [60, 64, 67]
     # slash bass at the bottom, the rest above it
     assert voice(parse_chord("C/E"), "close", low=48, high=72) == [52, 60, 64, 67]

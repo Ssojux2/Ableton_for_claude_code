@@ -104,38 +104,43 @@ def state(song):
 
 
 def set_state(song, params):
+    writes = []
     if has(params, "tempo"):
-        song.tempo = in_range("tempo", require(params, "tempo", "float"), 20.0, 999.0)
+        writes.append((song, "tempo", in_range("tempo", require(params, "tempo", "float"), 20.0, 999.0)))
     if has(params, "signature_numerator"):
-        song.signature_numerator = in_range("signature_numerator", require(params, "signature_numerator", "int"), 1, 99)
+        writes.append((song, "signature_numerator",
+                       in_range("signature_numerator", require(params, "signature_numerator", "int"), 1, 99)))
     if has(params, "signature_denominator"):
         denominator = require(params, "signature_denominator", "int")
         if denominator not in (1, 2, 4, 8, 16):
             raise invalid("signature_denominator must be 1, 2, 4, 8 or 16")
-        song.signature_denominator = denominator
+        writes.append((song, "signature_denominator", denominator))
     if has(params, "metronome"):
-        song.metronome = require(params, "metronome", "bool")
+        writes.append((song, "metronome", require(params, "metronome", "bool")))
     if has(params, "loop_start"):
-        song.loop_start = in_range("loop_start", require(params, "loop_start", "float"), 0.0)
+        writes.append((song, "loop_start", in_range("loop_start", require(params, "loop_start", "float"), 0.0)))
     if has(params, "loop_length"):
         length = require(params, "loop_length", "float")
         if length <= 0:
             raise invalid("loop_length must be > 0")
-        song.loop_length = length
+        writes.append((song, "loop_length", length))
     if has(params, "loop"):
-        song.loop = require(params, "loop", "bool")
+        writes.append((song, "loop", require(params, "loop", "bool")))
     if has(params, "record_mode"):
-        song.record_mode = require(params, "record_mode", "bool")
+        writes.append((song, "record_mode", require(params, "record_mode", "bool")))
     if has(params, "root_note"):
-        song.root_note = in_range("root_note", require(params, "root_note", "int"), 0, 11)
+        writes.append((song, "root_note", in_range("root_note", require(params, "root_note", "int"), 0, 11)))
     if has(params, "scale_name"):
-        song.scale_name = require(params, "scale_name", "str")
+        writes.append((song, "scale_name", require(params, "scale_name", "str")))
     if has(params, "position"):
-        song.current_song_time = in_range("position", require(params, "position", "float"), 0.0)
+        writes.append((song, "current_song_time", in_range("position", require(params, "position", "float"), 0.0)))
     if has(params, "selected_track"):
-        song.view.selected_track = common.resolve_track(song, require(params, "selected_track", "ref"))
+        writes.append((song.view, "selected_track",
+                       common.resolve_track(song, require(params, "selected_track", "ref"))))
     if has(params, "selected_scene"):
-        song.view.selected_scene = common.resolve_scene(song, require(params, "selected_scene", "ref"))
+        writes.append((song.view, "selected_scene",
+                       common.resolve_scene(song, require(params, "selected_scene", "ref"))))
+    common.apply_writes(writes)
     out = state(song)
     pending = {key: params[key] for key in DEFERRED if has(params, key)}
     if pending:

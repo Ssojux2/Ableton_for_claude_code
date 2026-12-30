@@ -38,6 +38,8 @@ def invalid(message):
 def _check(key, value, kind):
     if not _KIND_CHECKS[kind](value):
         raise invalid("%s: expected %s, got %s" % (key, kind, type(value).__name__))
+    if isinstance(value, float) and not math.isfinite(value):  # json.loads accepts NaN and Infinity
+        raise invalid("%s: expected a finite number, got %s" % (key, value))
     return float(value) if kind == "float" else value
 
 
@@ -56,6 +58,12 @@ def opt(params, key, kind, default=None):
 
 def has(params, key):
     return params.get(key) is not None
+
+
+def apply_writes(writes):
+    """Set [(object, attribute, value)] in order; build the whole list (validating) before calling this."""
+    for obj, attr, value in writes:
+        setattr(obj, attr, value)
 
 
 def in_range(key, value, low=None, high=None):
@@ -440,7 +448,7 @@ def value_from_spec(param, spec, label=None):
         return high if spec else low
     if isinstance(spec, (int, float)):
         value = float(spec)
-        if value < low or value > high:
+        if not low <= value <= high:  # also catches NaN
             raise invalid("%s = %s out of range [%s, %s] (use {\"text\": \"...\"} for display units)" % (
                 label, spec, low, high))
         return value
@@ -627,6 +635,17 @@ def routing_summary(track):
 
 
 MAX_NOTES = 4096
+# Note field -> (low, high), for notes.add and notes.modify; duration is checked separately (> 0).
+NOTE_RANGES = {"pitch": (0, 127), "start": (0.0, None), "velocity": (1.0, 127.0), "probability": (0.0, 1.0),
+               "velocity_deviation": (-127.0, 127.0), "release_velocity": (0.0, 127.0)}
+
+
+def check_note_field(label, key, value):
+    if key == "duration" and value <= 0:
+        raise invalid(label + "duration must be > 0")
+    if key in NOTE_RANGES:
+        in_range(label + key, value, *NOTE_RANGES[key])
+    return value
 
 
 def note_spec(note, index=0):
@@ -634,22 +653,16 @@ def note_spec(note, index=0):
     if not isinstance(note, dict):
         raise invalid("notes[%d]: expected an object" % index)
     label = "notes[%d]." % index
-    pitch = in_range(label + "pitch", require(note, "pitch", "int"), 0, 127)
-    start = in_range(label + "start", require(note, "start", "float"), 0.0)
-    duration = require(note, "duration", "float")
-    if duration <= 0:
-        raise invalid(label + "duration must be > 0")
     kwargs = {
-        "pitch": pitch,
-        "start_time": start,
-        "duration": duration,
-        "velocity": in_range(label + "velocity", opt(note, "velocity", "float", 100.0), 1.0, 127.0),
+        "pitch": check_note_field(label, "pitch", require(note, "pitch", "int")),
+        "start_time": check_note_field(label, "start", require(note, "start", "float")),
+        "duration": check_note_field(label, "duration", require(note, "duration", "float")),
+        "velocity": check_note_field(label, "velocity", opt(note, "velocity", "float", 100.0)),
         "mute": opt(note, "mute", "bool", False),
     }
-    for key, low, high in (("probability", 0.0, 1.0), ("velocity_deviation", -127.0, 127.0),
-                           ("release_velocity", 0.0, 127.0)):
+    for key in ("probability", "velocity_deviation", "release_velocity"):
         if has(note, key):
-            kwargs[key] = in_range(label + key, opt(note, key, "float"), low, high)
+            kwargs[key] = check_note_field(label, key, opt(note, key, "float"))
     return Live.Clip.MidiNoteSpecification(**kwargs)
 
 

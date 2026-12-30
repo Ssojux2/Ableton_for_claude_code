@@ -12,11 +12,6 @@ def _positive(params, key):
     return value
 
 
-def _name(clip, params):
-    if has(params, "name"):
-        clip.name = require(params, "name", "str")
-
-
 def create_session(song, params):
     track = common.resolve_track(song, require(params, "track", "ref"))
     slot_index = require(params, "slot", "int")
@@ -27,13 +22,15 @@ def create_session(song, params):
     if slot_index < 0 or slot_index >= len(slots):
         raise invalid("slot %d out of range (%d slots)" % (slot_index, len(slots)))
     slot = slots[slot_index]
+    name = opt(params, "name", "str")  # checked before the old clip is deleted
     if slot.has_clip:
         if not opt(params, "replace", "bool", False):
             raise invalid("slot %d already has a clip; pass replace=true to overwrite" % slot_index)
         slot.delete_clip()
     slot.create_clip(length)
     clip = slot.clip
-    _name(clip, params)
+    if name is not None:
+        clip.name = name
     return common.clip_summary(clip, song)
 
 
@@ -43,8 +40,10 @@ def create_arrangement(song, params):
     length = _positive(params, "length_beats")
     if not track.has_midi_input:
         raise invalid("arrangement MIDI clips need a MIDI track")
+    name = opt(params, "name", "str")
     clip = track.create_midi_clip(start, length)
-    _name(clip, params)
+    if name is not None:
+        clip.name = name
     return common.clip_summary(clip, song)
 
 
@@ -56,38 +55,54 @@ def get(song, params):
     return out
 
 
-def _set_pair(clip, params, start_key, end_key):
-    """Write start/end in an order that never makes end <= start in between."""
-    new_start = opt(params, start_key, "float")
-    new_end = opt(params, end_key, "float")
-    if new_start is None and new_end is None:
+def _check_pair(clip, keys, pair):
+    """`pair` is (new start, new end), None where not given: the clip's current value then counts."""
+    if pair == (None, None):
         return
-    final_start = new_start if new_start is not None else getattr(clip, start_key)
-    final_end = new_end if new_end is not None else getattr(clip, end_key)
-    if final_end <= final_start:
-        raise invalid("%s must be greater than %s" % (end_key, start_key))
-    if new_end is not None and new_end > getattr(clip, start_key):
-        setattr(clip, end_key, new_end)
-        if new_start is not None:
-            setattr(clip, start_key, new_start)
-    else:
-        if new_start is not None:
-            setattr(clip, start_key, new_start)
-        if new_end is not None:
-            setattr(clip, end_key, new_end)
+    start, end = [new if new is not None else getattr(clip, key) for key, new in zip(keys, pair)]
+    if end <= start:
+        raise invalid("%s must be greater than %s" % (keys[1], keys[0]))
+
+
+def _write_pair(clip, keys, pair):
+    """Write start/end in an order that never makes end <= start in between."""
+    start, end = [(clip, key, new) for key, new in zip(keys, pair)]
+    end_first = pair[1] is not None and pair[1] > getattr(clip, keys[0])
+    common.apply_writes([w for w in ((end, start) if end_first else (start, end)) if w[2] is not None])
 
 
 def set_clip(song, params):
     clip = common.resolve_clip(song, require(params, "clip", "str"))
-    _name(clip, params)
+    writes = []
+    if has(params, "name"):
+        writes.append((clip, "name", require(params, "name", "str")))
     if has(params, "color_index"):
-        clip.color_index = in_range("color_index", require(params, "color_index", "int"), 0, 69)
-    if has(params, "looping"):
-        clip.looping = require(params, "looping", "bool")
-    _set_pair(clip, params, "loop_start", "loop_end")
-    _set_pair(clip, params, "start_marker", "end_marker")
-    if has(params, "muted"):
-        clip.muted = require(params, "muted", "bool")
+        writes.append((clip, "color_index", in_range("color_index", require(params, "color_index", "int"), 0, 69)))
+    looping = opt(params, "looping", "bool")
+    pairs = [(keys, tuple(opt(params, key, "float") for key in keys))
+             for keys in (("loop_start", "loop_end"), ("start_marker", "end_marker"))]
+    muted = opt(params, "muted", "bool")
+    was_looping = bool(clip.looping)
+    flips = looping is not None and looping != was_looping
+    for keys, pair in pairs:
+        # [unverified] loop_start/loop_end of an unlooped clip are the clip's start/end, so a bound that is
+        # not given may read differently once `looping` changes; those pairs are checked after it.
+        if not flips or None not in pair:
+            _check_pair(clip, keys, pair)
+    if looping is not None:
+        clip.looping = looping
+    if flips:
+        try:
+            for keys, pair in pairs:
+                _check_pair(clip, keys, pair)
+        except Exception:
+            clip.looping = was_looping
+            raise
+    common.apply_writes(writes)
+    for keys, pair in pairs:
+        _write_pair(clip, keys, pair)
+    if muted is not None:
+        clip.muted = muted
     return common.clip_summary(clip, song)
 
 

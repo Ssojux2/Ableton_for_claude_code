@@ -8,7 +8,7 @@ description: Ableton Live에서 코드·드럼·베이스·멜로디를 compose_
 ## 1. 워크플로
 
 1. `get_session_overview`로 템포, 키(scale), 트랙과 클립을 본다.
-2. 템포와 키를 정한다. 키를 세트에 쓰면(`set_session_state tempo root_note scale_name`) `compose_*`가 `key` 없이 세트 키를 따른다.
+2. 템포와 키를 정한다. 키를 세트에 쓰면(`set_session_state tempo root_note scale_name`) `compose_*`가 `key` 없이 세트 키를 따른다. 키 변경과 `compose_*`를 같은 batch에 넣을 때는 `compose_*`에 `key`를 직접 준다(노트는 batch를 보내기 전에 만들어진다).
 3. 트랙·클립 생성과 작곡은 **batch 하나**로 보낸다. 순서는 `create_track` → `create_session_clip track="$N.path"` → `compose_* clip="$M.path"`이다. batch 하나가 undo 한 단계라서 Cmd+Z 한 번에 모두 돌아간다. 템포 변경은 별도 요청이라 undo가 따로 된다.
 4. `get_clip`(note_count) 또는 `get_notes`로 결과를 확인한다.
 5. 사용자가 결과를 미리 보고 싶어 하면 `commit=false`(기본)로 preview를 먼저 보여 준다.
@@ -40,10 +40,10 @@ batch 안에서는 `compose_*`에 `clip`이 꼭 있어야 한다(`"$N.path"` 가
 
 ## 4. 이론 치트시트
 
-- 로마 숫자는 대소문자로 3도가 정해진다. 대문자는 장, 소문자는 단이다. `V7`은 속7, `v7`은 m7이다. 감화음은 `vii°`(`vii`만 쓰면 단3화음), 반감7은 `viiø`/`vii m7b5`다. `bVII`, `bVI`처럼 b/#을 붙일 수 있다. 로마 숫자는 7음 스케일 키에서만 된다.
+- 로마 숫자는 대소문자로 3도가 정해진다. 대문자는 장, 소문자는 단이다. `V7`은 속7, `v7`은 m7이다. 감화음은 `vii°`(`vii`만 쓰면 단3화음), 반감7은 `viiø`/`vii m7b5`다. 숫자만 쓰면 그 키 스케일의 도수다(A minor의 `VII` = G, `VI` = F, `III` = C). b/#은 그 도수를 반음 옮기지만, 스케일이 이미 내린 도수의 b와 이미 올린 도수의 #은 다시 적용하지 않는다. 그래서 A minor에서 `bVII` = `VII` = G, `bVI` = F, `bIII` = C이고, `bII` = Bb, `#vii°` = G#dim이다. b/#이 붙은 숫자는 하모닉·멜로딕 마이너 키에서도 같은 코드이고, 숫자만 쓴 `VII`·`VI`는 그 스케일을 따른다(A harmonic minor의 `VII` = G#). C major에서는 `bVII` = Bb, `bIII` = Eb다. 로마 숫자는 7음 스케일 키에서만 된다.
 - 보이싱: 패드·Rhodes는 `close` + `voice_leading`, 재즈 컴핑은 `drop2` 또는 `shell`, 신스 패드는 `spread`.
 - 레지스터(Live 60 = C3): 베이스 36~48, 코드 55~79, 멜로디 60~84, 킥 36(C1)·스네어 38·클로즈드햇 42·오픈햇 46.
-- 진행 예: 팝 `I V vi IV`, 재즈 `ii7 V7 Imaj7`, 안달루시안 `i bVII bVI V7`, 시티팝 `Imaj7 vi7 ii7 V7`, 마이너 `i iv v`, 로열로드 `IVmaj7 V7 iii7 vi7`.
+- 진행 예: 팝 `I V vi IV`, 재즈 `ii7 V7 Imaj7`, 안달루시안 `i VII VI V7`, 시티팝 `Imaj7 vi7 ii7 V7`, 마이너 `i iv v`, 로열로드 `IVmaj7 V7 iii7 vi7`.
 
 ## 5. 장르 템플릿
 
@@ -78,7 +78,7 @@ batch 안에서는 `compose_*`에 `clip`이 꼭 있어야 한다(`"$N.path"` 가
 ### 트랩 (140 BPM)
 
 - 드럼(`steps_per_beat=8`, 마디당 32스텝): kick `x...............x.......x.......`, snare `................X...............`, hh는 `x.x.x.x.x.x.x.x.xxxxx.x.x.x.x.x.`(롤 포함).
-- 808 베이스: `pattern="root"`, low 36, gate 1.0. 코드: `i bVI bIII bVII`, `voicing="spread"`, low 60.
+- 808 베이스: `pattern="root"`, low 36, gate 1.0. 코드: `i VI III VII`, `voicing="spread"`, low 60.
 
 ### 보사노바 (130 BPM)
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Agent, COMPACT_AT, COMPACT_BETA, FALLBACK_BETA, MAX_TOKENS, echoContent } from "../src/agent";
 import { PRICES } from "../src/cost";
-import { CFG, FakeClient, FakeMcp, FakeUi, msg, text, thinking, toolUse, TOOLS } from "./helpers";
+import { assertHistoryValid, CFG, FakeClient, FakeMcp, FakeUi, msg, text, thinking, toolUse, TOOLS } from "./helpers";
 
 function setup(steps: ConstructorParameters<typeof FakeClient>[0], cfg = CFG, mcp = new FakeMcp()) {
   const client = new FakeClient(steps);
@@ -171,4 +171,22 @@ test("fallback echo: non-text blocks before the last fallback block are not echo
   assert.deepEqual(out.map((b) => b.type), ["text", "fallback", "thinking", "text"]);
   const plain = [thinking("x"), text("a")];
   assert.equal(echoContent(plain), plain);
+});
+
+test("mid-output fallback: a tool_use dropped from the history is not executed either", async () => {
+  const first = msg(
+    [
+      thinking("old"),
+      toolUse("t_old", "set_track", { track: 0 }),
+      { type: "fallback", from: { model: "a" }, to: { model: "b" } },
+      text("다시 합니다"),
+      toolUse("t_new", "set_track", { track: 1 }),
+    ],
+    "tool_use",
+  );
+  const { client, agent, mcp, ui } = setup([first, msg([text("done")], "end_turn")]);
+  await agent.run("go");
+  assert.deepEqual(mcp.callsOf("set_track"), [{ name: "set_track", args: { track: 1 } }]);
+  assert.deepEqual(ui.ofType("tool_call").map((e) => e.id), ["t_new"]);
+  assertHistoryValid(client, agent);
 });

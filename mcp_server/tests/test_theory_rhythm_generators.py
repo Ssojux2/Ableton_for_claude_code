@@ -1,4 +1,5 @@
 import copy
+import math
 
 import pytest
 
@@ -252,3 +253,43 @@ def test_generators_do_not_mutate():
     saved = copy.deepcopy(voicings)
     chord_notes(cs, [4.0, 4.0], voicings, "x...", 4)
     assert voicings == saved
+
+
+# --- chord lengths that are not a whole number of steps ---
+
+
+@pytest.mark.parametrize("length", [4 / 3, 1.5, 2.5])
+@pytest.mark.parametrize("spb", [1, 2, 3, 4])
+def test_fractional_chord_lengths_stay_inside_their_chord(length, spb):
+    cs = chords("Am", "F", "G")
+    durations = [length] * 3
+    steps = math.ceil(length * spb - 1e-9)
+
+    def check(notes, hits_per_chord, voices=1):
+        assert len(notes) == 3 * hits_per_chord * voices
+        for i in range(3):
+            inside = [n for n in notes if i * length - 1e-6 <= n["start"] < (i + 1) * length - 1e-6]
+            assert len(inside) == hits_per_chord * voices
+            assert all(n["duration"] > 0 and n["start"] + n["duration"] <= (i + 1) * length + 1e-6 for n in inside)
+
+    check(bass_notes(cs, durations, steps_per_beat=spb, gate=1.0), 1)  # default "root"
+    for name, preset in BASS_PRESETS.items():
+        rhythm = preset(spb, length)
+        assert len(rhythm) == steps, name
+        check(bass_notes(cs, durations, None, rhythm, spb, gate=1.0), sum(ch in "158" for ch in rhythm))
+    voicings = voice_progression(cs, "close", 0, 55, 79)
+    check(chord_notes(cs, durations, voicings, "x", spb, gate=0.9), steps, voices=3)
+    check(chord_notes(cs, durations, voicings, "x_", spb, gate=1.0), math.ceil(steps / 2), voices=3)
+
+    melody = melody_notes(parse_key("A minor"), cs, durations, "x", spb, length, gate=1.0)
+    drums = drum_notes({"kick": "x"}, spb, length_beats=length, gate=1.0)
+    for notes in (melody, drums):
+        assert len(notes) == steps
+        assert all(n["start"] + n["duration"] <= length + 1e-6 for n in notes)
+
+
+def test_chord_hit_is_cut_at_the_chord_change():
+    cs = chords("C", "F")
+    voicings = [[60, 64, 67], [60, 65, 69]]
+    notes = [n for n in chord_notes(cs, [1.5, 1.5], voicings, "x", 1, gate=0.9) if n["pitch"] == 60]
+    assert [(n["start"], n["duration"]) for n in notes] == [(0.0, 0.9), (1.0, 0.5), (1.5, 0.9), (2.5, 0.5)]
