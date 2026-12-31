@@ -42,6 +42,7 @@ https://github.com/user-attachments/assets/8f1f248d-1953-4478-8940-0c5f51e7a64c
 - 既定の場所(`~/Music/Ableton/User Library`)にある User Library
 - `uv`。MCP サーバーの起動に使います。
 - Claude Code。2.1.358 で確認しました。確認用 hook が失敗したときにツール呼び出しを止める機能は 2.1.295 以降で動作します。
+- Anthropic API キーは不要です。プラグインは Claude Code の中で動き、Claude Code のログインをそのまま使います。任意のデバイスである Claude Panel だけが、自分の API キーを使います。
 - `git`。推奨のインストール方法で使います。
 
 ## インストール
@@ -239,7 +240,7 @@ claude plugin update ableton-cc@ableton-cc
 
 **AV Render と AV Send。** setup が Live のブラウザーの User Library > Presets > Audio Effects > Max Audio Effect にコピーします。`AV Render` は Main トラックに、`AV Send` は映像に出したいトラックに置きます。確認の手順は `docs/av-setup.md` にあります。
 
-**Claude Panel。** Live 内のチャットパネルです。Node.js でのビルドと、自分の Anthropic API キーが必要です。そのため、インストール方法 A でのみ使えます。手順は `docs/panel-setup.md` にあります。
+**Claude Panel。** Live 内のチャットパネルです。任意です。Live の外の Claude Code でも同じツールをすべて使えます。パネルは Node.js でビルドする必要があります。そのため、インストール方法 A でのみ使えます。パネルは自分の Anthropic API キーで動作し、料金はそのキーに請求されます。キーはパネルのチャットウィンドウの `API 키` ボタンから入力します。キーは macOS のキーチェーンに保存されます。手順は `docs/panel-setup.md` にあります。
 
 インストール方法 B で setup を実行したことがあり、パネルを使いたい場合は、次の順序で方法 A に移行します。
 

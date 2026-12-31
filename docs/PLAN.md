@@ -128,7 +128,8 @@ Live 패널 (M4L, Opus 5.5) ─HTTP─┘         └ theory/ 작곡 헬퍼, 장
   - 프롬프트 캐시를 위해 tools와 system은 고정한다(도구 목록은 정렬, 마지막에 `cache_control`). 세션 스냅샷은 사용자 메시지 쪽에 붙인다.
   - 사용량은 모델 단가(Opus 5.5: 입력 $4, 출력 $20, 캐시 읽기 $0.20 / 1M 토큰)로 계산해 턴·세션 비용을 화면에 보여준다.
 - 패널이 쓰는 모델은 설정값(`ABLETON_CC_MODEL`)으로 둔다. 기본은 `claude-opus-5-5`(effort high)다.
-- API 키는 macOS Keychain(`security find-generic-password -s ableton-cc -w`)이나 `~/.config/ableton-cc/env`에서 읽는다. `.amxd` 파일·레포·로그·UI에는 절대 넣지 않는다.
+- API 키는 패널만 쓴다. Live 밖에서 Claude Code로 쓸 때는 API 키가 필요 없다. 패널은 선택 사항이다.
+- 패널은 키를 환경 변수 `ANTHROPIC_API_KEY`, macOS Keychain(`security find-generic-password -s ableton-cc -w`), `~/.config/ableton-cc/env` 순서로 읽는다. 사용자는 키를 채팅 창의 키 설정에서 넣을 수 있고, 이때 키는 Keychain에 저장된다. 키는 장치를 다시 올리지 않고 바꿀 수 있다. 키는 `.amxd` 파일·Live 세트·레포·로그·대화 기록에 넣지 않는다. 채팅 창은 키를 받기만 하고 돌려받지 않는다(출처와 저장 여부만 본다). 상세는 `docs/design/phase-5.md` 10절이다.
 - 안전은 `.claude/settings.json`을 따른다: 읽기 전용은 자유, 파괴 도구와 `lom_set`/`lom_call`(`m4l/ClaudePanel/policy.json`, 테스트로 settings `ask`와 묶음)은 패널의 확인 버튼을 눌러야 실행된다. 턴당 도구 반복 30회, Stop 버튼, 요청·도구 타임아웃.
 
 ## 레포 구조
@@ -235,8 +236,9 @@ Ableton_CC/
 - MCP 서버 HTTP 모드: `ableton-cc-mcp --http`(127.0.0.1:8765 `/mcp`, 같은 `create_server()`, `~/.config/ableton-cc/token`을 Bearer로 요구, `/health`, `--exit-with-stdin`). stdio·`.mcp.json`은 불변. Remote Script 변경 없음, 새 도구 없음(56 유지)
 - 장치 `Claude Panel`: `m4l/spec/claude_panel.py`로 생성(AV 파이프라인 재사용, 파라미터 0개). 장치 뷰는 상태·비용·버튼 4개, 채팅은 `[p claude_chat]`의 `jweb`(미검증, 대안 기본 브라우저). 공유 파일은 추가만: `install.sh`의 `M4L_DEVICES` 2줄·env 블록, `extract_objects.py` NAMES, `maxpat.py`에 `ui()`·`subpatcher()`, `test_build.py` 한 줄
 - 에이전트(`m4l/ClaudePanel/agent/`, TypeScript, esbuild 단일 번들 `dist/agent.js`): MCP 클라이언트 → Claude 도구 변환(정렬·cache_control), 로컬 도구 `read_skill`, 절차 스킬 3개를 system에 내장, 세션 스냅샷은 user 턴, 루프 상한 30, 확인 카드(`policy.json` = settings `ask`), Stop, 턴·세션 비용. HTTP 서버가 없으면 `ABLETON_CC_UV`/`ABLETON_CC_ROOT`(install.sh가 env 파일에 기록)로 spawn
-- 키: Keychain → `~/.config/ableton-cc/env`. 로그는 `~/Library/Logs/ableton-cc/{panel,mcp-http}.log`
-- 테스트: `test_http_mode.py`(401·tools 56·CLI·stdin), `agent/test`(가짜 Anthropic·MCP: 요청 형식, append-only, 확인, stop_reason, abort, 비용), `test_panel_build.py`. Live 체크리스트 8개는 사용자(`docs/panel-setup.md`). 완료 조건: 테스트 전부 통과, "템포 100으로 바꿔줘"가 패널에서 되고, 삭제는 확인 카드를 거치며, 장치 제거 시 HTTP 서버가 끝나고, 키가 어디에도 남지 않는다
+- 키: 환경 변수 → Keychain → `~/.config/ableton-cc/env`. 로그는 `~/Library/Logs/ableton-cc/{panel,mcp-http}.log`
+- 키 입력(2026-12-31 개정, 설계 10절): 채팅 창의 키 설정에서 키를 넣고 지운다. WebSocket으로만 보내고 Keychain에 저장한다(`security -i`의 표준 입력). 실행 중에 키를 바꾼다. `.amxd`, `install.sh`, MCP 서버, Remote Script는 바뀌지 않는다. Live 체크리스트에 9~14번이 더해진다
+- 테스트: `test_http_mode.py`(401·tools 56·CLI·stdin), `agent/test`(가짜 Anthropic·MCP: 요청 형식, append-only, 확인, stop_reason, abort, 비용), `test_panel_build.py`. Live 체크리스트 8개는 사용자(`docs/panel-setup.md`). 완료 조건: 테스트 전부 통과, "템포 100으로 바꿔줘"가 패널에서 되고, 삭제는 확인 카드를 거치며, 장치 제거 시 HTTP 서버가 끝나고, 키가 Keychain과 사용자의 env 파일 밖에는 남지 않는다(레포·`.amxd`·Live 세트·로그에 없다)
 
 **플러그인 배포** — 상세: `docs/design/plugin.md`
 - 추가하는 파일: `.claude-plugin/plugin.json`·`marketplace.json`, `agents/session-auditor.md`, `hooks/hooks.json`, `skills/setup/SKILL.md`, `README.md`(영어)·`README.ko.md`·`README.ja.md`, `LICENSE`, `mcp_server/tests/test_plugin.py`. MCP 서버, Remote Script, `install.sh`, `.claude/`, `.mcp.json`은 바꾸지 않는다. 도구는 56개 그대로다

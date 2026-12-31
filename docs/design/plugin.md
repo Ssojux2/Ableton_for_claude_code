@@ -225,6 +225,7 @@ disable-model-invocation: true
    - **영상을 바꿀 때:** 첨부는 레포 소유자의 GitHub 계정으로 이 레포의 새 이슈 입력란에 올린 것이다. 이슈는 만들지 않았다. 첨부는 GitHub 화면에서 지울 수 없다. 영상을 바꾸려면 새로 올려서 새 주소를 받는다. 그다음 `test_plugin.py`의 `DEMO_URL`, README 세 파일, 이 절의 주소, `assets/demo.mp4`를 함께 고친다. 올리는 일은 레포 소유자가 브라우저에서 직접 한다.
    - 코드 블록과 `###` 제목을 넣지 않는다. 다섯 단계는 번호 목록으로 적는다.
 3. **필요한 것.** macOS. Ableton Live 12 Suite(12.4.6, 12.4.7에서 확인). `uv`. Claude Code(2.1.358에서 확인, 삭제 확인 hook의 실패 처리는 2.1.295 이상).
+   - **API 키(2026-12-31):** 목록의 Claude Code 항목 바로 아래에 항목 하나를 더한다. 뜻은 셋이다. Anthropic API 키는 필요 없다. 플러그인은 Claude Code 안에서 돌고 Claude Code의 로그인을 그대로 쓴다. 선택 장치인 Claude Panel만 사용자 자신의 API 키를 쓴다. 목록 항목이므로 코드 블록과 제목 수는 바뀌지 않는다.
 4. **설치.** 두 경로를 적는다. 한 번에 하나만 쓴다(마켓플레이스 이름이 둘 다 `ableton-cc`다).
    - **권장(레포를 받아서 설치):**
      ```
@@ -271,6 +272,12 @@ disable-model-invocation: true
    - 빠른 설치: `claude plugin marketplace update ableton-cc`, `claude plugin update ableton-cc@ableton-cc`를 실행하고 `/ableton-cc:setup`을 다시 실행한다. 버전이 오르지 않았으면 새 커밋을 받지 않는다(12절).
 9. **플러그인에 들어 있지 않은 것.** Live 채팅 패널의 에이전트 번들(`m4l/ClaudePanel/dist/agent.js`, 빌드가 필요하다. `docs/panel-setup.md`). 개발용 에이전트 `fable-planner`, `fable-escalation`. 프로젝트 설정(모델, `permissions`). `CLAUDE.md`의 규칙(핵심은 MCP 서버 안내문으로 전달된다). 저장·익스포트·freeze·그룹은 API로 되지 않는다.
    - **패널을 쓰려면 권장 경로로 설치한다.** 빠른 설치에서 설정을 실행한 적이 있으면 옮기는 순서를 적는다(11절 "패널과 `ABLETON_CC_ROOT`"의 네 단계).
+   - **선택 장치 절의 Claude Panel 문단(2026-12-31):** 문단 하나를 문장만 고친다. 코드 블록, 제목, 주소를 더하지 않는다. 아래 내용을 이 순서로 적는다.
+     1. Live 안 채팅 패널이다. 선택 사항이다. Live 밖의 Claude Code로 같은 도구를 모두 쓸 수 있다.
+     2. 패널은 Node.js로 빌드해야 한다. 그래서 설치 방법 A에서만 쓸 수 있다. 지금 문장은 API 키도 A에서만 쓰는 이유처럼 읽히므로 이유를 빌드 하나로 고친다.
+     3. 패널은 사용자 자신의 Anthropic API 키로 동작한다. 요금은 그 키에 청구된다.
+     4. 키는 패널 채팅 창의 `API 키` 버튼에서 넣는다. 키는 macOS Keychain에 저장된다.
+     5. 순서는 `docs/panel-setup.md`에 있다.
 10. **이 레포 안에서 작업할 때.** 프로젝트 설정이 같은 서버와 스킬을 이미 읽는다. 플러그인을 사용자 범위로 설치했다면 레포에서 한 번 `claude plugin disable ableton-cc@ableton-cc --scope local`을 실행해 겹치지 않게 한다.
 11. **제거.** `claude plugin uninstall ableton-cc@ableton-cc`, `claude plugin marketplace remove ableton-cc`. Live 쪽 파일은 권장 경로에서 `bash ./Ableton_for_claude_code/scripts/install.sh --uninstall`로 지운다. 빠른 설치에서는 복사된 `ClaudeBridge` 폴더와 `.amxd` 파일을 사용자가 직접 지운다. 위치(`~/Music/Ableton/User Library/Remote Scripts/ClaudeBridge`, `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/`)를 적는다. 토큰(`~/.config/ableton-cc/`)은 남는다는 점도 적는다.
 12. **검증 명령.** `claude plugin validate .`(`--strict` 없이), `cd mcp_server && uv run pytest`, `uv run --python 3.11 python -m unittest discover -s remote_script/tests -v`.
@@ -435,6 +442,7 @@ PROJECT_SKILLS = {"ableton-compose", "ableton-mix", "ableton-sound-design", "arr
 
 - `plugin.json`의 `version`과 `mcp_server/pyproject.toml`의 `version`은 항상 같다(`test_version_matches_server`).
 - 플러그인에 실리는 것(MCP 도구, 스킬, 에이전트, hook, Remote Script)이 바뀌어 `main`에 들어갈 때 두 값을 함께 올린다. 캐시 설치가 쓰는 `scripts/install.sh`, `catalog/`, `.amxd`가 바뀔 때도 올린다. 문서와 테스트만 바뀌면 올리지 않는다.
+- Claude Panel의 에이전트 소스(`m4l/ClaudePanel/agent/`)와 채팅 페이지(`m4l/ClaudePanel/ui/index.html`)만 바뀌면 올리지 않는다. 번들 `dist/agent.js`는 git에 없어서 캐시 설치는 패널을 쓰지 못한다. 권장 경로의 사용자는 `git pull` 뒤 다시 빌드하고 `install.sh`를 실행한다. 패널의 `.amxd`나 `install.sh`가 함께 바뀌면 위 규칙대로 올린다. 패널 키 입력(`docs/design/phase-5.md` 10절, 2026-12-31)은 `.amxd`와 `install.sh`를 바꾸지 않으므로 `0.2.0` 그대로다.
 - `assets/` 아래 파일(데모 영상, 후원 QR 이미지)은 문서다. 이 파일만 바뀌면 올리지 않는다. README의 데모 주소와 `DEMO_URL`을 바꾸는 것도 문서와 테스트의 변경이므로 올리지 않는다. 데모를 더한 커밋도 `0.2.0` 그대로다.
 - 로컬 설치는 `version`으로 고정되지 않는다. 받은 폴더에서 읽히므로 `git pull`이 곧 업데이트다(11절 확인 5번). GitHub 주소로 받은 설치는 `version`이 받는 판을 정한다. 버전을 올리지 않은 커밋은 그 사용자에게 전달되지 않는다(11절 확인 6번).
 - bridge 버전(`config.py`, 0.3.0)은 따로 간다.

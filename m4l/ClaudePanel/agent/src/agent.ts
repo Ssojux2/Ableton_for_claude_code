@@ -1,5 +1,5 @@
 import { addTokens, compactionTokens, toTokens, tokensCost, zeroTokens, type Tokens, type UsageLike } from "./cost";
-import { errorMessage, nullLogger, type Logger } from "./log";
+import { errorMessage, looksLikeKey, nullLogger, type Logger } from "./log";
 import { classify, POLICY, type Policy, type ToolKind } from "./policy";
 import { buildSystem } from "./prompt";
 import { readSkill } from "./skills";
@@ -152,6 +152,8 @@ export interface AgentHooks {
   onBusy?(busy: boolean): void;
   onBridge?(ok: boolean): void;
   onNotice?(text: string): void;
+  /** The API refused the key (401). */
+  onAuthError?(): void;
 }
 
 export interface AgentDeps {
@@ -323,10 +325,17 @@ function isRejectedRequest(e: unknown): boolean {
   return status === 400 || status === 413;
 }
 
+function isAuthError(e: unknown): boolean {
+  return (e as { status?: unknown })?.status === 401;
+}
+
+export const AUTH_ERROR = "API 키가 거부되었습니다(401). 채팅 창의 API 키 버튼에서 키를 다시 넣은 뒤 메시지를 다시 보내세요.";
+export const KEY_IN_MESSAGE = "메시지에 API 키로 보이는 글이 있어 보내지 않았습니다. 키는 채팅 창의 API 키 버튼에서 넣습니다.";
+
 function apiErrorMessage(e: unknown): string {
   const status = (e as { status?: unknown })?.status;
   const msg = errorMessage(e);
-  if (status === 401) return "API 키가 거부되었습니다(401). Keychain의 ableton-cc 항목을 확인하세요.";
+  if (isAuthError(e)) return AUTH_ERROR;
   if (status === 429) return "요청 한도에 걸렸습니다(429). 잠시 뒤 다시 보내세요.";
   if (status === 529) return "API가 과부하 상태입니다(529). 잠시 뒤 다시 보내세요.";
   if (typeof status === "number") return `API 오류 ${status}: ${msg}`;
@@ -345,7 +354,7 @@ export class Agent {
   private readonly hooks: AgentHooks;
   private readonly timeouts: AgentTimeouts;
 
-  /** Conversation history: append-only (except a user message the API rejected, see runOne), assistant content passed back unchanged. */
+  /** Conversation history: append-only (except a user message the API rejected or a 401, see runOne), assistant content passed back unchanged. */
   readonly messages: MessageParam[] = [];
   private transcript: HistoryItem[] = [];
   private openAssistant: { kind: "assistant"; text: string } | null = null;
@@ -522,6 +531,12 @@ export class Agent {
   private prepare(userText: string, images?: ImageInput[]): QueuedItem | null {
     const text = String(userText ?? "").trim();
     if (!text && !images?.length) return null;
+    if (looksLikeKey(text)) {
+      // No user_message event: the text reaches neither the history nor the API.
+      this.log.info("user message rejected: looks like a key");
+      this.emit({ type: "error", message: KEY_IN_MESSAGE });
+      return null;
+    }
     const checked = validateImages(images);
     if (!checked.ok) {
       this.log.info(`user images rejected: ${images?.length ?? 0} images`);
@@ -558,7 +573,11 @@ export class Agent {
       if (!ac.signal.aborted) {
         this.log.error(`turn failed: ${errorMessage(e)}`);
         let message = apiErrorMessage(e);
-        if (isRejectedRequest(e)) {
+        if (isAuthError(e)) {
+          // Only the user message was added: drop it, so sending it again with a good key does not repeat it.
+          if (this.messages.length === turnStart + 1) this.messages.length = turnStart;
+          this.hooks.onAuthError?.();
+        } else if (isRejectedRequest(e)) {
           if (this.messages.length === turnStart + 1) {
             // Only the user message was added: drop it, or every later request would carry it and fail too.
             this.messages.length = turnStart;

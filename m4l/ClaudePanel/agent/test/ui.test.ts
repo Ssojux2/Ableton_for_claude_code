@@ -187,3 +187,34 @@ test("HttpUi: an unparsable request target is a 400, a bad Host a 403, and the s
     await ui.close();
   }
 });
+
+test("parseUiMessage: key_set and key_clear shapes", () => {
+  assert.deepEqual(parseUiMessage('{"type":"key_set","id":1,"key":"abc"}'), { type: "key_set", id: "1", key: "abc" });
+  assert.equal(parseUiMessage('{"type":"key_set","key":"abc"}'), null);
+  assert.equal(parseUiMessage('{"type":"key_set","id":"a","key":5}'), null);
+  assert.ok(parseUiMessage(JSON.stringify({ type: "key_set", id: "a", key: "x".repeat(1024) })));
+  assert.equal(parseUiMessage(JSON.stringify({ type: "key_set", id: "a", key: "x".repeat(1025) })), null);
+  assert.deepEqual(parseUiMessage('{"type":"key_clear","id":"b"}'), { type: "key_clear", id: "b" });
+  assert.equal(parseUiMessage('{"type":"key_clear"}'), null);
+});
+
+test("HttpUi: the answer to key_set goes to the asking socket only", async () => {
+  const ui = new HttpUi({ html: "<p>x</p>" });
+  const { port } = await ui.start();
+  ui.onMessage((m, ws) => {
+    if (m.type === "key_set") ui.send(ws, { type: "key_result", id: m.id });
+  });
+  try {
+    const a = await open(`ws://127.0.0.1:${port}/?k=${ui.nonce}`);
+    const b = await open(`ws://127.0.0.1:${port}/?k=${ui.nonce}`);
+    assert.ok("ws" in a && "ws" in b);
+    a.ws.send(JSON.stringify({ type: "key_set", id: "k1", key: "abc" }));
+    assert.deepEqual(await a.first, { type: "key_result", id: "k1" });
+    ui.broadcast({ type: "after" });
+    assert.deepEqual(await b.first, { type: "after" }, "b saw nothing before the broadcast");
+    a.ws.close();
+    b.ws.close();
+  } finally {
+    await ui.close();
+  }
+});

@@ -1,14 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { readKeychain } from "./keychain";
+import type { KeySource } from "./keys";
 
-export type KeySource = "env" | "keychain" | "file" | "missing";
-
+/** Settings only. The API key is not here: keys.ts KeyStore holds it. */
 export interface Config {
-  /** Non-enumerable: JSON.stringify / Object.keys / util.inspect never show it. */
-  readonly apiKey: string | null;
-  keySource: KeySource;
   model: string;
   effort: string;
   httpPort: number;
@@ -59,7 +55,6 @@ export interface LoadOptions {
   env?: NodeJS.ProcessEnv;
   confDir?: string;
   logDir?: string;
-  keychain?: () => Promise<string | null>;
   /** Directory of agent.js, used to find the repo root when ABLETON_CC_ROOT is unset. */
   bundleDir?: string;
 }
@@ -86,7 +81,7 @@ function guessRoot(bundleDir: string | undefined): string | null {
   return existsSync(join(candidate, "mcp_server", "pyproject.toml")) ? candidate : null;
 }
 
-/** Key order: process env -> Keychain -> ~/.config/ableton-cc/env (docs/design/phase-5.md 4.7). */
+/** Setting order: process env -> ~/.config/ableton-cc/env (docs/design/phase-5.md 4.7). */
 export async function loadConfig(opts: LoadOptions = {}): Promise<Config> {
   const env = opts.env ?? process.env;
   const home = homedir();
@@ -102,25 +97,8 @@ export async function loadConfig(opts: LoadOptions = {}): Promise<Config> {
     return v === undefined || v === "" ? undefined : v;
   };
 
-  let apiKey: string | null = null;
-  let keySource: KeySource = "missing";
-  if (env.ANTHROPIC_API_KEY) {
-    apiKey = env.ANTHROPIC_API_KEY;
-    keySource = "env";
-  } else {
-    const kc = await (opts.keychain ?? (() => readKeychain()))();
-    if (kc) {
-      apiKey = kc;
-      keySource = "keychain";
-    } else if (file.ANTHROPIC_API_KEY) {
-      apiKey = file.ANTHROPIC_API_KEY;
-      keySource = "file";
-    }
-  }
-
   const effort = (get("ABLETON_CC_EFFORT") ?? DEFAULT_EFFORT).toLowerCase();
-  const cfg = {
-    keySource,
+  return {
     model: get("ABLETON_CC_MODEL") ?? DEFAULT_MODEL,
     effort: EFFORTS.includes(effort) ? effort : DEFAULT_EFFORT,
     httpPort: intOr(get("ABLETON_CC_HTTP_PORT"), 8765),
@@ -133,12 +111,10 @@ export async function loadConfig(opts: LoadOptions = {}): Promise<Config> {
     confDir,
     tokenPath: join(confDir, "token"),
     logDir: opts.logDir ?? join(home, "Library", "Logs", "ableton-cc"),
-  } as Config;
-  Object.defineProperty(cfg, "apiKey", { value: apiKey, enumerable: false, writable: false });
-  return cfg;
+  };
 }
 
 /** One-line, key-free description for logs and the Max console. */
-export function describeConfig(cfg: Config): string {
-  return `model ${cfg.model} effort ${cfg.effort} key ${cfg.keySource} port ${cfg.httpPort} fallbacks ${cfg.fallbacks ? "on" : "off"} maxIter ${cfg.maxIter || "none"} compactAt ${cfg.compactAt}`;
+export function describeConfig(cfg: Config, keySource: KeySource): string {
+  return `model ${cfg.model} effort ${cfg.effort} key ${keySource} port ${cfg.httpPort} fallbacks ${cfg.fallbacks ? "on" : "off"} maxIter ${cfg.maxIter || "none"} compactAt ${cfg.compactAt}`;
 }

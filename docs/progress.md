@@ -238,3 +238,32 @@
   - 편집: 단계 사이의 대기 시간을 잘랐다. 재생 구간은 루프 길이에 맞춰 잘랐다. 음량을 5 dB 올렸다. Live 브라우저 자리는 단계 설명 패널로 덮었다(사용자 폴더 이름이 보여서).
   - 확인: 녹화 파일에 소리가 들어 있고(최대 -2.3 dB), 매 박에 킥이 있고, 컷 지점에 5 ms보다 긴 무음이 없다. 미터는 드럼 0.74, 베이스 0.73, 코드 0.71, 마스터 피크 0.81이었다. 소리가 듣기에 어떤지는 확인하지 못했다(사람이 들어 봐야 한다).
   - 영상에 나온 세트는 저장하지 않았다. 버전은 0.2.0 그대로다(문서와 테스트만 바뀜).
+
+## 패널 키 입력 (2026-12-31)
+
+설계는 `docs/design/phase-5.md` 10절이다. Phase 5의 패널에 더한 것이다.
+
+- 키 점검: 추적 중인 파일, 모든 커밋, 바이너리(`.amxd`, 영상, 이미지), 빌드한 `agent.js`, 패널 로그, Live에 설치된 장치에서 키 모양 글을 찾았다. 0건이다. bridge 토큰 값도 어느 커밋에 없다. GitHub 비밀 검사 경고는 0건이다.
+- 바뀐 것:
+  - 채팅 창에 `API 키` 버튼과 키 설정을 넣었다. 키는 전용 password 입력란에서 WebSocket으로만 간다. Max 메시지, 장치 파라미터, Live 세트로는 가지 않는다.
+  - 키는 Keychain의 서비스 `ableton-cc` 항목에 저장한다. `/usr/bin/security -i`의 표준 입력으로 넣으므로 키가 프로세스 인자에 나오지 않는다.
+  - 실행 중에 키를 바꾼다. 장치를 다시 올리지 않고 대화 기록도 남는다(`KeyStore`, `SwappableClient`).
+  - 저장한 키 지우기는 두 번 눌러야 된다. 더블클릭은 한 번으로 친다.
+  - 채팅 메시지에 키 모양 글이 있으면 페이지와 에이전트가 모두 보내지 않는다. 붙여넣기는 초점이 키 입력란에 있을 때만 키 입력란으로 간다.
+  - 틀린 키는 401 문구로 알리고 그 메시지를 대화 기록에서 뺀다. 키가 없거나 앞 턴이 401이면 다음 메시지 전에 키를 다시 읽는다.
+  - README 세 파일: "필요한 것"에 API 키가 필요 없다는 항목을 넣었다. Claude Panel 문단을 고쳤다(선택 사항, 본인 키, 채팅 창에서 입력).
+- 바뀌지 않은 것: `Claude Panel.amxd`, `m4l/spec/`, `scripts/install.sh`, MCP 서버, Remote Script, 도구 56개, 버전 0.2.0.
+- 새 파일: `agent/src/keys.ts`, `agent/src/apiClient.ts`, `agent/test/keychain.test.ts`, `keys.test.ts`, `apiClient.test.ts`. `keychain.ts`는 다시 썼다.
+- 확인:
+  - 패널 에이전트 테스트 125개 통과(전에는 91개), 타입 검사 통과, 빌드 통과, `build.py --check` 통과.
+  - Max 밖에서 `node dist/agent.js`를 임시 Keychain 파일과 가짜 키로 띄워 브라우저에서 확인했다. 키가 없으면 키 설정이 열리고 초점은 채팅 입력창에 남는다. 형식 오류, 저장(`key keychain`), 키 모양 글 차단, 틀린 키의 401 문구, 더블클릭으로 지워지지 않음, 두 번 눌러 지우기(`key missing`)를 봤다. 가짜 키는 에이전트 출력과 `panel.log`에 없다.
+  - 401은 이 세션의 셸에서 받았다. 셸에 `ANTHROPIC_BASE_URL`이 있어서 요청이 Anthropic API가 아닌 그 주소로 갔을 수 있다. 상태 코드 401을 받아 처리하는 길만 확인된 것이다.
+  - 사용자의 실제 `ableton-cc` 항목은 읽거나 쓰거나 지우지 않았다. 항목의 수정 날짜가 작업 앞뒤로 같다.
+  - 구현 중 시험 항목 둘(`ableton-cc-exp`, `ableton-cc-exp2`)이 로그인 Keychain에 만들어졌다가 지워졌다. 원인과 막은 방법은 `docs/api-findings.md`의 "Keychain 명령 확인" 절에 있다.
+- 확인하지 못한 것(사용자가 Live에서 본다. `docs/panel-setup.md` 체크 9~14):
+  - jweb 창의 password 입력란에 타자와 Cmd+V가 되는지
+  - Live 안에서 Keychain에 쓸 때 대화상자가 뜨는지
+  - `os.userInfo().username`이 터미널의 `$USER`와 같은지
+  - 실제 Anthropic API 키로 저장한 뒤 메시지가 동작하는지
+  - Live에 설치된 장치는 옛 `agent.js`를 쓴다. `bash scripts/install.sh`를 다시 실행해야 새 것이 들어간다. 이 세션에서는 실행하지 않았다.
+

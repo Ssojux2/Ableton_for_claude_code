@@ -29,9 +29,23 @@ ABLETON_CC_SPAWN=0 node agent.js       # MCP HTTP 서버를 띄우지 않는다(
 ABLETON_CC_HTTP_PORT=18765 node agent.js
 ```
 
+키를 저장하고 지우는 것을 시험할 때는 임시 Keychain 파일을 쓴다. 아래 두 변수는 프로세스 환경에서만 읽는다. env 파일에 적으면 무시된다.
+
+```bash
+security create-keychain -p test /tmp/dev.keychain-db
+ABLETON_CC_KEYCHAIN_PATH=/tmp/dev.keychain-db ABLETON_CC_KEYCHAIN_SERVICE=ableton-cc-dev node agent.js
+security delete-keychain /tmp/dev.keychain-db   # 끝난 뒤
+```
+
+두 변수가 없으면 에이전트는 사용자의 실제 `ableton-cc` 항목을 읽는다. 이때 저장과 지우기는 `write_disabled`로 거부된다. 실제 항목은 Max 안에서만 바뀐다. `ABLETON_CC_KEYCHAIN_PATH`의 파일이 없거나 Keychain 파일이 아니면 저장이 `keychain_failed`로 끝난다.
+
 Ctrl+C로 끝내면 UI 서버를 닫고, 에이전트가 띄운 MCP HTTP 서버도 stdin이 닫혀 같이 끝난다. 메시지를 보내면 실제 Anthropic API를 호출하므로 비용이 든다.
 
-설정은 `~/.config/ableton-cc/env`(`KEY=value`)나 환경 변수로 준다: `ABLETON_CC_MODEL`(기본 `claude-opus-5-5`), `ABLETON_CC_EFFORT`(기본 `high`), `ABLETON_CC_HTTP_PORT`(8765), `ABLETON_CC_ROOT`, `ABLETON_CC_UV`, `ABLETON_CC_MAX_ITER`(0, 한도 없음), `ABLETON_CC_FALLBACKS`(1), `ABLETON_CC_SPAWN`(1). API 키는 `ANTHROPIC_API_KEY` 환경 변수 → Keychain(`security add-generic-password -s ableton-cc -a "$USER" -w`) → env 파일 순서로 읽는다. 키는 로그·UI·Max 콘솔에 나오지 않는다.
+설정은 `~/.config/ableton-cc/env`(`KEY=value`)나 환경 변수로 준다: `ABLETON_CC_MODEL`(기본 `claude-opus-5-5`), `ABLETON_CC_EFFORT`(기본 `high`), `ABLETON_CC_HTTP_PORT`(8765), `ABLETON_CC_ROOT`, `ABLETON_CC_UV`, `ABLETON_CC_MAX_ITER`(0, 한도 없음), `ABLETON_CC_FALLBACKS`(1), `ABLETON_CC_SPAWN`(1).
+
+API 키는 `ANTHROPIC_API_KEY` 환경 변수 → Keychain의 서비스 `ableton-cc` 항목 → env 파일 순서로 읽는다. Keychain에는 채팅 창의 `API 키` 버튼이나 터미널 명령(`security add-generic-password -s ableton-cc -a "$USER" -w`)으로 넣는다. 실행 중에 키를 바꿔도 대화는 이어진다. 에이전트는 키를 페이지로 돌려보내지 않는다. 키는 로그와 Max 콘솔에 나오지 않는다.
+
+Anthropic SDK는 프로세스 환경의 `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`도 읽는다. `ANTHROPIC_BASE_URL`이 있으면 요청과 키가 그 주소로 간다. Claude Code 세션의 셸에는 이 변수가 있을 수 있으므로, 그 셸에서 `node agent.js`로 띄워 본 결과는 Anthropic API의 결과가 아닐 수 있다.
 
 ## 구성
 
@@ -43,7 +57,16 @@ Ctrl+C로 끝내면 UI 서버를 닫고, 에이전트가 띄운 MCP HTTP 서버�
 | `src/clipboard.ts` | 클립보드 브리지: 읽기 `pbpaste` + `osascript`(PNGf/TIFF, Finder에서 복사한 이미지 파일) → `sips`로 1568 px 이하 PNG, 쓰기 `pbcopy` |
 | `src/mcp.ts`, `src/serverLauncher.ts` | MCP streamable HTTP 클라이언트(Bearer 토큰), `/health` 확인과 서버 spawn |
 | `src/tools.ts`, `src/policy.ts`, `src/skills.ts`, `src/prompt.ts` | 도구 변환·확인 정책·`read_skill`·시스템 프롬프트 |
-| `src/config.ts`, `src/keychain.ts`, `src/cost.ts`, `src/log.ts`, `src/state.ts` | 설정·키·비용·로그·상태 이벤트 |
+| `src/keys.ts`, `src/keychain.ts` | 쓰는 키와 출처, 저장·지우기, 로그에서 가릴 글 목록(`KeyStore`), `/usr/bin/security` 호출 |
+| `src/apiClient.ts` | 실행 중에 키를 바꾸는 API 클라이언트(`SwappableClient`) |
+| `src/config.ts`, `src/cost.ts`, `src/log.ts`, `src/state.ts` | 설정·비용·로그·상태 이벤트 |
+
+## 키 메시지
+
+- UI→agent `{type:"key_set", id, key}`, `{type:"key_clear", id}`. `key`는 1024자까지 받는다. 형식은 `KeyStore.save`가 검사한다(영문, 숫자, `_`, `-`, 20~256자).
+- agent→UI `{type:"key_result", id, op:"set"|"clear", ok, error?, message, keySource, keyStored}`. 요청한 소켓에만 보낸다. 키는 싣지 않는다. `error`는 `invalid_format`, `write_disabled`, `busy`, `keychain_failed`, `keychain_mismatch` 가운데 하나다.
+- `state` 이벤트의 `keySource`, `keyStored`, `keyWritable`, `keyHelp`가 키의 상태다. `key_result`보다 먼저 모든 소켓에 간다.
+- 키 메시지는 대화 기록에 들어가지 않는다. 채팅 메시지에 키로 보이는 글이 있으면 에이전트가 보내지 않는다.
 
 ## 입력창·클립보드·이미지
 

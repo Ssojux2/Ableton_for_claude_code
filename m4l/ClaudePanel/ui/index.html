@@ -62,7 +62,16 @@
   button.danger { color: var(--err); }
   label.check { font-size: 12px; color: var(--muted); display: flex; gap: 4px; align-items: center; cursor: pointer; white-space: nowrap; }
   #banner { display: none; background: #4a3b12; color: #f4e3a4; padding: 6px 10px; font-size: 12px; border-bottom: 1px solid var(--line); }
-  #banner code { background: rgba(0,0,0,.3); padding: 1px 4px; border-radius: 3px; font-family: var(--mono); user-select: all; }
+  [hidden] { display: none !important; }
+  #keyPanel { background: var(--panel); border-bottom: 1px solid var(--line); padding: 6px 10px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  #keyStatus, #keyMsg, #keyAlt { flex-basis: 100%; }
+  #keyMsg:empty { display: none; }
+  #keyMsg.ok { color: var(--ok); }
+  #keyMsg.err { color: var(--err); }
+  #keyAlt { color: var(--muted); }
+  #keyAlt code { background: rgba(0,0,0,.3); padding: 1px 4px; border-radius: 3px; font-family: var(--mono); user-select: all; overflow-wrap: anywhere; }
+  #keyInput { flex: 1; min-width: 140px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; font: inherit; }
+  #keyInput:focus { outline: none; border-color: var(--accent); }
   #log { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
   .msg { max-width: 92%; padding: 6px 10px; border-radius: 6px; word-wrap: break-word; overflow-wrap: anywhere; }
   .msg.user { align-self: flex-end; background: var(--user); white-space: pre-wrap; }
@@ -178,9 +187,20 @@
     <label class="check" title="체크하면 읽기 전용이 아닌 모든 도구 호출에 확인을 받습니다"><input type="checkbox" id="confirmAll"> 모든 쓰기 확인</label>
     <button id="stop" class="danger" disabled>Stop</button>
     <button id="newChat">New chat</button>
+    <button id="keyBtn" title="API 키를 넣거나 바꾸거나 지웁니다">API 키</button>
   </div>
 </header>
 <div id="banner"></div>
+<div id="keyPanel" hidden>
+  <div id="keyStatus"></div>
+  <input type="password" id="keyInput" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1024" placeholder="API 키">
+  <button id="keyPaste" class="mini" title="클립보드의 글을 키 입력란에 넣습니다 (⌘V가 안 될 때)">붙여넣기</button>
+  <button id="keySave" class="primary">저장</button>
+  <button id="keyClear" class="mini danger" hidden>저장한 키 지우기</button>
+  <button id="keyCancel" class="mini" hidden>취소</button>
+  <div id="keyMsg"></div>
+  <div id="keyAlt"></div>
+</div>
 <main id="log"><div id="empty">Live 세트에 할 일을 적어 보내세요. 예: “템포 100으로 바꿔줘”</div></main>
 <footer>
   <div id="queue"></div>
@@ -201,7 +221,7 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var log = $("log"), input = $("input");
+  var log = $("log"), input = $("input"), keyInput = $("keyInput");
   var nonce = new URLSearchParams(location.search).get("k") || "";
   var ws = null, state = null, busy = false, openAssistant = null, retry = 0;
   var chips = {}, cards = {};
@@ -387,11 +407,11 @@
     $("confirmAll").checked = !!s.confirmAllWrites;
     $("stop").disabled = !busy;
     renderSendButtons();
+    renderKeyPanel(s);
     var banner = $("banner");
     if (s.keySource === "missing") {
       banner.style.display = "block";
-      banner.innerHTML = "API 키가 없습니다. 터미널에서 <code>" + esc(s.keyHelp || "security add-generic-password -s ableton-cc -a \"$USER\" -w") +
-        "</code> 를 실행해 등록한 뒤 장치를 다시 올리세요.";
+      banner.textContent = "API 키가 없습니다. 아래 키 설정에 키를 넣으세요.";
     } else if (s.bridge === "down" && /^ready/.test(s.status)) {
       banner.style.display = "block";
       banner.textContent = "Live에 연결되지 않았습니다. Live 설정 > Link, Tempo & MIDI에서 Control Surface ClaudeBridge를 선택하세요.";
@@ -399,6 +419,68 @@
       banner.style.display = "none";
     }
   }
+
+  // ---------------------------------------------------------------- API key
+  // The key goes page -> WebSocket -> agent -> Keychain. It never comes back: the page only learns
+  // where the key in use came from (keySource) and whether the Keychain holds one (keyStored).
+  var KEY_FORMAT = "키 형식이 아닙니다. 키만 넣었는지 확인하세요(영문, 숫자, _, -).";
+  var KEY_READONLY = "개발 실행에서는 키를 저장하지 않습니다. ABLETON_CC_KEYCHAIN_PATH를 주고 다시 실행하세요.";
+  var keySeq = 0, keySourceSeen = null, keyClearTimer = null, keyClearArmedAt = 0;
+  function keyMsg(text, cls) {
+    $("keyMsg").textContent = text;
+    $("keyMsg").className = cls || "";
+  }
+  function keyStatusText(s) {
+    if (s.keySource === "keychain") return "Keychain에 저장한 키를 씁니다.";
+    if (s.keySource === "file") return "env 파일의 키를 씁니다. 여기서 저장하면 Keychain의 키를 대신 씁니다.";
+    if (s.keySource === "env") {
+      return "환경 변수 ANTHROPIC_API_KEY의 키를 씁니다." + (s.keyStored ? " Keychain에 저장한 키는 가려져서 쓰이지 않습니다." : "");
+    }
+    return "쓰는 키가 없습니다.";
+  }
+  function renderKeyPanel(s) {
+    $("keyStatus").textContent = keyStatusText(s);
+    $("keyAlt").innerHTML = "터미널에서 넣으려면 <code>" + esc(s.keyHelp) + "</code>. 넣은 뒤 메시지를 보내면 다시 읽습니다.";
+    var off = s.keyWritable === false;
+    $("keySave").disabled = off;
+    $("keyClear").disabled = off;
+    $("keyClear").hidden = !s.keyStored;
+    if (!s.keyStored) disarmKeyClear();
+    if (off) keyMsg(KEY_READONLY, "err");
+    // Opens by itself only when the key goes missing, and leaves the keyboard where it is.
+    if (s.keySource === "missing" && keySourceSeen !== "missing") $("keyPanel").hidden = false;
+    keySourceSeen = s.keySource;
+  }
+  function saveKey() {
+    var v = keyInput.value.trim(); keyInput.value = "";
+    if (!/^[A-Za-z0-9_-]{20,256}$/.test(v)) { keyMsg(KEY_FORMAT, "err"); return; }
+    keyMsg("저장하는 중…");
+    if (!send({ type: "key_set", id: "k" + (++keySeq), key: v })) keyMsg("");
+  }
+  function disarmKeyClear() {
+    clearTimeout(keyClearTimer);
+    keyClearTimer = null;
+    $("keyClear").textContent = "저장한 키 지우기";
+    $("keyCancel").hidden = true;
+  }
+  /** The first click only arms the button for 5 seconds. */
+  function clearKey() {
+    if (!keyClearTimer) {
+      $("keyClear").textContent = "정말 지우기";
+      $("keyCancel").hidden = false;
+      keyClearTimer = setTimeout(disarmKeyClear, 5000);
+      keyClearArmedAt = Date.now();
+      return;
+    }
+    if (Date.now() - keyClearArmedAt < 700) return; // a double click is one decision, not two
+    disarmKeyClear();
+    send({ type: "key_clear", id: "k" + (++keySeq) });
+  }
+  /** First line only. Never goes near the chat input. */
+  function insertKeyText(text) {
+    keyInput.value = String(text).trim().split(/[\r\n]/)[0].trim();
+  }
+
   var IDLE_PLACEHOLDER = "메시지 (Enter 전송, Shift+Enter 줄바꿈)";
   var BUSY_PLACEHOLDER = "작업 중 · Enter 대기열에 추가 · " + (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl+") + "Enter 중단하고 지금 보내기";
   function renderSendButtons() {
@@ -484,6 +566,7 @@
         case "usage": renderUsage(ev); break;
         case "error": errorMsg(ev.message); break;
         case "notice": noticeMsg(ev.text); break;
+        case "key_result": keyMsg(ev.message, ev.ok ? "ok" : "err"); break;
         case "clipboard": if (pendingClip[ev.id]) pendingClip[ev.id](ev); break;
       }
     };
@@ -578,9 +661,15 @@
     if (!ok) input.setRangeText("", input.selectionStart, input.selectionEnd, "end");
     autosize();
   }
-  function pasteFromNode() {
-    hint("클립보드 읽는 중…", "sticky");
+  /** toKey: the text goes into the key input, images are ignored. Otherwise into the chat input. */
+  function pasteFromNode(toKey) {
+    if (!toKey) hint("클립보드 읽는 중…", "sticky");
     clipRequest({ type: "clipboard_read" }, function (ev) {
+      if (toKey) {
+        if (ev.text) insertKeyText(ev.text);
+        else keyMsg(ev.error ? "클립보드를 읽지 못했습니다: " + ev.error : "클립보드에 글이 없습니다.", "err");
+        return;
+      }
       if (ev.error) { hint("클립보드를 읽지 못했습니다: " + ev.error, "err"); return; }
       if (ev.text) {
         insertText(ev.text);
@@ -731,6 +820,11 @@
     var text = input.value.trim();
     if (!text && !attachments.length) return;
     if (preparing) { hint("이미지를 준비하는 중입니다. 잠시 뒤 보내세요."); return; }
+    // The agent checks this too. The text stays in the input box.
+    if (/sk-[a]nt-[A-Za-z0-9_-]{16,}/.test(text)) {
+      hint("메시지에 API 키로 보이는 글이 있어 보내지 않았습니다. 키는 API 키 버튼에서 넣습니다.", "err");
+      return;
+    }
     var msg = { type: "user", text: text };
     if (now === true) msg.mode = "now";
     if (attachments.length) {
@@ -785,8 +879,9 @@
     if (is("v") && (mod || (isMac && e.ctrlKey))) {
       e.preventDefault(); // no native paste on top of ours (see the paste listener)
       lastKeyPaste = Date.now();
-      pasteFromNode();
+      pasteFromNode(document.activeElement === keyInput);
     } else if (mod && (is("c") || is("x"))) {
+      if (document.activeElement === keyInput) return; // the key never goes to the clipboard
       var sel = selectedText();
       if (!sel) return;
       // Native copy/cut stays enabled where it works; pbcopy makes it work where it does not.
@@ -801,6 +896,9 @@
     } else if (mod && is("a") && document.activeElement === input) {
       e.preventDefault();
       input.select();
+    } else if (mod && is("a") && document.activeElement === keyInput) {
+      e.preventDefault();
+      keyInput.select();
     }
   });
   // Native paste (browser mode, Edit menu, context menu): image files become attachments, text goes in once.
@@ -813,6 +911,7 @@
       var it = cd.items[i];
       if (it.kind === "file" && /^image\//.test(it.type)) { var f = it.getAsFile(); if (f) files.push(f); }
     }
+    if (e.target === keyInput) { if (files.length) e.preventDefault(); return; } // the browser inserts the text itself
     if (files.length) { e.preventDefault(); addFiles(files); return; }
     if (e.target === input) return; // the browser inserts the text itself
     var t = cd.getData("text/plain");
@@ -830,6 +929,7 @@
   document.addEventListener("drop", function (e) {
     dragDepth = 0;
     document.body.classList.remove("dragging");
+    if (e.target === keyInput) { e.preventDefault(); return; }
     if (hasFiles(e)) { e.preventDefault(); addFiles(e.dataTransfer.files); return; }
     var t = e.dataTransfer && e.dataTransfer.getData("text/plain");
     if (t && e.target !== input) { e.preventDefault(); insertText(t); }
@@ -838,7 +938,20 @@
   function keepFocus(btn) { btn.addEventListener("mousedown", function (e) { e.preventDefault(); }); }
   keepFocus($("pasteBtn"));
   keepFocus($("imageBtn"));
-  $("pasteBtn").onclick = function () { pasteFromNode(); };
+  $("pasteBtn").onclick = function () { pasteFromNode(false); };
+  ["keyPaste", "keySave", "keyClear", "keyCancel"].forEach(function (id) { keepFocus($(id)); });
+  $("keyBtn").onclick = function () {
+    var p = $("keyPanel");
+    p.hidden = !p.hidden;
+    if (!p.hidden) keyInput.focus();
+  };
+  $("keyPaste").onclick = function () { pasteFromNode(true); };
+  $("keySave").onclick = saveKey;
+  $("keyClear").onclick = clearKey;
+  $("keyCancel").onclick = disarmKeyClear;
+  keyInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); saveKey(); }
+  });
   $("imageBtn").onclick = function () { if (roomFor(1)) $("file").click(); };
   $("file").onchange = function (e) { addFiles(e.target.files); e.target.value = ""; };
   $("send").onclick = function () { submit(false); };

@@ -2,15 +2,19 @@
 // Inside Max: `node.script agent.js`. Outside Max: `node dist/agent.js` (max-api is stubbed).
 import Anthropic from "@anthropic-ai/sdk";
 import { execFile } from "node:child_process";
+import { userInfo } from "node:os";
 import html from "../../ui/index.html";
-import { Agent, type AgentEvent, type AnthropicLike, type ImageInput, type StreamLike, type SubmitMode } from "./agent";
+import { Agent, type AgentEvent, type HistoryItem, type ImageInput, type StreamLike, type SubmitMode } from "./agent";
+import { NO_KEY, SwappableClient } from "./apiClient";
 import { Clipboard } from "./clipboard";
-import { describeConfig, KEY_HELP, loadConfig } from "./config";
+import { describeConfig, loadConfig } from "./config";
+import { isDefaultTarget, keychainTarget, SecurityKeychain } from "./keychain";
+import { handleKeyMessage, KeyStore } from "./keys";
 import { errorMessage, FileLogger, redact, type Logger } from "./log";
 import { McpBridge } from "./mcp";
 import { ensureMcpServer, mcpUrl, readToken, stopSpawnedServer } from "./serverLauncher";
 import { stateEvent } from "./state";
-import { HttpUi } from "./ui";
+import { HttpUi, type UiMessage } from "./ui";
 
 interface MaxApi {
   post(...args: unknown[]): void;
@@ -45,8 +49,13 @@ async function main(): Promise<void> {
   max.post(`ClaudePanel node ${process.version}`);
 
   const cfg = await loadConfig({ bundleDir: __dirname });
-  const log: Logger = new FileLogger(cfg.logDir, [cfg.apiKey], stub ? (line) => process.stderr.write(line + "\n") : null);
-  log.info(`start build ${__BUILD__} node ${process.version} ${describeConfig(cfg)}${stub ? " (max-api stub)" : ""}`);
+  const target = keychainTarget(process.env, userInfo().username);
+  // A development run never changes the user's real Keychain item: that happens only inside Max.
+  const writable = !(stub && isDefaultTarget(target));
+  const keys = new KeyStore({ env: process.env, confDir: cfg.confDir, keychain: new SecurityKeychain(target), writable });
+  await keys.reload();
+  const log: Logger = new FileLogger(cfg.logDir, keys.secrets, stub ? (line) => process.stderr.write(line + "\n") : null);
+  log.info(`start build ${__BUILD__} node ${process.version} ${describeConfig(cfg, keys.source)}${stub ? " (max-api stub)" : ""}`);
 
   const nodeMajor = Number.parseInt(process.versions.node, 10);
   const nodeOk = nodeMajor >= 18 && typeof fetch === "function";
@@ -58,20 +67,26 @@ async function main(): Promise<void> {
   let confirmAllWrites = false;
   let agent: Agent | null = null;
   let clearedPending = false;
+  /** The last turn ended with a 401: read the key sources again before the next message. */
+  let reloadOnSubmit = false;
 
   const ui = new HttpUi({ html, log, clipboard: new Clipboard() });
   const { url } = await ui.start();
 
-  const statusText = () => `${mcpPart} ${cfg.model} ${cfg.effort} key ${cfg.keySource}${nodeOk ? "" : " node too old"}`;
+  const statusText = () => `${mcpPart} ${cfg.model} ${cfg.effort} key ${keys.source}${nodeOk ? "" : " node too old"}`;
   const currentState = () =>
-    stateEvent(cfg, { status: statusText(), tools: toolCount, bridge, busy: agent?.isBusy ?? false, confirmAllWrites });
+    stateEvent(
+      cfg,
+      { source: keys.source, stored: keys.stored, writable: keys.writable },
+      { status: statusText(), tools: toolCount, bridge, busy: agent?.isBusy ?? false, confirmAllWrites },
+    );
   const publishState = () => {
     const st = currentState();
     ui.broadcast(st);
     max.outlet("status", ...maxWords(st.status));
   };
   const postError = (message: string) => {
-    const m = redact(message, [cfg.apiKey]);
+    const m = redact(message, keys.secrets);
     log.error(m);
     max.post(`ClaudePanel error: ${m}`);
     ui.broadcast({ type: "error", message: m });
@@ -79,13 +94,42 @@ async function main(): Promise<void> {
 
   const uiEvents = {
     emit(ev: AgentEvent) {
+      if (ev.type === "error") ev = { ...ev, message: redact(ev.message, keys.secrets) };
       ui.broadcast(ev);
       if (ev.type === "usage") max.outlet("cost", ev.costTurn ?? 0, ev.costSession ?? 0);
       if (ev.type === "error") {
         log.error(`ui error: ${ev.message}`);
-        max.post(`ClaudePanel error: ${redact(ev.message, [cfg.apiKey])}`);
+        max.post(`ClaudePanel error: ${ev.message}`);
       }
     },
+  };
+
+  /** The replay after a reconnect: errors are redacted like the live event. */
+  const historyItems = (): HistoryItem[] =>
+    (agent?.history() ?? []).map((i) => (i.kind === "error" ? { ...i, message: redact(i.message, keys.secrets) } : i));
+
+  // ------------------------------------------------------------------ API key
+  const client = new SwappableClient((apiKey) => {
+    const sdk = new Anthropic({ apiKey, maxRetries: 10 });
+    // fallbacks / output_config are typed on the beta resource; headers and signal are request options.
+    return {
+      messages: {
+        stream: (params, options) =>
+          sdk.beta.messages.stream(params as unknown as Parameters<typeof sdk.beta.messages.stream>[0], options) as unknown as StreamLike,
+      },
+    };
+  });
+  /** Puts the key in use into the client (next request on) and shows its source. */
+  const applyKey = () => {
+    client.setKey(keys.apiKey);
+    publishState();
+  };
+  const onKeyMessage = async (msg: Extract<UiMessage, { type: "key_set" | "key_clear" }>, ws: Parameters<typeof ui.send>[0]) => {
+    const ev = await handleKeyMessage(keys, msg, { busy: agent?.isBusy ?? false });
+    reloadOnSubmit = false;
+    applyKey();
+    ui.send(ws, ev);
+    log.info(`${msg.type} ${ev.ok ? `ok source ${ev.keySource}` : `failed ${ev.error}`}`);
   };
 
   // ------------------------------------------------------------------ MCP + agent
@@ -116,15 +160,7 @@ async function main(): Promise<void> {
           bridge = "down";
           log.error(`bridge_status failed: ${errorMessage(e)}`);
         }
-        if (!agent && cfg.apiKey) {
-          const sdk = new Anthropic({ apiKey: cfg.apiKey, maxRetries: 10 });
-          // fallbacks / output_config are typed on the beta resource; headers and signal are request options.
-          const client: AnthropicLike = {
-            messages: {
-              stream: (params, options) =>
-                sdk.beta.messages.stream(params as unknown as Parameters<typeof sdk.beta.messages.stream>[0], options) as unknown as StreamLike,
-            },
-          };
+        if (!agent) {
           agent = new Agent({
             client,
             mcp: bridgeClient,
@@ -148,6 +184,9 @@ async function main(): Promise<void> {
                 mcpPart = `ready ${toolCount} tools ${text}`;
                 publishState();
               },
+              onAuthError: () => {
+                reloadOnSubmit = true;
+              },
             },
           });
           agent.confirmAllWrites = confirmAllWrites;
@@ -166,7 +205,7 @@ async function main(): Promise<void> {
 
   const sendCleared = () => {
     clearedPending = false;
-    ui.broadcast({ type: "history", items: agent?.history() ?? [] });
+    ui.broadcast({ type: "history", items: historyItems() });
     ui.broadcast(agent?.usageEvent() ?? { type: "usage", turn: null, session: null, costTurn: 0, costSession: 0 });
     max.outlet("cost", 0, 0);
   };
@@ -180,8 +219,14 @@ async function main(): Promise<void> {
 
   const submit = async (text: string, images?: ImageInput[], mode: SubmitMode = "queue") => {
     if (agent?.isBusy) return agent.submit(text, images, mode);
-    if (!cfg.apiKey) {
-      ui.broadcast({ type: "error", message: `API 키가 없습니다. 터미널에서 ${KEY_HELP} 로 등록한 뒤 장치를 다시 올리세요.` });
+    if (!keys.apiKey || reloadOnSubmit) {
+      // The key may have been added or fixed in the terminal or the env file.
+      reloadOnSubmit = false;
+      await keys.reload();
+      applyKey();
+    }
+    if (!keys.apiKey) {
+      ui.broadcast({ type: "error", message: NO_KEY });
       return;
     }
     if (!nodeOk) {
@@ -196,13 +241,13 @@ async function main(): Promise<void> {
   // ------------------------------------------------------------------ UI wiring
   ui.onConnect((ws) => {
     ui.send(ws, currentState());
-    ui.send(ws, { type: "history", items: agent?.history() ?? [] });
+    ui.send(ws, { type: "history", items: historyItems() });
     if (agent) {
       ui.send(ws, agent.usageEvent());
       ui.send(ws, agent.queueEvent());
     }
   });
-  ui.onMessage((msg) => {
+  ui.onMessage((msg, ws) => {
     switch (msg.type) {
       case "user":
         submit(msg.text, msg.images, msg.mode ?? "queue").catch((e) => postError(errorMessage(e)));
@@ -226,6 +271,10 @@ async function main(): Promise<void> {
         confirmAllWrites = msg.confirmAllWrites;
         if (agent) agent.confirmAllWrites = confirmAllWrites;
         publishState();
+        break;
+      case "key_set":
+      case "key_clear":
+        onKeyMessage(msg, ws).catch((e) => postError(errorMessage(e)));
         break;
     }
   });
@@ -260,8 +309,8 @@ async function main(): Promise<void> {
 
   max.outlet("url", url);
   if (stub) console.log(`ClaudePanel UI: ${url}`);
-  publishState();
-  if (!cfg.apiKey) postError(`API 키가 없습니다. 터미널에서 ${KEY_HELP} 로 등록하세요.`);
+  applyKey();
+  if (!keys.apiKey) postError(NO_KEY);
   await connect();
 }
 

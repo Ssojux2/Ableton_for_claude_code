@@ -15,6 +15,10 @@ import type {
 import type { UsageLike } from "../src/cost";
 import type { ToolInfo } from "../src/tools";
 
+// Built with join() so the key prefix literal never lands in the repo or in dist-test.
+export const PREFIX = ["sk", "ant"].join("-");
+export const FAKE_KEY = [PREFIX, "api03", "FAKEFAKEFAKE", "test", "only", "0000"].join("-");
+
 export const HANG = Symbol("hang");
 export type Step = MessageLike | Error | typeof HANG | ((params: RequestParams) => MessageLike | Error | typeof HANG);
 

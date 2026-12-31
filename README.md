@@ -42,6 +42,7 @@ The waits between steps are cut. The sound is Live's own output, recorded togeth
 - The User Library in its default place, `~/Music/Ableton/User Library`.
 - `uv`. The MCP server is started with it.
 - Claude Code. Checked with 2.1.358. Blocking a tool call when the confirmation hook fails needs 2.1.295 or later.
+- No Anthropic API key. The plugin runs inside Claude Code and uses your Claude Code login. Only the optional Claude Panel uses an API key of your own.
 - `git`, for the recommended install.
 
 ## Install
@@ -239,7 +240,7 @@ Then run `/ableton-cc:setup` again so the copy of the Remote Script in Live is r
 
 **AV Render and AV Send.** Setup copies them to User Library > Presets > Audio Effects > Max Audio Effect in Live's browser. Put `AV Render` on the Main track and `AV Send` on the tracks you want to see. The steps to check are in `docs/av-setup.md`.
 
-**Claude Panel.** A chat panel inside Live. It needs a build with Node.js and your own Anthropic API key, so it works with install way A only. The steps are in `docs/panel-setup.md`.
+**Claude Panel.** A chat panel inside Live. It is optional. Claude Code outside Live can use all the same tools. The panel needs a build with Node.js, so it works with install way A only. It runs on your own Anthropic API key, and usage is billed to that key. You enter the key with the `API 키` button in the panel's chat window. The key is stored in the macOS Keychain. The steps are in `docs/panel-setup.md`.
 
 If you ran setup with install way B and now want the panel, move to way A in this order.
 
