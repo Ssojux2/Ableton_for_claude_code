@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Agent, COMPACT_NOTICE, CUT_OFF, MAX_OUTPUT_RECOVERY, RESUME_PROMPT } from "../src/agent";
-import { assertHistoryValid, CFG, FakeClient, FakeMcp, FakeUi, msg, text, thinking, toolUse, TOOLS } from "./helpers";
+import { Agent, AUTH_ERROR, COMPACT_NOTICE, CUT_OFF, KEY_IN_MESSAGE, MAX_OUTPUT_RECOVERY, RESUME_PROMPT } from "../src/agent";
+import { assertHistoryValid, CFG, FAKE_KEY, FakeClient, FakeMcp, FakeUi, msg, text, thinking, toolUse, TOOLS } from "./helpers";
 
 function setup(steps: ConstructorParameters<typeof FakeClient>[0], cfg = CFG) {
   const client = new FakeClient(steps);
@@ -188,4 +188,47 @@ test("other API errors (529) keep the message, so '계속' can pick it up", asyn
   await agent.run("x");
   assert.equal(agent.messages.length, 1);
   assert.doesNotMatch(ui.ofType("error")[0].message, /New chat|뺐습니다/);
+});
+
+test("401: fixed text, the message leaves the history, onAuthError is called once; sending it again works", async () => {
+  const client = new FakeClient([msg([text("hi")], "end_turn"), apiError(401, "invalid x-api-key"), msg([text("ok")], "end_turn")]);
+  const ui = new FakeUi();
+  let authErrors = 0;
+  const agent = new Agent({ client, mcp: new FakeMcp(), ui, cfg: CFG, tools: TOOLS, hooks: { onAuthError: () => authErrors++ } });
+  await agent.run("first");
+  const before = structuredClone(agent.messages);
+  await agent.submit("템포 90");
+  assert.deepEqual(ui.ofType("error").map((e) => e.message), [AUTH_ERROR]);
+  assert.equal(AUTH_ERROR, "API 키가 거부되었습니다(401). 채팅 창의 API 키 버튼에서 키를 다시 넣은 뒤 메시지를 다시 보내세요.");
+  assert.equal(authErrors, 1);
+  assert.deepEqual(agent.messages, before);
+  assert.ok(agent.history().some((h) => h.kind === "user" && h.text === "템포 90"), "the bubble stays on the page");
+  await agent.submit("템포 90");
+  const sent = client.calls[2].params.messages;
+  assert.equal(sent.filter((m) => m.content.at(-1)!.text === "템포 90").length, 1);
+  assert.equal(authErrors, 1);
+  assertHistoryValid(client, agent);
+});
+
+test("401 after a tool round: the history stays closed", async () => {
+  const { client, ui, agent } = setup([msg([toolUse("t1", "set_track", { track: 0 })], "tool_use"), apiError(401, "invalid x-api-key"), msg([text("ok")], "end_turn")]);
+  await agent.run("x");
+  assert.equal(ui.ofType("error")[0].message, AUTH_ERROR);
+  assert.deepEqual(agent.messages.map((m) => m.role), ["user", "assistant", "user"]);
+  await agent.run("y");
+  assertHistoryValid(client, agent);
+});
+
+test("a message that holds a key is not sent, shown or logged", async () => {
+  const client = new FakeClient([msg([text("ok")], "end_turn")]);
+  const ui = new FakeUi();
+  const lines: string[] = [];
+  const log = { info: (m: string) => lines.push(m), error: (m: string) => lines.push(m) };
+  const agent = new Agent({ client, mcp: new FakeMcp(), ui, cfg: CFG, tools: TOOLS, log });
+  await agent.submit(`내 키는 ${FAKE_KEY} 야`);
+  assert.equal(client.calls.length, 0);
+  assert.equal(ui.ofType("user_message").length, 0);
+  assert.deepEqual(ui.ofType("error").map((e) => e.message), [KEY_IN_MESSAGE]);
+  assert.deepEqual(lines, ["user message rejected: looks like a key"]);
+  assert.ok(!JSON.stringify([agent.history(), agent.messages, ui.events]).includes(FAKE_KEY));
 });

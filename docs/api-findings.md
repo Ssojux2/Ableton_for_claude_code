@@ -284,3 +284,11 @@
 - **로컬 경로 설치의 업데이트:** 받은 폴더에서 `git pull`을 하면 받은 폴더가 바뀐다. `readFromFolder`는 계속 받은 폴더다. 캐시의 사본은 옛 내용 그대로 남는다.
 - **GitHub 주소 설치에서 로컬 경로 설치로 옮기기:** `plugin uninstall`, `marketplace remove`, `marketplace add ./Ableton_for_claude_code`, `plugin install` 순서로 된다. 서버 경로가 받은 폴더로 바뀐다. 복사로 설치된 `ClaudeBridge`가 있으면 `install.sh`는 "not a symlink" 오류로 끝난다. `ABLETON_CC_ROOT=` 줄과 복사된 폴더를 지운 뒤 다시 실행하면 symlink가 걸리고 `ABLETON_CC_ROOT`에 받은 폴더가 적힌다(`HOME`을 임시 폴더로 두고 확인).
 - **저장소 이름 변경:** `gh repo rename` 뒤에도 옛 주소 `Ssojux2/Ableton_CC`로 `git ls-remote`가 된다. GitHub가 새 주소로 넘겨준다.
+
+## Keychain 명령 확인 (2026-12-31, macOS `security`, 임시 Keychain 파일)
+
+패널의 키 저장(`docs/design/phase-5.md` 10절)을 위해 확인했다. 사용자의 `ableton-cc` 항목은 읽거나 쓰거나 지우지 않았다. Live 안에서는 아직 확인하지 않았다.
+
+- **`security -i`의 종료 코드:** 마지막 명령의 종료 코드를 돌려준다. 같은 항목을 `-U` 없이 다시 더하면 45로 끝난다. 옛 값은 그대로다. 모르는 명령은 1이다. 실패한 명령 뒤에 성공한 명령이 있으면 0이다. 패널은 한 번에 명령 하나만 보내므로 실패를 종료 코드로 알 수 있다.
+- **예외:** `add-generic-password`에 없는 Keychain 파일 경로를 주면 0으로 끝난다. 이때 항목은 로그인 Keychain에 만들어진다. `-i`를 쓰지 않아도 같다. 그래서 `SecurityKeychain.write`는 경로가 Keychain 파일인지 먼저 확인한다. 이 확인 때 시험 항목 둘(`ableton-cc-exp`, `ableton-cc-exp2`)이 로그인 Keychain에 만들어졌고 바로 지웠다. `find-generic-password`와 `delete-generic-password`는 같은 경우에 44로 끝난다.
+- **서비스가 같고 계정이 다른 항목:** `add-generic-password -U`는 계정이 다르면 항목을 새로 만든다. 옛 항목은 고치지 않는다. `find-generic-password -s`는 먼저 만든 항목을 돌려주었다. 나중 항목을 고쳐도 같았다. `delete-generic-password -s`는 한 번에 하나를 지운다. 먼저 만든 항목부터 지워졌고, 다 지운 뒤에는 44다. 그래서 계정이 다른 옛 항목이 있으면 패널의 저장은 `keychain_mismatch`가 된다.

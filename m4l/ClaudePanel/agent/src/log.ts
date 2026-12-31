@@ -10,6 +10,14 @@ export interface Logger {
 // (Phase 5 completion check greps for it).
 const KEY_PATTERN = /sk-[a]nt-[A-Za-z0-9_\-]+/g;
 
+// Same shape, at least 16 characters after the prefix. No g flag: test() must not keep state.
+const KEY_LIKE = /sk-[a]nt-[A-Za-z0-9_\-]{16,}/;
+
+/** True when the text holds what looks like a whole Anthropic key. */
+export function looksLikeKey(text: string): boolean {
+  return KEY_LIKE.test(text);
+}
+
 /** Removes anything that looks like an Anthropic key, plus the given secrets, from a log line. */
 export function redact(text: string, secrets: Array<string | null | undefined> = []): string {
   let out = text.replace(KEY_PATTERN, "[redacted]");

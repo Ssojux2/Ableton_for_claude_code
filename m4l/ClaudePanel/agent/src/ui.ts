@@ -13,7 +13,7 @@ export interface UiImage {
   thumb?: string;
 }
 
-/** Messages UI -> agent (docs/design/phase-5.md 4.6, plus the clipboard bridge). */
+/** Messages UI -> agent (docs/design/phase-5.md 4.6, 10.5, plus the clipboard bridge). */
 export type UiMessage =
   | { type: "user"; text: string; images?: UiImage[]; mode?: "now" }
   | { type: "confirm"; id: string; ok: boolean }
@@ -23,13 +23,18 @@ export type UiMessage =
   | { type: "new" }
   | { type: "settings"; confirmAllWrites: boolean }
   | { type: "clipboard_read"; id: string }
-  | { type: "clipboard_write"; text: string; id?: string };
+  | { type: "clipboard_write"; text: string; id?: string }
+  | { type: "key_set"; id: string; key: string }
+  | { type: "key_clear"; id: string };
 
 /** The part of clipboard.ts that HttpUi needs (tests inject a fake). */
 export interface ClipboardLike {
   read(): Promise<ClipboardContent>;
   write(text: string): Promise<void>;
 }
+
+/** Longer key_set input is dropped; keys.ts checks the format of the rest. */
+const MAX_KEY_INPUT = 1024;
 
 /** 5 images x 3.5 MB base64 plus text and JSON overhead. */
 export const MAX_PAYLOAD = 24 << 20;
@@ -88,6 +93,10 @@ export function parseUiMessage(raw: string): UiMessage | null {
       if (typeof o.text !== "string" || o.text.length > MAX_CLIPBOARD_TEXT) return null;
       return isId(o.id) ? { type: "clipboard_write", text: o.text, id: String(o.id) } : { type: "clipboard_write", text: o.text };
     }
+    case "key_set":
+      return isId(o.id) && typeof o.key === "string" && o.key.length <= MAX_KEY_INPUT ? { type: "key_set", id: String(o.id), key: o.key } : null;
+    case "key_clear":
+      return isId(o.id) ? { type: "key_clear", id: String(o.id) } : null;
     default:
       return null;
   }

@@ -42,6 +42,7 @@ https://github.com/user-attachments/assets/8f1f248d-1953-4478-8940-0c5f51e7a64c
 - 기본 위치(`~/Music/Ableton/User Library`)에 있는 User Library
 - `uv`. MCP 서버를 이것으로 실행한다.
 - Claude Code. 2.1.358에서 확인했다. 확인 hook이 실패할 때 도구 호출을 막는 기능은 2.1.295 이상에서 동작한다.
+- Anthropic API 키는 필요 없다. 플러그인은 Claude Code 안에서 돌고 Claude Code의 로그인을 그대로 쓴다. 선택 장치인 Claude Panel만 본인의 API 키를 쓴다.
 - `git`. 권장 설치 방법에 쓴다.
 
 ## 설치
@@ -239,7 +240,7 @@ claude plugin update ableton-cc@ableton-cc
 
 **AV Render와 AV Send.** setup이 Live 브라우저의 User Library > Presets > Audio Effects > Max Audio Effect에 복사한다. `AV Render`는 Main 트랙에, `AV Send`는 보고 싶은 트랙에 올린다. 확인 순서는 `docs/av-setup.md`에 있다.
 
-**Claude Panel.** Live 안 채팅 패널이다. Node.js로 빌드해야 하고 본인의 Anthropic API 키가 필요하다. 그래서 설치 방법 A에서만 쓸 수 있다. 순서는 `docs/panel-setup.md`에 있다.
+**Claude Panel.** Live 안 채팅 패널이다. 선택 사항이다. Live 밖의 Claude Code로 같은 도구를 모두 쓸 수 있다. 패널은 Node.js로 빌드해야 한다. 그래서 설치 방법 A에서만 쓸 수 있다. 패널은 본인의 Anthropic API 키로 동작하고, 요금은 그 키에 청구된다. 키는 패널 채팅 창의 `API 키` 버튼에서 넣는다. 키는 macOS Keychain에 저장된다. 순서는 `docs/panel-setup.md`에 있다.
 
 설치 방법 B로 setup을 실행한 적이 있는데 패널을 쓰려면 아래 순서로 방법 A로 옮긴다.
 
