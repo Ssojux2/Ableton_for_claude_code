@@ -455,6 +455,11 @@
     "float"
    ]
   },
+  "live.line": {
+   "inlets": 1,
+   "outlets": 0,
+   "outlettype": []
+  },
   "live.menu": {
    "inlets": 1,
    "outlets": 3,
@@ -579,6 +584,11 @@
    "outlettype": [
     ""
    ]
+  },
+  "panel": {
+   "inlets": 1,
+   "outlets": 0,
+   "outlettype": []
   },
   "pcontrol": {
    "inlets": 1,

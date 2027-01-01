@@ -13,17 +13,20 @@ import { handleKeyMessage, KeyStore } from "./keys";
 import { errorMessage, FileLogger, redact, type Logger } from "./log";
 import { McpBridge } from "./mcp";
 import { checkHealth, ensureMcpServer, mcpUrl, readToken, spawnedServerAlive, stopSpawnedServer } from "./serverLauncher";
-import { stateEvent } from "./state";
+import { deviceState, maxWords, stateEvent, type Phase } from "./state";
 import { HttpUi, type UiMessage } from "./ui";
 import {
   childEnv,
+  failedDevice,
   findTools,
   killActive,
+  PHASE_DEVICE,
   PHASE_TEXT,
   readHandoff,
   RERUN_DEV,
   RESTART_FAILED,
   RESTARTING,
+  RESTARTING_DEVICE,
   runUpdate,
   spawnRun,
   UPDATING,
@@ -53,14 +56,6 @@ function loadMaxApi(): { api: MaxApi; stub: boolean } {
   }
 }
 
-/** Max treats commas, semicolons and `$` as syntax: keep status words plain. */
-function maxWords(text: string): string[] {
-  return text
-    .replace(/[,;$\\{}"]/g, " ")
-    .split(/\s+/)
-    .filter(Boolean);
-}
-
 async function main(): Promise<void> {
   const { api: max, stub } = loadMaxApi();
   max.post(`ClaudePanel node ${process.version}`);
@@ -78,8 +73,10 @@ async function main(): Promise<void> {
   const nodeOk = nodeMajor >= 18 && typeof fetch === "function";
 
   // ------------------------------------------------------------------ state
-  let mcpPart = "connecting";
+  let phase: Phase = "connecting";
   let toolCount = 0;
+  /** What the agent had to leave out ("compaction off", "dropped <tool>"). Cleared by the next connect. */
+  let notice = "";
   let bridge: "ok" | "down" = "down";
   let confirmAllWrites = false;
   let agent: Agent | null = null;
@@ -97,17 +94,38 @@ async function main(): Promise<void> {
   const ui = new HttpUi({ html, log, clipboard: new Clipboard() });
   const { url } = await ui.start();
 
-  const statusText = () => `${mcpPart} ${cfg.model} ${cfg.effort} key ${keys.source}${nodeOk ? "" : " node too old"}`;
+  /** The page's status text. It tests for a leading "ready". */
+  const statusText = () => {
+    const mcp = phase === "ready" ? `ready ${toolCount} tools${notice && ` ${notice}`}` : phase === "down" ? "mcp down" : "connecting";
+    return `${mcp} ${cfg.model} ${cfg.effort} key ${keys.source}${nodeOk ? "" : " node too old"}`;
+  };
   const currentState = () =>
     stateEvent(
       cfg,
       { source: keys.source, stored: keys.stored, writable: keys.writable },
       { status: statusText(), tools: toolCount, bridge, busy: agent?.isBusy ?? false, confirmAllWrites },
     );
+  /** The display of the device: dot, label, detail line. */
+  const publishDevice = () => {
+    const d = deviceState({
+      nodeOk,
+      hasKey: keys.source !== "missing",
+      phase,
+      bridge,
+      updating,
+      busy: agent?.isBusy ?? false,
+      model: cfg.model,
+      effort: cfg.effort,
+      tools: toolCount,
+      notice,
+    });
+    max.outlet("state", d.state);
+    max.outlet("label", ...maxWords(d.label));
+    max.outlet("status", ...maxWords(d.detail));
+  };
   const publishState = () => {
-    const st = currentState();
-    ui.broadcast(st);
-    max.outlet("status", ...maxWords(st.status));
+    ui.broadcast(currentState());
+    publishDevice();
   };
   const postError = (message: string) => {
     const m = redact(message, keys.secrets);
@@ -169,7 +187,7 @@ async function main(): Promise<void> {
   const connect = (): Promise<void> => {
     if (connecting) return connecting;
     connecting = (async () => {
-      mcpPart = "connecting";
+      phase = "connecting";
       publishState();
       try {
         const { spawned } = await ensureMcpServer(launcherCfg, log);
@@ -205,7 +223,7 @@ async function main(): Promise<void> {
                 }
               },
               onNotice: (text) => {
-                mcpPart = `ready ${toolCount} tools ${text}`;
+                notice = text;
                 publishState();
               },
               onAuthError: () => {
@@ -215,9 +233,10 @@ async function main(): Promise<void> {
           });
           agent.confirmAllWrites = confirmAllWrites;
         }
-        mcpPart = `ready ${toolCount} tools`;
+        phase = "ready";
+        notice = "";
       } catch (e) {
-        mcpPart = "mcp down";
+        phase = "down";
         postError(errorMessage(e));
       } finally {
         connecting = null;
@@ -350,19 +369,20 @@ async function main(): Promise<void> {
     for (const end = Date.now() + 3000; ours && Date.now() < end && (await serverHealth()) !== "down"; ) await wait(250);
     log.info("update restarting");
     fastExit = true;
-    deviceLine("restarting");
+    deviceLine(RESTARTING_DEVICE);
     max.outlet("restart");
     await wait(10_000);
     // Still here: the patch did not stop us. The next message connects (and starts the server) again.
     fastExit = false;
     log.error("update restart: still running after 10 s");
-    deviceLine("failed: restart");
+    deviceLine(failedDevice("restart"));
     showUpdate({ running: false, restarting: false, lines: [RESTART_FAILED] });
   };
 
   const update = async () => {
     if (updating) return;
     updating = true;
+    publishDevice();
     try {
       const home = homedir();
       const tools = findTools(cfg, home, process.execPath);
@@ -376,9 +396,9 @@ async function main(): Promise<void> {
         run: runUnlessClosing,
         busy: () => agent?.isBusy ?? false,
         foreignServer: async () => !spawnedServerAlive() && (await serverHealth()) === "ok",
-        progress: (phase) => {
-          deviceLine(phase);
-          showUpdate({ running: true, restarting: false, lines: [PHASE_TEXT[phase]] });
+        progress: (step) => {
+          deviceLine(PHASE_DEVICE[step]);
+          showUpdate({ running: true, restarting: false, lines: [PHASE_TEXT[step]] });
         },
         log,
         secrets: keys.secrets,
@@ -392,10 +412,11 @@ async function main(): Promise<void> {
       // runUpdate does not throw: this is the restart (the report could not be written, ...).
       fastExit = false;
       log.error(`update failed: ${errorMessage(e)}`);
-      deviceLine("failed: restart");
+      deviceLine(failedDevice("restart"));
       showUpdate({ running: false, restarting: false, lines: [RESTART_FAILED] });
     } finally {
       updating = false;
+      if (!closing) publishDevice();
     }
   };
 
@@ -435,7 +456,7 @@ async function main(): Promise<void> {
     log.info(`update handoff: ${handoff.device}`);
     deviceLine(handoff.device);
   } else {
-    max.outlet("update", "version", __COMMIT__.slice(0, 7));
+    max.outlet("update", "Version", __COMMIT__.slice(0, 7));
   }
   max.outlet("url", url);
   if (stub) console.log(`ClaudePanel UI: ${url}`);

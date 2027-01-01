@@ -25,9 +25,34 @@ UNITSTYLE = {"int": 0, "float": 1, "ms": 2, "hz": 3, "db": 4, "percent": 5, "pan
 
 FONT = {"fontname": "Ableton Sans Medium", "fontsize": 10.0}
 
+# Live theme colours a box can follow: name -> RGB of Live's default dark theme, stored as the static fallback
+# (values from live-dark.maxtheme in the Max bundled with Live 12).
+THEME = {
+    "live_alert": (0.906, 0.412, 0.259),
+    "live_control_bg": (0.118, 0.118, 0.118),
+    "live_control_fg": (0.710, 0.710, 0.710),
+    "live_control_fg_zombie": (0.388, 0.388, 0.388),
+    "live_control_selection": (1.0, 0.678, 0.337),
+    "live_control_text_selection": (0.027, 0.027, 0.027),
+    "live_lcd_bg": (0.094, 0.094, 0.094),
+    "live_lcd_control_fg_zombie": (0.525, 0.525, 0.525),
+    "live_lcd_title": (0.710, 0.710, 0.710),
+}
+
 
 class SpecError(ValueError):
     pass
+
+
+def themed(**colors):
+    """Box attributes that follow Live's theme: themed(textcolor="live_control_fg", ...)."""
+    attrs, expressions = {}, {}
+    for attr, name in colors.items():
+        if name not in THEME:
+            raise SpecError(f"unknown theme colour '{name}' (add it to THEME)")
+        attrs[attr] = [*THEME[name], 1.0]
+        expressions[attr] = {"expression": f"themecolor.{name}"}
+    return {**attrs, "saved_attribute_attributes": expressions}
 
 
 def _atoms(text):
@@ -167,6 +192,21 @@ class Patcher:
         data = {"maxclass": maxclass, "numinlets": o["inlets"], "numoutlets": o["outlets"],
                 "outlettype": list(o["outlettype"]), **FONT, **attrs}
         return self._add(data, pos, size, presentation)
+
+    def panel(self, color, pos=None, presentation=None, **attrs):
+        """A flat, borderless `panel` that ignores clicks. `color` is a THEME name or a static (r, g, b).
+
+        Stored the way Max's own patchers store a flat fill: the static colour in `bgcolor` with `mode 0`, the
+        theme expression on `bgfillcolor`. At run time the message is `bgfillcolor r g b a`."""
+        if isinstance(color, str):
+            fill = themed(bgfillcolor=color)
+            fill["bgcolor"] = fill.pop("bgfillcolor")
+        else:
+            fill = {"bgcolor": [*color, 1.0]}
+        o = OBJECTS["panel"]
+        data = {"maxclass": "panel", "numinlets": o["inlets"], "numoutlets": o["outlets"], "mode": 0, "border": 0,
+                "ignoreclick": 1, **fill, **attrs}
+        return self._add(data, pos, (presentation or (0, 0, 80, 20))[2:], presentation)
 
     def subpatcher(self, name, child, pos=None):
         """`[p name]` holding `child` (a Patcher); its inlet/outlet boxes become the box's inlets/outlets."""

@@ -55,7 +55,7 @@ Anthropic SDK는 프로세스 환경의 `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TO
 
 | 파일 | 역할 |
 |---|---|
-| `src/main.ts` | max-api 핸들러(`new`, `abort`, `browser`), outlet `url`/`status`/`cost`, 연결 순서 |
+| `src/main.ts` | max-api 핸들러(`new`, `abort`, `browser`, `update`), outlet `url`/`state`/`label`/`status`/`cost`/`update`/`restart`, 연결 순서 |
 | `src/agent.ts` | 에이전트 루프(스트리밍, stop_reason, 병렬 도구, 확인, 중단) |
 | `src/ui.ts` + `../ui/index.html` | 127.0.0.1 임시 포트 HTTP + WebSocket(`?k=<nonce>` 필요) |
 | `src/clipboard.ts` | 클립보드 브리지: 읽기 `pbpaste` + `osascript`(PNGf/TIFF, Finder에서 복사한 이미지 파일) → `sips`로 1568 px 이하 PNG, 쓰기 `pbcopy` |
@@ -64,7 +64,7 @@ Anthropic SDK는 프로세스 환경의 `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TO
 | `src/keys.ts`, `src/keychain.ts` | 쓰는 키와 출처, 저장·지우기, 로그에서 가릴 글 목록(`KeyStore`), `/usr/bin/security` 호출 |
 | `src/update.ts` | 장치의 `Update` 버튼이 하는 일(`docs/design/panel-update.md`): 사전 확인, `git fetch`와 fast-forward, 빌드, `scripts/install.sh`, 재시작 인계 파일. 셸 없이 고정된 명령만 실행한다 |
 | `src/apiClient.ts` | 실행 중에 키를 바꾸는 API 클라이언트(`SwappableClient`) |
-| `src/config.ts`, `src/cost.ts`, `src/log.ts`, `src/state.ts` | 설정·비용·로그·상태 이벤트 |
+| `src/config.ts`, `src/cost.ts`, `src/log.ts`, `src/state.ts` | 설정·비용·로그·상태. `state.ts`는 페이지로 가는 상태 이벤트와 장치 화면에 보일 점, 상태 글, 모델 줄을 정한다(`deviceState`) |
 
 ## 키 메시지
 

@@ -9,9 +9,11 @@ import { tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
 import { after, test } from "node:test";
 import { nullLogger } from "../src/log";
+import { maxWords } from "../src/state";
 import {
-  childEnv, classify, findTools, killActive, readHandoff, RELOADED_OLD, runUpdate, scrub, spawnRun, writeHandoff,
-  type Outcome, type Phase, type Run, type RunResult, type Tools, type UpdateDeps,
+  childEnv, classify, failedDevice, findTools, killActive, PHASE_DEVICE, readHandoff, RELOADED_OLD, RESTARTING_DEVICE, runUpdate, scrub,
+  spawnRun, STOP_WORDS, writeHandoff,
+  type Outcome, type Phase, type Run, type RunResult, type StopKey, type Tools, type UpdateDeps,
 } from "../src/update";
 import { FAKE_KEY } from "./helpers";
 
@@ -201,13 +203,15 @@ const INSTALL = "bash scripts/install.sh";
 
 function expect<K extends Outcome["kind"]>(o: Outcome, kind: K): Extract<Outcome, { kind: K }> {
   assert.equal(o.kind, kind, JSON.stringify(o));
-  assert.ok(o.device.length <= 35, `device line too long: ${o.device}`);
-  assert.match(o.device, /^[a-z0-9: ]+$/, "device line: plain words only");
+  assert.ok(o.device.length <= (kind === "ready" ? 35 : 42), `device line too long: ${o.device}`); // the handoff cuts at 35
+  assert.match(o.device, /^[A-Za-z0-9: ·]+$/, "device line: plain words only");
+  assert.equal(maxWords(o.device).join(" "), o.device, "arrives in the patch unchanged");
   return o as Extract<Outcome, { kind: K }>;
 }
 
 function expectStop(s: Setup, o: Outcome, key: string): string {
   assert.equal(expect(o, "stopped").key, key);
+  assert.equal(o.device, `Not updated: ${STOP_WORDS[key as StopKey]}`);
   assert.deepEqual(s.faked(), []);
   assert.equal(s.gitRan("merge"), false);
   return o.lines.join("\n");
@@ -222,7 +226,7 @@ test("T1, T19: origin is one commit ahead: merge, build, check, install, restart
   assert.deepEqual(s.faked(), ["node build.mjs", `node --check ${s.dist}`, INSTALL]);
   assert.equal(s.calls.find((c) => c.file === "/fake/node")?.env.ABLETON_CC_BUILD_COMMIT, next);
   assert.deepEqual(s.phases, ["checking", "fetching", "merging", "building", "installing"]);
-  assert.equal(o.device, `updated ${next.slice(0, 7)}`);
+  assert.equal(o.device, `Updated to ${next.slice(0, 7)}`);
   assert.deepEqual(o.lines, [
     `업데이트했습니다: ${s.first.slice(0, 7)} → ${next.slice(0, 7)} (커밋 1개)`,
     `- ${next.slice(0, 7)} 둘째 커밋`,
@@ -241,7 +245,7 @@ test("the report: five titles at most, control characters and length cut, what t
     "mcp_server/x.py": "x\n",
   });
   const o = expect(await s.update({ foreignServer: async () => true }), "ready");
-  assert.equal(o.device, `updated ${last.slice(0, 7)} see chat`);
+  assert.equal(o.device, `Updated to ${last.slice(0, 7)} · see chat`);
   assert.match(o.lines[0], /\(커밋 7개\)$/);
   const titles = o.lines.filter((l) => /^- [0-9a-f]{7} /.test(l));
   assert.equal(titles.length, 5);
@@ -299,7 +303,7 @@ test("T4: everything the same: nothing but the fetch", async () => {
   assert.deepEqual(s.faked(), []);
   assert.equal(s.gitRan("fetch"), true);
   assert.equal(s.gitRan("merge"), false);
-  assert.equal(o.device, `up to date ${s.first.slice(0, 7)}`);
+  assert.equal(o.device, `Latest version · ${s.first.slice(0, 7)}`);
   assert.deepEqual(o.lines, [`이미 최신입니다(${s.first.slice(0, 7)}).`]);
 });
 
@@ -625,11 +629,22 @@ test("T22: scrub removes URL credentials and keys", () => {
   assert.equal(scrub("a topsecret1 b", ["topsecret1", null]), "a [redacted] b");
 });
 
+test("the wording of the device's update line", () => {
+  assert.deepEqual(Object.values(STOP_WORDS), [
+    "a chat turn is running", "repo path unknown", "git not found", "not a git checkout", "repo is not on main",
+    "local file changes", "another checkout is installed", "Remote Script is a copy", "diverged from origin",
+  ]);
+  const progress = [...Object.values(PHASE_DEVICE), RESTARTING_DEVICE];
+  assert.deepEqual(progress, ["Checking…", "Fetching…", "Merging…", "Installing deps…", "Building…", "Installing…", "Restarting…"]);
+  assert.equal(failedDevice("restart"), "Update failed: restart");
+  for (const text of [...progress, failedDevice("reload device")]) assert.equal(maxWords(text).join(" "), text);
+});
+
 test("T23: the handoff file is private, read once, and only while it is fresh", () => {
   const dir = join(mkdtempSync(join(TMP, "conf-")), "ableton-cc");
   const file = join(dir, "update-handoff.json");
   const now = new Date("2027-01-01T12:00:00Z");
-  const h = { v: 1 as const, at: now.toISOString(), oldBuild: "old", commit: "a".repeat(40), device: "updated aaaaaaa", lines: ["하나", "둘"] };
+  const h = { v: 1 as const, at: now.toISOString(), oldBuild: "old", commit: "a".repeat(40), device: "Updated to aaaaaaa · see chat", lines: ["하나", "둘"] };
   assert.equal(readHandoff(dir, "new", now), null);
   mkdirSync(dir);
   writeFileSync(file, "left over", { mode: 0o644 });
@@ -640,7 +655,7 @@ test("T23: the handoff file is private, read once, and only while it is fresh", 
 
   writeHandoff(dir, h);
   const same = readHandoff(dir, "old", now);
-  assert.equal(same?.device, "failed: reload device");
+  assert.equal(same?.device, "Update failed: reload device");
   assert.deepEqual(same?.lines, [RELOADED_OLD, ...h.lines]);
 
   writeHandoff(dir, h);
