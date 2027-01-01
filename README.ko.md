@@ -101,7 +101,7 @@ claude --plugin-dir ./Ableton_for_claude_code
 Claude가 설치 스크립트를 실행해도 되는지 묻는다. 스크립트가 하는 일은 다음과 같다.
 
 - `ClaudeBridge`를 `~/Music/Ableton/User Library/Remote Scripts/`에 넣는다.
-- Max for Live 장치를 `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/`에 복사한다.
+- Max for Live 장치를 `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/`에 복사한다. `Claude Panel`은 에이전트를 빌드한 뒤에만 복사한다.
 - 토큰을 `~/.config/ableton-cc/token`에 만든다. Remote Script와 MCP 서버가 함께 읽는다.
 - `uv`로 MCP 서버의 Python 환경을 준비한다.
 

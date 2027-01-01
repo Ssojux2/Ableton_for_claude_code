@@ -16,7 +16,8 @@ PRESETS="$HOME/Music/Ableton/User Library/Presets"
 M4L_DEVICES=(
   "AVRender/AV Render.amxd|Audio Effects/Max Audio Effect"
   "AVSend/AV Send.amxd|Audio Effects/Max Audio Effect"
-  # Claude Panel (docs/design/phase-5.md): the device and its bundled agent go in one folder
+  # Claude Panel (docs/design/phase-5.md): the device and its bundled agent go in one folder.
+  # Neither is installed until the agent is built: the device alone opens an empty chat window.
   "ClaudePanel/Claude Panel.amxd|Audio Effects/Max Audio Effect/Claude Panel"
   "ClaudePanel/dist/agent.js|Audio Effects/Max Audio Effect/Claude Panel"
   # Claude MIDI (docs/design/phase-7.md 3.2)
@@ -65,11 +66,22 @@ else
   echo "copied  $SRC -> $DEST"
 fi
 
+PANEL_DIR="$PRESETS/Audio Effects/Max Audio Effect/Claude Panel"
+panel_built=1
+if [[ ! -f "$ROOT/m4l/ClaudePanel/dist/agent.js" ]]; then
+  panel_built=0
+  echo "skipped Claude Panel (optional; its agent is not built, see docs/panel-setup.md)"
+  if [[ -f "$PANEL_DIR/Claude Panel.amxd" && ! -f "$PANEL_DIR/agent.js" ]]; then
+    echo "warning: $PANEL_DIR has the device but no agent.js, so its chat window stays empty. Build the agent and run this script again, or delete that folder." >&2
+  fi
+fi
+
 # .amxd는 항상 복사한다: Live 브라우저는 파일 symlink를 목록에 넣지 않는다(docs/api-findings.md AV 절).
 for entry in "${M4L_DEVICES[@]}"; do
+  [[ "$entry" == ClaudePanel/* && "$panel_built" -eq 0 ]] && continue
   src="$ROOT/m4l/${entry%%|*}"
   if [[ ! -f "$src" ]]; then
-    echo "skipped $src (not built; for the panel: npm --prefix m4l/ClaudePanel/agent run build)"
+    echo "skipped $src (not built)"
     continue
   fi
   dest_dir="$PRESETS/${entry#*|}"
@@ -120,7 +132,7 @@ cat <<'EOF'
   2. Settings > Link, Tempo & MIDI > Control Surface에서 ClaudeBridge를 고른다 (Input/Output은 None).
   3. 빈 세트를 연다.
   4. AV 장치는 브라우저 User Library > Presets > Audio Effects > Max Audio Effect에 있다 (docs/av-setup.md).
-  5. Claude Panel은 같은 위치의 Claude Panel 폴더에 있다 (docs/panel-setup.md).
+  5. Claude Panel은 에이전트를 빌드했을 때만 같은 위치의 Claude Panel 폴더에 있다 (docs/panel-setup.md).
   6. Claude MIDI는 브라우저 User Library > Presets > MIDI Effects > Max MIDI Effect에 있다.
 확인:
   grep -n ClaudeBridge "$(bash scripts/live_log.sh)" | tail -5
