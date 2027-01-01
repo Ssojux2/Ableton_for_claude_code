@@ -71,7 +71,7 @@ def register(mcp: MCPServer) -> None:
     def fire_clip(ctx: Context, slot: Path, action: Literal["fire", "stop"] = "fire") -> dict[str, Any]:
         """Launch or stop a Session clip slot (a clip path also works; Arrangement clips are refused).
         Quantized like a click in Live.
-        Starts/stops playback of that slot; returns its play state."""
+        Starts/stops playback of that slot; returns its play state. That track then follows Session, not the Arrangement, until set_session_state back_to_arrangement=true."""
         return call(ctx, "fire_clip", locals())
 
     @tool(mcp)

@@ -14,7 +14,7 @@ description: Ableton Live에 악기·이펙트를 싣고(browser_search/load_bro
 3. **batch 하나**로 싣고 설정한다.
    - 예: `insert_device` → `set_device device="$0.path" params={...}`, `load_browser_item` → `set_device device="$2.loaded.path"`.
    - 리턴은 `create_track kind=return` → `insert_device track="$N.path"`, 센드는 `set_track sends_db`.
-4. `get_device`로 확인한다. `fire_clip`/`fire_scene`으로 재생하고 `get_meters`로 소리가 나는지 본다. 끝나면 `transport stop`.
+4. `get_device`로 확인한다. `fire_clip`/`fire_scene`으로 재생하고 `get_meters`로 소리가 나는지 본다. 끝나면 `transport stop`. `fire_*`로 실행한 트랙은 그 뒤 Arrangement를 재생하지 않는다. Arrangement를 들을 때는 `set_session_state back_to_arrangement=true`를 먼저 부른다.
 
 주의:
 - 로드는 대상 트랙을 잠깐 선택했다가 되돌린다.

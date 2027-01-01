@@ -1,7 +1,8 @@
 """MCP tools. Most forward to one ClaudeBridge method with the same parameter names; composite tools
 (compose_*, transform_notes, arrange_sections, browser_search, get_meters, device_catalog) run their own
-flow of ordinary bridge requests (device_catalog makes none). transport with position and
-set_automation / set_device with re_enable send follow-up requests."""
+flow of ordinary bridge requests (device_catalog makes none). transport, set_session_state with view /
+back_to_arrangement, lom_set, arrange_sections and set_automation / set_device with re_enable send follow-up
+requests."""
 
 from typing import TYPE_CHECKING
 

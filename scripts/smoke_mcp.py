@@ -1,4 +1,5 @@
-"""Phase 7b smoke test of the MCP tools against a running Live (bridge >= 0.3.0, empty set).
+"""Smoke test of the MCP tools against a running Live (bridge >= 0.3.0, empty set): phase 7b and the way from
+Session to the Arrangement.
 
     uv run --project mcp_server python scripts/smoke_mcp.py [--yes] [--midi]
 
@@ -7,14 +8,18 @@ add inline script metadata (`# /// script`): uv would then ignore --project.
 
 The MCP server runs inside this process and every step is an MCP tool call, so this covers what smoke_ext.py
 (direct bridge calls) does not: transport with position, re_enable, and what `batch` refuses. Steps M1-M12 of
-docs/design/phase-7.md 6.3. It does not cover permission prompts, hooks, the panel policy, or sound.
+docs/design/phase-7.md 6.3, and steps H0-H9 of docs/design/arrange-handover.md 7.3 (launched Session clips, Back to
+Arrangement, the main view). It does not cover permission prompts, hooks, the panel policy, or sound.
+
+H0 finds out whether Live has loaded the Remote Script with the new view and arrangement_overridden fields. On an
+older one the parts that need it are printed as "[info] ... skipped"; open a new Live set and run this again.
 
 [info] lines carry results for docs/api-findings.md and do not fail the run. Temporary tracks are named CC_MCP_*
 and the scene with the automation clips CC_MCP_AUTO; both are removed at the end, nothing else is deleted. The
 tempo is 60 and the Arrangement loop off while the script plays; both are put back. Playback starts at beat 0
-before it jumps to beat 16.
+before it jumps to beat 16. H6 shows the Arrangement view for a moment and goes back.
 
-M1a, M1b and M9 use `transport action=undo`, only to take back what this script has just done to its own tracks.
+M1a, M1b, M9 and H3 use `transport action=undo`, only to take back what this script has just done to its own tracks.
 --midi also loads the Claude MIDI device (phase 7b-3) and writes a CC 1 envelope. It is not played, but the first
 value goes out on that track's MIDI output at once.
 """
@@ -40,8 +45,13 @@ LENGTH = 8.0
 MAX_UNDO = 4
 PLAY_TRIES = 3
 # Seconds after the jump at which a sample starts. A sample is up to 3 requests of 0.3-0.4 s, and the playhead is
-# already up to 0.8 beats past START when transport returns, so the last one still ends inside the clip.
+# already up to 1.2 beats past START when transport returns (bridge 0.3.0 needs one more read than a reloaded one),
+# so the last one still ends inside the clip.
 SAMPLE_AT = (1.0, 3.0, 5.0)
+
+
+LAUNCHED = 1.0  # seconds a launched Session clip plays
+SKIPPED = "skipped (not run: reload the Remote Script)"
 
 
 class ToolFailed(Exception):
@@ -110,6 +120,17 @@ class Smoke:
 
     async def stop(self):
         await self.tool("transport", action="stop")
+
+    async def lit(self):
+        """Is Live's Back to Arrangement button lit? Works on every bridge."""
+        return (await self.tool("lom_get", path="live_set", props=["back_to_arranger"]))["props"]["back_to_arranger"]
+
+    async def launch_and_stop(self, clip):
+        try:
+            await self.tool("fire_clip", slot=clip)
+            await anyio.sleep(LAUNCHED)
+        finally:
+            await self.stop()
 
 
 def ramp(clip, first, last, **target):
@@ -229,6 +250,56 @@ async def run(s, st, midi):
         count = await undo_create(step, "U2")
         if count is not None:
             s.info(step, f"{count} undo removed the track: one loop write adds {(count - 1) / 2:g} step(s)")
+
+    async def detect():
+        methods = (await s.tool("lom_describe", path="live_app view"))["methods"]
+        st["new"] = "focus_view" in methods
+        s.info("H0 Remote Script", f"{'reloaded: has' if st['new'] else 'older: does not have'} the new fields; "
+                                   f"methods of live_app view: {methods}")
+
+    async def undo_of_hand_over():
+        step = "H3 undo steps of back_to_arrangement and view"
+
+        async def count(label, hand_over):
+            """Undo needed to take back a track with a clip, after launching it and calling hand_over()."""
+            _, clip = await s.batch(
+                ("create_track", {"kind": "midi", "name": PREFIX + "U3"}),
+                ("create_session_clip", {"track": "$0.path", "slot": 0, "length_beats": LENGTH}))
+            await s.launch_and_stop(clip["path"])
+            await hand_over()
+            return await undo_create(f"{step} ({label})", "U3")
+
+        async def nothing():
+            pass
+
+        async def back():
+            s.info(step, f"before back_to_arrangement the button was {'lit' if await s.lit() else 'NOT lit'}")
+            await s.tool("set_session_state", back_to_arrangement=True)
+
+        async def back_and_view():
+            await back()
+            view = st["state0"]["view"]
+            for name in ("session" if view == "arrangement" else "arrangement", view):
+                await s.tool("set_session_state", view=name)
+
+        try:
+            base = await count("a: launch and stop only", nothing)
+            if base is None:
+                return
+            pressed = await count("b: and back_to_arrangement", back)
+            if pressed is None:
+                return
+            s.info(step, f"a={base} b={pressed}: back_to_arrangement adds {pressed - base} step(s)")
+            if not st.get("new"):
+                s.info(f"{step} (c: and two view writes)", SKIPPED)
+            elif not st["state0"].get("view"):
+                s.info(f"{step} (c: and two view writes)", "skipped: the view at the start could not be read")
+            else:
+                both = await count("c: and two view writes", back_and_view)
+                if both is not None:
+                    s.info(step, f"b={pressed} c={both}: one view write adds {(both - pressed) / 2:g} step(s)")
+        finally:
+            await s.tool("set_session_state", back_to_arrangement=True)
 
     async def prepare():
         await s.stop()
@@ -368,6 +439,156 @@ async def run(s, st, midi):
                 "ops[1] (create_track)" in text and "ops[0]" in text and await s.names() == before,
                 text or "accepted")
 
+    async def play_arrangement():
+        """transport play from 0, then the launched track while it plays."""
+        try:
+            played = await s.tool("transport", action="play", position=0.0)
+            return played, await s.tool("get_track", track=st["h"])
+        finally:
+            await s.stop()
+
+    async def read_overridden(name, track, expected):
+        """The fields only a reloaded bridge has; the overview leaves the key out when it is false."""
+        if not st.get("new"):
+            s.info(f"{name}: get_session_state, get_session_overview, get_track", SKIPPED)
+            return
+        got = {"get_session_state": (await s.tool("get_session_state")).get("arrangement_overridden", "no key"),
+               "get_session_overview": (await s.tool("get_session_overview")).get("arrangement_overridden", "no key"),
+               "get_track": track.get("arrangement_overridden", "no key")}
+        s.check(f"{name}: get_session_state, get_session_overview, get_track",
+                got == {"get_session_state": expected, "get_session_overview": expected or "no key",
+                        "get_track": expected}, got)
+
+    async def launched_track_ignores_arrangement():
+        track, clip, _ = await s.batch(
+            ("create_track", {"kind": "midi", "name": PREFIX + "H"}),
+            ("create_session_clip", {"track": "$0.path", "slot": 0, "length_beats": LENGTH}),
+            ("add_notes", {"clip": "$1.path", "notes": [{"pitch": 60, "start": 0, "duration": 1}]}))
+        st.update(h=track["path"], h_clip=clip["path"])
+        await s.launch_and_stop(st["h_clip"])
+        arranged = await s.tool("arrange_sections", sections=[{"name": "H", "bars": 2, "clips": [st["h_clip"]]}])
+        played, track = await play_arrangement()
+
+        def warns(result):
+            return (result.get("arrangement_overridden") is True
+                    and any("back_to_arrangement" in w for w in result.get("warnings", [])))
+        s.check("H1 a launched track keeps off the Arrangement, and the results say so",
+                warns(arranged) and warns(played) and track["playing_slot_index"] == 0,
+                f"arrangement_overridden: arrange_sections {arranged.get('arrangement_overridden')}, transport "
+                f"{played.get('arrangement_overridden')}; warnings: {len(arranged.get('warnings', []))}, "
+                f"{len(played.get('warnings', []))}; playing_slot_index={track['playing_slot_index']}")
+        await read_overridden("H1", track, True)
+
+    async def hand_back():
+        got = await s.tool("set_session_state", back_to_arrangement=True)
+        played, track = await play_arrangement()
+        s.check("H2 back_to_arrangement gives the track back",
+                got["arrangement_overridden"] is False and "warnings" not in got
+                and played["arrangement_overridden"] is False and "warnings" not in played
+                and track["playing_slot_index"] == -1,
+                f"arrangement_overridden: set_session_state {got['arrangement_overridden']}, transport "
+                f"{played['arrangement_overridden']}; warnings: {got.get('warnings')}, {played.get('warnings')}; "
+                f"playing_slot_index={track['playing_slot_index']}")
+        await read_overridden("H2", track, False)
+
+    async def stop_is_read_back():
+        try:
+            played = await s.tool("transport", action="play")
+        finally:
+            stopped = await s.tool("transport", action="stop")
+        s.check("H9 transport stop returns is_playing=false", stopped["is_playing"] is False,
+                f"is_playing={stopped['is_playing']}")
+        s.info("H9 transport play", f"is_playing={played['is_playing']}")
+
+    async def hand_back_while_playing():
+        try:
+            await s.tool("fire_clip", slot=st["h_clip"])
+            await anyio.sleep(LAUNCHED)
+            got = await s.tool("set_session_state", back_to_arrangement=True)
+            track, now = await s.tool("get_track", track=st["h"]), await s.tool("get_session_state")
+        finally:
+            await s.stop()
+        s.info("H4 back_to_arrangement while the Session clip plays",
+               f"arrangement_overridden={got['arrangement_overridden']} warnings={got.get('warnings')} "
+               f"playing_slot_index={track['playing_slot_index']} is_playing={now['is_playing']} "
+               f"time {got['time']} -> {now['time']}")
+
+    async def lom_set_back_to_arranger():
+        await s.launch_and_stop(st["h_clip"])
+        before = await s.lit()
+        target = {"path": "live_set", "prop": "back_to_arranger"}
+        got = await s.tool("lom_set", **target, value=False)
+        s.check("H5 lom_set returns the value Live ended up with",
+                before is True and got["value"] is False and bool(got.get("note")), f"before: {before}; {got}")
+        name = "H5 lom_set takes 0 for a bool"
+        text = await s.refusal("lom_set", **target, value=0)
+        if st.get("new"):
+            s.check(name, not text, text or "accepted")
+        else:
+            s.info(name, f"{SKIPPED}; this bridge: {text or 'accepted'}")
+
+    async def main_view():
+        name = "H6 set_session_state view"
+        if not st.get("new"):
+            text = await s.refusal("set_session_state", view="arrangement")
+            s.check(f"{name}: an older bridge says what to do", "needs a newer ClaudeBridge" in text, text or "accepted")
+            s.info(f"{name}: switching", SKIPPED)
+            return
+        seen, warnings = [], []
+        for view in ("arrangement", "session"):
+            for result in (await s.tool("set_session_state", view=view), await s.tool("get_session_state")):
+                seen.append(result.get("view"))
+                warnings += result.get("warnings", [])
+        s.check(name, seen == ["arrangement", "arrangement", "session", "session"] and not warnings,
+                f"view after each call: {seen}; warnings: {warnings}")
+
+    async def lom_views():
+        if not st.get("new"):
+            s.info("H7 lom_* on the views", SKIPPED)
+            return
+        app_view = (await s.tool("lom_get", path="live_app view"))["props"]
+        s.check("H7 lom_get live_app view", "focused_document_view" in app_view, app_view)
+        clip = (await s.tool("get_track", track=st["h"]))["arrangement_clips"][0]["path"]
+        for label, path in (("Track.View", st["h"]), ("Clip.View", clip), ("Device.View", st["op"])):
+            props = (await s.tool("lom_get", path=f"{path} view"))["props"]
+            s.check(f"H7 lom_get {label}", bool(props), props)
+            described = await s.tool("lom_describe", path=f"{path} view")
+            s.info(f"H7 lom_describe {label}", f"props {[p['name'] for p in described['props']]} "
+                                               f"methods {described['methods']}")
+        for method, args in (("available_main_views", []), ("is_view_visible", ["Arranger"])):
+            try:
+                result = (await s.tool("lom_call", path="live_app view", method=method, args=args))["result"]
+            except ToolFailed as e:
+                result = f"refused: {e}"
+            s.info(f"H7 lom_call {method}", result)
+        text = await s.refusal("lom_call", path="live_app view", method="scroll_view")
+        s.check("H7 scroll_view stays refused", "not allowed" in text, text or "accepted")
+
+    async def envelopes_on_arrangement_clip():
+        target = {"param": f"{st['h']} mixer_device volume"}
+
+        async def volume_now():
+            p = (await s.tool("lom_get", path=target["param"], props=["value", "automation_state"]))["props"]
+            return {"value": p["value"], "automation_state": p["automation_state"]}
+
+        _, params = ramp(st["h_clip"], 0.2, 0.8, **target)
+        await s.tool("set_automation", **params)
+        await s.tool("arrange_sections", sections=[{"name": "H", "bars": 2, "clips": [st["h_clip"]]}])
+        clip = (await s.tool("get_track", track=st["h"]))["arrangement_clips"][0]["path"]
+        got = await s.tool("get_automation", clip=clip, **target)
+        s.check("H8 get_automation on an Arrangement clip: note", got["exists"] is False and "note" in got, got)
+        for what in (target, {"all": True}):
+            got = await s.tool("clear_automation", clip=clip, **what)
+            s.check(f"H8 clear_automation {'all' if 'all' in what else 'param'} on an Arrangement clip: note",
+                    "note" in got, got)
+        before = await volume_now()
+        _, params = ramp(clip, 0.5, 0.8, **target)  # 0.5 differs from the start of the Session envelope
+        text = await s.refusal("set_automation", **params)
+        s.check("H8 set_automation on an Arrangement clip: says what to do instead",
+                "Arrangement clips cannot take envelopes" in text, text or "accepted")
+        after = await volume_now()
+        s.check("H8 the refused set_automation left the parameter alone", after == before, f"{before} -> {after}")
+
     async def simpler():
         ensure_wav()
         device = (await s.tool("insert_device", track=await s.create_track("Simpler"), name="Simpler"))["path"]
@@ -411,20 +632,27 @@ async def run(s, st, midi):
         got = env["re_enable"][0]
         s.check(name, str(got.get("param", "")).startswith("live_set ") and got.get("automation_state") == 1, got)
 
+    await s.step("H0 Remote Script", detect)
     await s.step("M4 batch refuses transport", batch_refuses_transport)
     await s.step("M1a undo of a position write", undo_of_position, soft=True)
     await s.step("M1b undo of loop writes", undo_of_loop, soft=True)
+    await s.step("H3 undo of back_to_arrangement and view", undo_of_hand_over, soft=True)
     await s.step("prepare", prepare)
+    creators = {"op": "prepare", "clip": "M5 place", "h": "H1"}
     for needs, name, fn in (
             ("op", "M2 position", position), ("op", "M3 position 0", position_zero), ("op", "M5 place", place),
             ("clip", "M5 fix", fix), ("clip", "M9 undo", undo_of_fix), ("clip", "M7 set_device", write_then_re_enable),
             ("clip", "M7 batch", re_enable_in_batch), ("clip", "M8 order", write_then_copy),
             ("clip", "M6 mixer", mixer_volume), ("clip", "M10 set_track", set_track_volume),
-            ("clip", "M11 renumbering", batch_refuses_renumbering)):
+            ("clip", "M11 renumbering", batch_refuses_renumbering),
+            ("op", "H1 a launched track", launched_track_ignores_arrangement), ("h", "H2 hand back", hand_back),
+            ("op", "H9 stop", stop_is_read_back), ("h", "H4 while playing", hand_back_while_playing),
+            ("h", "H5 lom_set", lom_set_back_to_arranger), ("op", "H6 view", main_view), ("h", "H7 lom", lom_views),
+            ("h", "H8 envelopes", envelopes_on_arrangement_clip)):
         if needs in st:
-            await s.step(name, fn, soft=fn is set_track_volume)
+            await s.step(name, fn, soft=fn in (set_track_volume, hand_back_while_playing))
         else:
-            s.check(name, False, f"not run: {'prepare' if needs == 'op' else 'M5 place'} failed")
+            s.check(name, False, f"not run: {creators[needs]} failed")
     await s.step("M12 Simpler", simpler, soft=True)
     if midi:
         await s.step("M5 --midi", claude_midi)
@@ -433,6 +661,14 @@ async def run(s, st, midi):
 async def cleanup(s, st):
     """Every part runs on its own, so one failure does not leave the rest undone."""
     state0 = st["state0"]
+
+    async def hand_back():
+        if await s.lit():  # a step stopped halfway; smoke() refused to start with the button lit
+            await s.tool("set_session_state", back_to_arrangement=True)
+
+    async def restore_view():
+        if state0.get("view"):  # a reloaded bridge
+            await s.tool("set_session_state", view=state0["view"])
 
     async def restore_tempo():
         await s.tool("set_session_state", tempo=st["tempo0"])
@@ -465,17 +701,21 @@ async def cleanup(s, st):
     async def verify():
         await anyio.sleep(PAUSE)
         now, tracks, scenes = await s.tool("get_session_state"), await s.names(), await s.names("scenes")
-        s.check("cleanup: tracks, scenes, tempo, loop and position as before",
+        lit = await s.lit()
+        s.check("cleanup: tracks, scenes, tempo, loop, position, view and Back to Arrangement as before",
                 tracks == st["names0"] and scenes == st["scenes0"]
                 and math.isclose(now["tempo"], state0["tempo"], abs_tol=1e-3)
                 and now["loop"]["on"] == state0["loop"]["on"] and not now["is_playing"]
-                and abs(now["time"] - state0["time"]) < 0.01,
+                and abs(now["time"] - state0["time"]) < 0.01
+                and now.get("view") == state0.get("view") and not lit,
                 f"tracks {len(st['names0'])}->{len(tracks)} scenes {len(st['scenes0'])}->{len(scenes)} "
                 f"tempo {state0['tempo']}->{now['tempo']} loop {state0['loop']['on']}->{now['loop']['on']} "
-                f"time {state0['time']}->{now['time']} is_playing={now['is_playing']}")
+                f"time {state0['time']}->{now['time']} is_playing={now['is_playing']} "
+                f"view {state0.get('view')}->{now.get('view')} back_to_arranger={lit}")
 
-    for name, fn in (("stop", s.stop), ("tempo", restore_tempo), ("tracks", remove_tracks), ("scene", remove_scene),
-                     ("selection", restore_selection), ("position and loop", restore_position), ("check", verify)):
+    for name, fn in (("stop", s.stop), ("Back to Arrangement", hand_back), ("tempo", restore_tempo), ("tracks", remove_tracks), ("scene", remove_scene),
+                     ("selection", restore_selection), ("position and loop", restore_position),
+                     ("view", restore_view), ("check", verify)):
         await s.step(f"cleanup: {name}", fn)
 
 
@@ -488,6 +728,7 @@ async def smoke(args):
             names, scenes = await s.names(), await s.names("scenes")
             st = {"names0": names, "scenes0": scenes, "state0": await s.tool("get_session_state"),
                   "tempo0": (await s.tool("lom_get", path="live_set", props=["tempo"]))["props"]["tempo"]}
+            lit = await s.lit()
         except ToolFailed as e:
             print(f"could not read the set: {e}", file=sys.stderr)
             return 2
@@ -499,9 +740,12 @@ async def smoke(args):
         if st["state0"]["record_mode"]:
             print("Arrangement Record is on and this script plays the Arrangement; turn it off first", file=sys.stderr)
             return 2
+        if lit:  # the script cannot put this back
+            print("Back to Arrangement is lit; press it in Live first", file=sys.stderr)
+            return 2
         print(f"set has {len(names)} tracks: {names}")
-        question = ("Run on this set? Playback stops, temporary tracks and a scene are created and deleted, and undo "
-                    "is used on them. [y/N] ")
+        question = ("Run on this set? Playback stops, temporary tracks and a scene are created, played and deleted, "
+                    "undo is used on them, and the main view switches back and forth. [y/N] ")
         if not args.yes and input(question).lower() != "y":
             return 1
         try:

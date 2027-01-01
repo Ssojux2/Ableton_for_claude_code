@@ -27,7 +27,10 @@ clip end (a point at the end is moved 0.25 beat earlier).
 pads are not possible: hand them to the user. Delete only what the user allowed.
 6. Instruments: before setting an instrument's parameters (also before a batch that loads it and sets it), check \
 device_catalog for its guide and read it with device_catalog guide="<name>". Device results carry "guide" or \
-"chain_guides" as a reminder. Parameter names that look alike mean different things on different instruments."""
+"chain_guides" as a reminder. Parameter names that look alike mean different things on different instruments.
+7. A launched Session clip or scene keeps its track off the Arrangement (arrangement_overridden: true). To hear the \
+Arrangement, first call set_session_state back_to_arrangement=true; it stops those Session clips, so ask if the user is \
+listening to them."""
 
 
 @dataclass

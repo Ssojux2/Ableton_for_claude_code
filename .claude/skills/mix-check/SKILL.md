@@ -10,7 +10,7 @@ description: 재생 중 미터로 밸런스를 점검하고 batch 하나로 고�
 ## 단계
 
 1. **현재 상태:** `get_mixer_snapshot`으로 트랙·리턴·마스터 상태를 기준으로 잡아 둔다.
-2. **재생:** 재생 중이 아니면 `fire_scene <사용자가 말한 씬 또는 0>`을 보낸다. Arrangement를 점검할 때는 `transport action=play position=0`. 1초 기다린다.
+2. **재생:** 재생 중이 아니면 `fire_scene <사용자가 말한 씬 또는 0>`을 보낸다. Arrangement를 점검할 때는 `set_session_state back_to_arrangement=true`(재생 중인 Session 클립이 멈추므로 사용자가 Session을 듣고 있으면 먼저 묻는다) → `transport action=play position=0`. 결과의 `arrangement_overridden`이 false인지 본다. 1초 기다린다.
 3. **기준 측정:** `get_meters samples=10 interval_ms=300`(루프 한 바퀴를 덮는다). 트랙별 `peak`/`avg`와 master `peak`를 기록한다.
 4. **판정**(→ `ableton-mix` 2·5절). 미터는 raw 0~1이고 dB가 아니다.
    - master `peak ≥ 0.95`: 모든 트랙을 −3 dB.

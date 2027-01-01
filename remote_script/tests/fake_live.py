@@ -431,6 +431,7 @@ class ClipSlot(LiveObject):
 
     def fire(self):
         self.is_triggered = True
+        self.canonical_parent.back_to_arranger = True
 
     def stop(self):
         self.is_triggered = False
@@ -508,6 +509,8 @@ class Track(LiveObject, _DeviceContainer):
         self.has_audio_input = not midi
         self.playing_slot_index = -1
         self.fired_slot_index = -1
+        self.back_to_arranger = False
+        self.view = TrackView(self)
         self.devices = []
         self.clip_slots = [ClipSlot(self) for _ in range(n_slots)]
         self.arrangement_clips = []
@@ -600,6 +603,8 @@ class Scene(LiveObject):
 
     def fire(self):
         self.fired = True
+        for track in self.canonical_parent.tracks:  # also tracks whose slot is empty
+            track.back_to_arranger = True
 
 
 @_live_class
@@ -611,6 +616,57 @@ class View(LiveObject):
         self.detail_clip = None
         self.highlighted_clip_slot = None
         self.selected_parameter = None
+
+    def select_device(self, device):
+        device.canonical_parent.view.selected_device = device
+
+
+def _view_class(cls):
+    """Live has several classes named "View" (Application.View, Track.View, ...)."""
+    cls.__name__ = cls.__qualname__ = "View"
+    return _live_class(cls)
+
+
+@_view_class
+class ApplicationView(LiveObject):
+    def __init__(self, app):
+        self.canonical_parent = app
+        self.focused_document_view = "Session"
+        self.browse_mode = False
+
+    def focus_view(self, name):
+        if name not in ("Session", "Arranger"):
+            raise RuntimeError("Unknown view name: %s" % name)
+        self.focused_document_view = name
+
+    def show_view(self, name):
+        pass
+
+    def hide_view(self, name):
+        pass
+
+    def is_view_visible(self, name, main_window_only=True):
+        return name == self.focused_document_view
+
+    def available_main_views(self):
+        return ["Browser", "Arranger", "Session", "Detail", "Detail/Clip", "Detail/DeviceChain"]
+
+    def scroll_view(self, direction, name, modifier):
+        pass
+
+    def zoom_view(self, direction, name, modifier):
+        pass
+
+    def toggle_browse(self):
+        pass
+
+
+@_view_class
+class TrackView(LiveObject):
+    def __init__(self, track):
+        self.canonical_parent = track
+        self.is_collapsed = False
+        self.selected_device = None
 
 
 @_live_class
@@ -649,6 +705,16 @@ class Song(LiveObject):
 
     tempo = property(lambda self: self._tempo, lambda self, v: setattr(self, "_tempo", v))
     is_playing = property(lambda self: self._is_playing)
+
+    @property
+    def back_to_arranger(self):
+        return any(t.back_to_arranger for t in self.tracks)
+
+    @back_to_arranger.setter
+    def back_to_arranger(self, value):
+        if not value:  # like Live: writing True does nothing
+            for track in self.tracks:
+                track.back_to_arranger = False
 
     @property
     def can_undo(self):
@@ -763,6 +829,7 @@ class ControlSurfaceProxy:
 class Application(LiveObject):
     def __init__(self):
         self.control_surfaces = [ControlSurfaceProxy()]
+        self.view = ApplicationView(self)
 
     def get_major_version(self):
         return 12

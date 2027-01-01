@@ -101,6 +101,9 @@ def build_ops(ctx: Context, ops: list[BatchOp]) -> tuple[list[dict[str, Any]], d
         if unknown:
             raise ToolError(f"ops[{i}] ({op.tool}): unknown param {', '.join(map(repr, unknown))}; it takes "
                             f"{', '.join(sorted(PARAM_NAMES[op.tool]))}. Nothing was run.")
+        if op.tool == "set_session_state" and any(op.params.get(k) is not None for k in ("view", "back_to_arrangement")):
+            raise ToolError(f"ops[{i}] (set_session_state): view and back_to_arrangement cannot run inside batch; call "
+                            "set_session_state on its own. Nothing was run.")
         if re_enable and op.tool in RENUMBERING:
             first = min(re_enable)
             raise ToolError(f"ops[{i}] ({op.tool}): cannot come after ops[{first}], which has re_enable: it can "
@@ -144,7 +147,7 @@ def register(mcp: MCPServer) -> None:
     ) -> dict[str, Any]:
         """Run up to 64 tool calls in order as [{"tool", "params"}]; a param string "$N.field" takes op N's result field, e.g. [{"tool":"create_track","params":{"kind":"midi"}}, {"tool":"create_session_clip","params":{"track":"$0.path","slot":0,"length_beats":16}}].
         The whole batch is one undo step: one Cmd+Z (or transport undo) reverts everything the batch changed. Ops that succeeded are not rolled back when a later op fails.
-        Refused inside batch: delete_track/scene/clip/device, remove_notes, lom_set, lom_call, transport, transform_notes, arrange_sections, browser_search, device_catalog, get_meters; compose_* need clip ("$N.path"), and key if an earlier op sets root_note/scale_name; load_browser_item gives "$N.loaded.path". stop_on_error skips the remaining ops after a failure. duplicate_track/duplicate_scene/load_browser_item split the undo step (Live makes them their own step). re_enable (set_automation, set_device) runs after the whole batch, so no op after it may create or move a track, device or chain."""
+        Refused inside batch: delete_track/scene/clip/device, remove_notes, lom_set, lom_call, transport, set_session_state view/back_to_arrangement, transform_notes, arrange_sections, browser_search, device_catalog, get_meters; compose_* need clip ("$N.path"), and key if an earlier op sets root_note/scale_name; load_browser_item gives "$N.loaded.path". stop_on_error skips the remaining ops after a failure. duplicate_track/duplicate_scene/load_browser_item split the undo step (Live makes them their own step). re_enable (set_automation, set_device) runs after the whole batch, so no op after it may create or move a track, device or chain."""
         wire, generated, re_enable = build_ops(ctx, ops)
         result = forward(ctx, "batch", {"ops": wire, "stop_on_error": stop_on_error})
         results = result.get("results")

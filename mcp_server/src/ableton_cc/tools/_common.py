@@ -170,6 +170,26 @@ def re_enable_automation(ctx: Context, targets: list[dict[str, Any]]) -> list[di
     return out
 
 
+# ------------------------------------------------- Session overriding the Arrangement
+
+ARRANGEMENT_OVERRIDDEN = ("Session clips were launched, so at least one track follows Session and its Arrangement "
+                          "clips are not heard. To hear the Arrangement, call set_session_state "
+                          "back_to_arrangement=true first (it stops the Session clips on those tracks).")
+
+
+def arrangement_overridden(ctx: Context, state: dict[str, Any] | None = None) -> bool | None:
+    """Song.back_to_arranger. From `state` when the bridge put it there, else one lom.get.
+    None when it cannot be read; never raises."""
+    if state is not None and "arrangement_overridden" in state:
+        return state["arrangement_overridden"]
+    try:
+        got = forward(ctx, "lom.get", {"path": "live_set", "props": ["back_to_arranger"]})
+    except ToolError:
+        return None  # the write or playback before this has already happened; its result must still be returned
+    value = (got.get("props") or {}).get("back_to_arranger")
+    return value if isinstance(value, bool) else None
+
+
 # tool name -> its parameter names, filled at registration (`batch` checks op params against it).
 PARAM_NAMES: dict[str, frozenset[str]] = {}
 
