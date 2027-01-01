@@ -20,7 +20,7 @@ script writes (the path is printed) on its first clip slot. The script never del
 
 --midi also runs B1-B5 on the Claude MIDI device (about 40 s more). Before that run, build and install the device
 (m4l/gen/build.py, scripts/install.sh) and rebuild the browser index with Live open
-(scripts/build_browser_index.py). The script only reads parameter values: whether MIDI really leaves the device
+(scripts/build_browser_index.py --public). The script only reads parameter values: whether MIDI really leaves the device
 is for you to see in the MIDI Monitor it puts behind it on the track CC_EXT_Midi, while the script runs.
 """
 
@@ -948,7 +948,7 @@ def main():
     midi = index_item(MIDI_DEVICE) if args.midi else None
     if args.midi and midi is None:
         print(f"{MIDI_DEVICE} is not in {BROWSER_INDEX}. With Live open run: bash scripts/install.sh, then "
-              "uv run --python 3.11 scripts/build_browser_index.py", file=sys.stderr)
+              "uv run --python 3.11 scripts/build_browser_index.py --public", file=sys.stderr)
         return 2
 
     client = BridgeClient()

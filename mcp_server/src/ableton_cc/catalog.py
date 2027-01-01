@@ -3,6 +3,10 @@
 `devices.json` comes from scripts/dump_device_catalog.py and `browser_index.json` from
 scripts/build_browser_index.py. Both are optional: the loaders return None when a file is missing.
 Files are re-read when their mtime or size changes.
+
+The repo's browser_index.json is the public one: it leaves out the user's User Library and plug-ins. The
+user's own full index (~/.config/ableton-cc/browser_index.json) is used instead of it when it exists
+(phase-7-device-guides.md 5.1).
 """
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ CATALOG_DIR = Path(os.environ.get("ABLETON_CC_CATALOG_DIR") or Path(__file__).re
 
 DEVICES_FILE = "devices.json"
 BROWSER_INDEX_FILE = "browser_index.json"
+LOCAL_INDEX = Path("~/.config/ableton-cc/browser_index.json")
 
 # Tie-break order for search results (phase-3.md 7.1).
 ROOT_ORDER = ("instruments", "drums", "audio_effects", "midi_effects", "sounds", "max_for_live", "plugins",
@@ -32,6 +37,14 @@ def catalog_dir() -> Path:
     return Path(env) if env else CATALOG_DIR
 
 
+def local_index_path() -> Path | None:
+    """The user's own index outside the repo; ABLETON_CC_LOCAL_INDEX moves it, empty turns it off (None)."""
+    env = os.environ.get("ABLETON_CC_LOCAL_INDEX")
+    if env == "":
+        return None
+    return Path(env or LOCAL_INDEX).expanduser()
+
+
 @lru_cache(maxsize=8)
 def _read_json(path: str, mtime_ns: int, size: int) -> Any:
     # mtime_ns and size are part of the cache key only: a changed file gets a new entry.
@@ -39,25 +52,44 @@ def _read_json(path: str, mtime_ns: int, size: int) -> Any:
         return json.load(f)
 
 
-def _load(name: str) -> Any | None:
-    path = catalog_dir() / name
+@lru_cache(maxsize=4)
+def _read_index(path: str, mtime_ns: int, size: int, file: str) -> dict[str, Any] | None:
+    data = _read_json(path, mtime_ns, size)
+    return {**data, "file": file} if isinstance(data, dict) else None
+
+
+def _load(path: Path, read: Any = _read_json, *args: Any) -> Any | None:
     try:
         st = path.stat()
     except OSError:
         return None
-    return _read_json(str(path), st.st_mtime_ns, st.st_size)
+    return read(str(path), st.st_mtime_ns, st.st_size, *args)
 
 
 def load_devices() -> dict[str, Any] | None:
     """catalog/devices.json: {"live_version","generated_at","devices":{name: {...}},"failed":[...]} or None."""
-    data = _load(DEVICES_FILE)
+    data = _load(catalog_dir() / DEVICES_FILE)
     return data if isinstance(data, dict) else None
 
 
 def load_browser_index() -> dict[str, Any] | None:
-    """catalog/browser_index.json: {"live_version","generated_at","roots":{...},"items":[...]} or None."""
-    data = _load(BROWSER_INDEX_FILE)
-    return data if isinstance(data, dict) else None
+    """The local index when it exists and is readable, else catalog/browser_index.json, else None:
+    {"live_version","generated_at","roots":{...},"items":[...],"file":"local"|"public"}.
+
+    They are not merged: the local index already holds everything the public one does."""
+    local = local_index_path()
+    if local is not None:
+        try:
+            index = _load(local, _read_index, "local")
+        except (OSError, ValueError):
+            index = None
+        if index is not None:
+            return index
+    return _load_public_index()
+
+
+def _load_public_index() -> dict[str, Any] | None:
+    return _load(catalog_dir() / BROWSER_INDEX_FILE, _read_index, "public")
 
 
 # ------------------------------------------------------------------ search
@@ -130,25 +162,44 @@ def search_index(
 
 
 def index_info(index: dict[str, Any] | None) -> dict[str, Any] | None:
-    """{"generated_at","age_days","items"} for tool results; age_days is None when the date is unreadable."""
+    """{"generated_at","age_days","items","file"} for tool results; age_days is None when the date is unreadable.
+
+    "older_than_public": true is added when the local index predates the public one it hides: the user
+    should run scripts/build_browser_index.py again."""
     if index is None:
         return None
     generated = index.get("generated_at")
-    return {"generated_at": generated, "age_days": age_days(generated), "items": len(index.get("items") or [])}
+    info = {"generated_at": generated, "age_days": age_days(generated), "items": len(index.get("items") or []),
+            "file": index.get("file", "public")}
+    if info["file"] == "local" and _older_than_public(generated):
+        info["older_than_public"] = True
+    return info
+
+
+def _older_than_public(generated_at: Any) -> bool:
+    try:
+        public = _load_public_index()
+    except (OSError, ValueError):
+        return False
+    ours, theirs = _timestamp(generated_at), _timestamp((public or {}).get("generated_at"))
+    return ours is not None and theirs is not None and ours < theirs
 
 
 def age_days(generated_at: Any, now: datetime | None = None) -> float | None:
-    now = now or datetime.now(timezone.utc)
+    then = _timestamp(generated_at)
+    if then is None:
+        return None
+    return round(((now or datetime.now(timezone.utc)) - then).total_seconds() / 86400.0, 1)
+
+
+def _timestamp(generated_at: Any) -> datetime | None:
     try:
         if isinstance(generated_at, (int, float)):
-            then = datetime.fromtimestamp(float(generated_at), timezone.utc)
-        else:
-            text = str(generated_at).strip()
-            if text.endswith("Z"):
-                text = text[:-1] + "+00:00"
-            then = datetime.fromisoformat(text)
-            if then.tzinfo is None:
-                then = then.astimezone()  # naive timestamps are local time
+            return datetime.fromtimestamp(float(generated_at), timezone.utc)
+        text = str(generated_at).strip()
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        then = datetime.fromisoformat(text)
+        return then if then.tzinfo is not None else then.astimezone()  # naive timestamps are local time
     except (TypeError, ValueError, OverflowError, OSError):
         return None
-    return round((now - then).total_seconds() / 86400.0, 1)
