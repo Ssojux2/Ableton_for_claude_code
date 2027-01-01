@@ -18,6 +18,8 @@ export interface StateEvent {
   /** The terminal command that stores a key. */
   keyHelp: string;
   build: string;
+  /** The commit the running agent was built from (build.mjs). */
+  commit: string;
 }
 
 /** The state event never carries the key, only where it came from. */
@@ -40,5 +42,6 @@ export function stateEvent(
     busy: s.busy,
     confirmAllWrites: s.confirmAllWrites,
     build: __BUILD__,
+    commit: __COMMIT__,
   };
 }

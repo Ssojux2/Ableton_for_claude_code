@@ -62,6 +62,7 @@ Anthropic SDK는 프로세스 환경의 `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TO
 | `src/mcp.ts`, `src/serverLauncher.ts` | MCP streamable HTTP 클라이언트(Bearer 토큰), `/health` 확인과 서버 spawn |
 | `src/tools.ts`, `src/policy.ts`, `src/skills.ts`, `src/prompt.ts` | 도구 변환·확인 정책·`read_skill`·시스템 프롬프트 |
 | `src/keys.ts`, `src/keychain.ts` | 쓰는 키와 출처, 저장·지우기, 로그에서 가릴 글 목록(`KeyStore`), `/usr/bin/security` 호출 |
+| `src/update.ts` | 장치의 `Update` 버튼이 하는 일(`docs/design/panel-update.md`): 사전 확인, `git fetch`와 fast-forward, 빌드, `scripts/install.sh`, 재시작 인계 파일. 셸 없이 고정된 명령만 실행한다 |
 | `src/apiClient.ts` | 실행 중에 키를 바꾸는 API 클라이언트(`SwappableClient`) |
 | `src/config.ts`, `src/cost.ts`, `src/log.ts`, `src/state.ts` | 설정·비용·로그·상태 이벤트 |
 

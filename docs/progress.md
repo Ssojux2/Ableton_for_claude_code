@@ -400,3 +400,12 @@
   - 레시피의 소리. 스크립트는 소리를 보지 않는다.
   - 사용자 확인: `scripts/produce.sh` 세션과 패널에서 모델이 문서를 읽고 맞는 이름을 쓰는지(설계 7절의 요청들).
   - 문서의 `[미검증]` 줄.
+
+## 패널 Update 버튼 (2027-01-01, 구현. Live 확인 전)
+
+- 설계: `docs/design/panel-update.md`(fable-planner). 구현은 Opus 5.6.
+- 장치에 `Update` 버튼과 업데이트 줄을 더했다. 버튼을 누르면 레포를 `origin/main`까지 fast-forward하고, 에이전트를 빌드해 `scripts/install.sh`로 설치하고, 에이전트를 다시 시작하게 만들었다.
+- 새 모듈 `m4l/ClaudePanel/agent/src/update.ts`. 에이전트 번들에 커밋이 들어간다(`__COMMIT__`, `dist/agent.json`). 채팅 창에 업데이트 상자와 커밋 표시가 있다.
+- 시작하는 길은 장치의 버튼 하나다. 모델의 도구(56개)와 채팅 창의 메시지에는 없다. 허락 목록, `scripts/install.sh`, MCP 서버, Remote Script, 플러그인 버전은 그대로다.
+- 확인: 패널 에이전트 테스트 172 pass(업데이트 테스트는 임시 git 레포로 돌린다). M4L pytest 74 passed. 실제 `install.sh`는 이 기능의 테스트로 돌리지 않았다. Live 없이 버튼부터 재시작까지 돌려 본 결과는 `docs/api-findings.md`의 "패널 Update 버튼"에 있다.
+- 하지 않음: Live 체크 15~22(`docs/panel-setup.md` 2절). 패처가 바뀐 업데이트의 확인. 15~18이 끝나기 전에는 이 기능이 확인됐다고 보지 않는다.

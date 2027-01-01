@@ -226,7 +226,9 @@ cd ./Ableton_for_claude_code
 git pull
 ```
 
-The change applies from the next Claude Code session. In an open session run `/reload-plugins`. If the Remote Script changed, open a new set in Live. If `remote_script/ClaudeBridge/config.py` changed, restart Live.
+The change applies from the next Claude Code session. In an open session run `/reload-plugins`. If the Remote Script changed, open a new set in Live. If `remote_script/ClaudeBridge/config.py` changed, restart Live. If you use the Claude Panel, the `Update` button on the device does the same and also rebuilds and installs the panel. Details are in section 4 of `docs/panel-setup.md` (in Korean).
+
+The history of `main` was rewritten on 2027-01-01. In a clone made before that date, `git pull` stops with "divergent branches". In that case run `git fetch origin` and then `git reset --hard origin/main`. Anything you committed or changed locally is lost.
 
 **B. Straight from GitHub**
 

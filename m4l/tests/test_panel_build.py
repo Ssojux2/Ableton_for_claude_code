@@ -42,12 +42,71 @@ def test_panel_device_structure():
     assert patcher["parameters"] == {}
     texts = [b.get("text", "") for b in boxes(patcher)]
     assert sum(t.startswith("node.script agent.js") for t in texts) == 1
-    for needed in ("route url status cost", "pcontrol", "p claude_chat"):
+    for needed in ("route url status cost update restart", "pcontrol", "p claude_chat"):
         assert needed in texts
     buttons = [b for b in boxes(patcher) if b["maxclass"] == "textbutton"]
-    assert sorted(b["text"] for b in buttons) == ["Browser", "New chat", "Open chat", "Stop"]
+    assert sorted(b["text"] for b in buttons) == ["Browser", "New chat", "Open chat", "Stop", "Update"]
     assert all(b.get("presentation") and b["presentation_rect"][1] + b["presentation_rect"][3] <= 169
                for b in buttons)
+    top = {b["text"]: b["presentation_rect"][1] for b in buttons}
+    assert all(top["Update"] > y for text, y in top.items() if text != "Update")
+
+
+def one(patcher, text, maxclass=None):
+    (box,) = [b for b in boxes(patcher) if b.get("text") == text and maxclass in (None, b["maxclass"])]
+    return box
+
+
+def targets(patcher, box, outlet=0):
+    """Boxes that `outlet` of `box` is connected to."""
+    by_id = {b["id"]: b for b in boxes(patcher)}
+    return [by_id[line["patchline"]["destination"][0]] for line in patcher["lines"]
+            if line["patchline"]["source"] == [box["id"], outlet]]
+
+
+def test_update_button_and_line():
+    _, patcher = panel()
+    node = one(patcher, "node.script agent.js @watch 0")
+    (message,) = targets(patcher, one(patcher, "Update", "textbutton"))
+    assert (message["maxclass"], message["text"]) == ("message", "update")
+    assert targets(patcher, message) == [node]
+    (prepend,) = targets(patcher, one(patcher, "route url status cost update restart"), 3)
+    assert prepend["text"] == "prepend set"
+    (line,) = targets(patcher, prepend)
+    assert line["maxclass"] == "comment" and line["text"].startswith("version")
+    x, y, width, height = line["presentation_rect"]
+    assert x + width <= 300 and y + height <= 169
+
+
+def test_restart_path():
+    """restart -> script stop at once, script start 3 s later, through the one `script start` message."""
+    _, patcher = panel()
+    node = one(patcher, "node.script agent.js @watch 0")
+    (trigger,) = targets(patcher, one(patcher, "route url status cost update restart"), 4)
+    assert trigger["text"] == "t b b"
+    (stop,) = targets(patcher, trigger, 1)
+    assert (stop["maxclass"], stop["text"]) == ("message", "script stop")
+    assert targets(patcher, stop) == [node]
+    (delay,) = targets(patcher, trigger, 0)
+    assert delay["text"] == "delay 3000"
+    start = one(patcher, "script start", "message")
+    assert targets(patcher, delay) == [start]
+    assert targets(patcher, one(patcher, "delay 500")) == [start]
+    assert targets(patcher, start) == [node]
+
+
+def test_nothing_else_can_press_update():
+    """The model sets device parameters and sends to [receive claude.*]: the patch has neither."""
+    _, patcher = panel()
+    assert patcher["parameters"] == {}
+    inner = one(patcher, "p claude_chat")["patcher"]
+    for box in boxes(patcher) + boxes(inner):
+        assert not box["maxclass"].startswith("live."), box
+        text = box.get("text", "")
+        assert text != "r" and not text.startswith(("r ", "receive", "udpreceive")), text
+    sources = {line["patchline"]["source"][0] for line in patcher["lines"]
+               if line["patchline"]["destination"][0] == one(patcher, "update", "message")["id"]}
+    assert sources == {one(patcher, "Update", "textbutton")["id"]}
 
 
 def test_chat_subpatcher():

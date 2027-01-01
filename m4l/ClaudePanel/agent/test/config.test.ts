@@ -59,6 +59,17 @@ test("settings: env file, defaults, limits; the config holds no key", async () =
   assert.equal(e.maxIter, 50);
 });
 
+test("ABLETON_CC_NODE, ABLETON_CC_NPM: an absolute path to a file, or null", async () => {
+  const load = async (v: string) => {
+    const c = await loadConfig({ env: { ABLETON_CC_NODE: v }, confDir: confDir(`ABLETON_CC_NPM=${v}\n`) });
+    return [c.node, c.npm];
+  };
+  assert.deepEqual(await load(process.execPath), [process.execPath, process.execPath]);
+  for (const bad of ["/nonexistent/node", `${process.execPath}/node`, tmpdir(), "node", "./node", ""]) assert.deepEqual(await load(bad), [null, null], bad);
+  const d = await loadConfig({ env: {}, confDir: confDir("") });
+  assert.deepEqual([d.node, d.npm], [null, null]);
+});
+
 test("the key never appears in the state event, config dumps or log lines", async () => {
   const logDir = mkdtempSync(join(tmpdir(), "cp-log-"));
   const cfg = await loadConfig({ env: { ANTHROPIC_API_KEY: FAKE_KEY }, confDir: confDir(""), logDir });
@@ -66,6 +77,7 @@ test("the key never appears in the state event, config dumps or log lines", asyn
   assert.equal(st.keySource, "env");
   assert.equal(st.keyStored, true);
   assert.equal(st.keyWritable, true);
+  assert.match(st.commit, /^([0-9a-f]{40}(-dirty)?|unknown)$/);
   assert.match(st.keyHelp, /security add-generic-password -s ableton-cc/, "sent whatever the source is");
   for (const s of [JSON.stringify(st), JSON.stringify(cfg), inspect(cfg), describeConfig(cfg, "env"), Object.keys(cfg).join(",")]) {
     assert.ok(!s.includes(FAKE_KEY), s);
