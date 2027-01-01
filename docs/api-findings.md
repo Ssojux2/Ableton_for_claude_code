@@ -739,21 +739,21 @@ Sampler는 처음 실으면 파라미터가 70개다. 카탈로그도 이 상태
 
 ## 패널 Update 버튼 (2027-01-01, `docs/design/panel-update.md` 10절)
 
-Live에서는 아직 아무것도 확인하지 않았다. 아래 "오프라인"은 Live와 Max 없이 터미널에서 본 결과다.
+아래 "오프라인"은 Live와 Max 없이 터미널에서 본 결과다. "Live"는 2027-01-02에 Live 12.4.17에서 사용자가 버튼을 한 번 누른 결과다(`4cc6ddc` → `cfe106b`, 커밋 6개). `panel.log`와 장치 화면의 스크린샷으로 확인했다.
 
 | 번호 | 항목 | 결과 |
 |---|---|---|
-| 1 | `@watch 0`에서 `script stop` 뒤 `script start`가 새 `agent.js`를 읽는지 | 하지 않았다(체크 17) |
-| 2 | `script stop`이 프로세스를 끝내는 방식, 패널이 띄운 MCP 서버가 함께 끝나는지 | 하지 않았다(체크 18). 오프라인에서는 에이전트가 `restart`를 보내기 전에 대역 서버가 끝났다 |
-| 2a | 옛 프로세스가 끝나기 전에 온 `script start`가 무시되는지 | 하지 않았다(체크 17). 오프라인에서는 `SIGTERM`을 받은 에이전트가 0.1초 안에 끝났다 |
-| 3 | `route`가 인자 없는 `restart`에 bang을 내는지 | 하지 않았다(체크 17) |
+| 1 | `@watch 0`에서 `script stop` 뒤 `script start`가 새 `agent.js`를 읽는지 | Live: 읽는다. `restarting` 3.2초 뒤에 뜬 에이전트의 빌드 시각이 방금 만든 번들의 것이었다 |
+| 2 | `script stop`이 프로세스를 끝내는 방식, 패널이 띄운 MCP 서버가 함께 끝나는지 | Live: 에이전트가 `restart`를 보내기 전에 서버가 끝났다(exit 143). 다시 시작한 뒤 서버는 하나였다. `script stop`이 프로세스를 끝내는 방식은 로그로 알 수 없다 |
+| 2a | 옛 프로세스가 끝나기 전에 온 `script start`가 무시되는지 | Live: 무시되지 않았다. `restarting` 줄과 다음 `start` 줄의 차이가 3.2초였다 |
+| 3 | `route`가 인자 없는 `restart`에 bang을 내는지 | Live: 낸다. 인자 없는 `restart`로 재시작이 됐다 |
 | 4 | 열린 jweb 창이 새 `url`을 받으면 새 페이지를 읽는지 | 하지 않았다(체크 17) |
-| 5 | Max 안에서 `HOME`과 `git fetch`가 되는지 | 하지 않았다(체크 17) |
+| 5 | Max 안에서 `HOME`과 `git fetch`가 되는지 | Live: 된다. 공개 레포의 https로 `git fetch`가 0.5초에 끝났다. 인증이 필요한 origin은 보지 않았다 |
 | 6 | `npm ci --ignore-scripts` 뒤에 esbuild 빌드가 되는지 | 오프라인으로 확인했다(esbuild 0.28.2, npm 11.20.0, Node 26.13.0, Apple Silicon). 레포의 추적 파일을 임시 폴더에 복사해 그 명령, 빌드, 테스트를 차례로 돌렸다. 모두 통과했다 |
 | 7 | `.amxd`가 레포에 커밋돼 있는지 | 커밋돼 있다(`git ls-files m4l`) |
-| 8 | `install.sh`의 `uv sync`와 `uv run`이 `mcp_server/uv.lock`을 고치지 않는지 | 구현하기 전에 실제 레포에서 `install.sh`를 돌렸고 그 뒤 `git status`가 깨끗했다. 구현하면서 다시 돌리지는 않았다. 패널이 서버를 띄운 뒤는 보지 않았다(체크 18) |
+| 8 | `install.sh`의 `uv sync`와 `uv run`이 `mcp_server/uv.lock`을 고치지 않는지 | 구현하기 전에 실제 레포에서 `install.sh`를 돌렸고 그 뒤 `git status`가 깨끗했다. 구현하면서 다시 돌리지는 않았다. 패널이 서버를 띄운 뒤는 보지 않았다(체크 18) Live에서 업데이트한 뒤에도 `git status`가 깨끗했다 |
 | 9 | Max에 든 Node(`process.execPath`)로 `build.mjs`가 도는지 | 하지 않았다 |
-| 10 | 장치 화면 넷째 줄이 잘리지 않는지 | 하지 않았다(체크 15). 좌표로는 169 px 안이다 |
+| 10 | 장치 화면 넷째 줄이 잘리지 않는지 | Live: 잘리지 않는다. 버튼과 업데이트 줄(`updated cfe106b see chat`)이 넷째 줄에 다 보였다 |
 
 Live 없이 버튼을 누른 때부터 다시 시작할 때까지도 한 번 돌려 보았다. 대역 서버에는 MCP가 붙지 않았으므로 연결이 살아 있을 때의 정리는 보지 못했다. 임시 레포, 임시 홈 폴더, `max-api` 대역, `install.sh` 대역을 썼다. git, esbuild 빌드, `node --check`는 실제 것이다.
 
@@ -762,3 +762,12 @@ Live 없이 버튼을 누른 때부터 다시 시작할 때까지도 한 번 돌
 - `restart`를 무시하게 하니 10초 뒤 `failed: restart`가 나왔다.
 - 설치 중에 에이전트를 끝내니 설치 스크립트와 그 자식 프로세스가 남지 않았다.
 - `git fetch`가 실패하면 stderr의 마지막 3줄에 까닭이 없을 때가 있다. git은 까닭을 첫 줄에 적고 뒤에 일반 안내 세 줄을 붙인다(origin 폴더가 없을 때).
+
+Live에서 본 업데이트 한 번(2027-01-02, `panel.log`):
+
+- 누른 때부터 새 에이전트에 MCP가 붙을 때까지 9초였다. 받기 0.5초, `npm ci` 2.0초, 빌드 0.5초, `install.sh` 0.4초, 재시작 3.2초다.
+- `npm ci`가 돌았다. 받은 커밋이 `m4l/ClaudePanel/agent/package.json`을 바꿨기 때문이다.
+- 새 에이전트가 인계 파일을 읽고 지웠다. 장치의 업데이트 줄은 `updated cfe106b see chat`이 됐다.
+- 로컬 `main`은 `origin/main`과 같아졌고 추적 파일에 바뀐 것이 없었다. 설치된 `agent.js`와 `.amxd`는 레포의 것과 같았다. 남은 `npm`·`install.sh` 프로세스는 없었다.
+- 로그에 키나 인증 정보로 보이는 글은 없었다.
+- 보지 못한 것: 열려 있던 채팅 창이 새 주소를 읽는지(4번), 다시 눌렀을 때의 `up to date`(체크 16), 체크 19~21, 패처가 바뀐 업데이트, Max에 든 Node로 하는 빌드(9번. 이 컴퓨터에는 `node`가 따로 있다).
