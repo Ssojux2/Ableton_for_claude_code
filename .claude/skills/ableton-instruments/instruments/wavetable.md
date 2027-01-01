@@ -3,7 +3,7 @@
 ## 식별
 - 키: `InstrumentVector`
 - 종류: live
-- 버전: Live 12.4.6(파라미터 이름과 범위는 `catalog/devices.json` 기준, 93개)
+- 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 93개)
 - 출처: Ableton Live 12 Reference Manual, "Live Instrument Reference" 32.13 Wavetable(32.13.1~32.13.9), https://www.ableton.com/en/live-manual/12/live-instrument-reference/
 - 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
 
@@ -47,15 +47,15 @@
 | 변조용 엔벨로프 값 | `Env 2 Initial`, `Env 2 Peak`, `Env 2 Sustain`, `Env 2 Final`, `Env 3 Initial`, `Env 3 Peak`, `Env 3 Sustain`, `Env 3 Final` | 0~1 (0~100 %, 처음 0 %, 100 %, 50 %, 0 %) | 시작 값, 어택 끝의 값, 유지 값, 릴리스가 끝난 뒤의 값. Amp 엔벨로프에는 Initial, Peak, Final이 없다 |
 | 변조용 엔벨로프 곡선 | `Env 2 A Slope`, `Env 2 D Slope`, `Env 2 R Slope`, `Env 3 A Slope`, `Env 3 D Slope`, `Env 3 R Slope` | Amp 엔벨로프와 같다 | 구간의 휘어짐 |
 | 변조용 엔벨로프 반복 | `Env 2 Loop Mode`, `Env 3 Loop Mode` | None, Trigger, Loop | `Amp Loop Mode`와 같은 뜻 |
-| LFO 파형 | `LFO 1 Shape`, `LFO 2 Shape` | Sine, Triangle, Sawtooth, Rectangle, Noise | LFO의 모양. 매뉴얼의 Square가 Rectangle, Random이 Noise다 |
-| LFO 파형 변형 | `LFO 1 Shaping`, `LFO 2 Shaping` | 0~1 (-100~100 %, raw 0.5가 0 %) | 고른 파형을 비튼다. Sine·Sawtooth는 기울기가, Triangle은 좌우 대칭이, Rectangle은 펄스 폭이, Noise는 큰 값이 나오는 빈도가 바뀐다. 매뉴얼에서는 Shape 슬라이더다 |
+| LFO 파형 | `LFO 1 Wave`, `LFO 2 Wave` | Sine, Triangle, Sawtooth, Rectangle, Noise | LFO의 모양. 매뉴얼의 Square가 Rectangle, Random이 Noise다 |
+| LFO 파형 변형 | `LFO 1 Morph`, `LFO 2 Morph` | 0~1 (-100~100 %, raw 0.5가 0 %) | 고른 파형을 비튼다. Sine·Sawtooth는 기울기가, Triangle은 좌우 대칭이, Rectangle은 펄스 폭이, Noise는 큰 값이 나오는 빈도가 바뀐다. 매뉴얼에서는 Shape 슬라이더다 |
 | LFO 속도 단위 | `LFO 1 Sync`, `LFO 2 Sync` | Free, Tempo | Free는 Hz, Tempo는 곡의 템포에 맞춘 박자 |
-| LFO 속도(Hz) | `LFO 1 Rate`, `LFO 2 Rate` | 0~1 (0.01~30 Hz, raw 0.5가 3.76 Hz, 처음 1 Hz) | Sync가 Free일 때의 속도 |
-| LFO 속도(박자) | `LFO 1 S. Rate`, `LFO 2 S. Rate` | 0~21 (8~1/64, raw 15가 1/8) | Sync가 Tempo일 때의 속도. 숫자가 클수록 빠르다 |
+| LFO 속도(Hz) | `LFO 1 Freq`, `LFO 2 Freq` | 0~1 (0.01~30 Hz, raw 0.5가 3.76 Hz, 처음 1 Hz) | Sync가 Free일 때의 속도 |
+| LFO 속도(박자) | `LFO 1 Synced`, `LFO 2 Synced` | 0~21 (8~1/64, raw 15가 1/8) | Sync가 Tempo일 때의 속도. 숫자가 클수록 빠르다 |
 | LFO 깊이 | `LFO 1 Amount`, `LFO 2 Amount` | 0~1 (0~100 %, 처음 100 %) | LFO 출력의 세기. 매트릭스의 변조량에 곱해진다 |
-| LFO 시작 위상 | `LFO 1 Phase Offset`, `LFO 2 Phase Offset` | 0~1 (0~360°) | LFO가 시작하는 위치. 매뉴얼에서는 Offset이다 |
-| LFO가 서서히 들어오는 시간 | `LFO 1 Attack Time`, `LFO 2 Attack Time` | 0~1 (0 ms~20 s, raw 0.25가 78.1 ms) | Note On 뒤에 LFO가 커지는 데 걸리는 시간 |
-| 음마다 LFO 다시 시작 | `LFO 1 Retrigger`, `LFO 2 Retrigger` | Off/On (처음 On) | 켜면 음마다 LFO가 시작 위상에서 다시 시작한다 |
+| LFO 시작 위상 | `LFO 1 Offset`, `LFO 2 Offset` | 0~1 (0~360°) | LFO가 시작하는 위치 |
+| LFO가 서서히 들어오는 시간 | `LFO 1 Attack`, `LFO 2 Attack` | 0~1 (0 ms~20 s, raw 0.25가 78.1 ms) | Note On 뒤에 LFO가 커지는 데 걸리는 시간 |
+| 음마다 LFO 다시 시작 | `LFO 1 Retrig On`, `LFO 2 Retrig On` | Off/On (처음 On) | 켜면 음마다 LFO가 시작 위상에서 다시 시작한다 |
 | 웨이브테이블 고르기 | 없음 | - | 카테고리와 그 안의 테이블을 장치 화면에서 고른다. Max의 LOM 문서에는 장치 객체에 `oscillator_wavetable_categories`, `oscillator_1_wavetable_category`, `oscillator_1_wavetable_index`, `oscillator_1_wavetables` 속성이 있다(오실레이터 2는 숫자만 다르다). 이 속성으로 닿는지는 `lom_describe`로 확인한다 [미검증] |
 | 오실레이터 이펙트 종류 | 없음 | - | None, FM, Classic, Modern을 장치 화면에서 고른다. LOM 문서에는 `oscillator_1_effect_mode`, `oscillator_2_effect_mode` 속성이 있다(0 None, 1 FM, 2 Classic, 3 Modern). `lom_describe`로 확인한다 [미검증] |
 | 유니즌 모드와 겹 수 | 없음 | - | 모드(None, Classic, Shimmer, Noise, Phase Sync, Position Spread, Random Note)와 Voices를 장치 화면에서 고른다. LOM 문서에는 `unison_mode`(0~6, 앞의 순서)와 `unison_voice_count` 속성이 있다. `lom_describe`로 확인한다 [미검증] |
@@ -69,14 +69,31 @@
 ## 헷갈리는 이름
 - 컷오프는 `Flt 1 Freq`다. `Filter Freq`나 `Cutoff`라는 이름은 없다. `Flt 2 Freq`는 두 번째 필터의 컷오프다. 필터 2는 처음에 꺼져 있어서 `Flt 2 On`을 켜기 전에는 `Flt 2`로 시작하는 파라미터를 바꿔도 소리가 그대로다. 필터 2는 처음에 Highpass 20 Hz라서, 켜고 컷오프를 올리면 저역이 깎인다.
 - `Flt 1 LP/HP`와 `Flt 1 BP/NO/MO`는 필터 종류가 아니라 회로다. 종류는 `Flt 1 Type`이다. `Flt 1 Type`이 Lowpass·Highpass면 `Flt 1 LP/HP`만 듣고, Bandpass·Notch·Morph면 `Flt 1 BP/NO/MO`만 듣는다. `Flt 1 Morph`는 종류가 Morph일 때만, `Flt 1 Drive`는 회로가 Clean이 아닐 때만 듣는다. 처음 회로는 Clean이다.
-- 어택이 넷이다. 음량의 어택은 `Amp Attack`이다. "어택을 느리게"는 이것이다. `Env 2 Attack`과 `Env 3 Attack`은 변조용이라서 음량은 그대로다. `LFO 1 Attack Time`은 LFO가 서서히 들어오는 시간이다.
+- 어택이 넷이다. 음량의 어택은 `Amp Attack`이다. "어택을 느리게"는 이것이다. `Env 2 Attack`과 `Env 3 Attack`은 변조용이라서 음량은 그대로다. `LFO 1 Attack`은 LFO가 서서히 들어오는 시간이다.
 - Amp 엔벨로프와 Env 2·Env 3은 이름이 같아도 단위가 다르다. `Amp Sustain`은 dB이고 `Env 2 Sustain`은 %다. `Env 2 Initial`, `Env 2 Peak`, `Env 2 Final`에 해당하는 것은 Amp 엔벨로프에 없다.
 - Env 2, Env 3, LFO 1, LFO 2의 파라미터는 매트릭스에서 대상에 이어져 있을 때만 소리를 바꾼다. 매트릭스는 파라미터 목록에 없다. 처음 실은 상태에서 무엇이 이어져 있는지는 확인하지 못했다 [미검증]. 값을 바꿨는데 소리가 그대로면 사용자에게 Matrix 탭을 확인받는다.
 - 음정을 옮기는 이름이 넷이다. `Transpose`는 악기 전체다. "옥타브 내려줘"는 `Transpose`를 -12로 한다. `Osc 1 Transp`는 오실레이터 하나를 반음으로 옮긴다. `Osc 1 Detune`은 센트다. `Sub Transpose`는 서브의 옥타브이고 항목이 0, -1, -2다. raw 값은 항목의 번호라서 raw 1이 -1옥타브다. `{"item": "-1"}`처럼 쓴다.
 - "디튠해서 두껍게"는 `Osc 1 Detune` 하나로는 안 된다. 오실레이터가 하나만 켜져 있으면 음이 조금 높아지거나 낮아질 뿐이다. `Osc 2 On`을 켜고 두 오실레이터를 반대쪽으로 어긋나게 하거나 유니즌을 쓴다. `Unison Amount`는 유니즌 모드가 None이면 듣지 않는다. 모드와 겹 수는 파라미터 목록에 없다.
 - Amount가 셋이다. `Global Mod Amount`는 매트릭스 전체의 변조량이고 raw 0.5가 100 %다. `LFO 1 Amount`는 LFO 하나의 세기다. `Unison Amount`는 유니즌의 세기다. 음량은 `Volume`이다. `Osc 1 Gain`과 `Sub Gain`은 소리끼리의 비율이고, `Amp Sustain`은 엔벨로프의 유지 레벨이다.
-- `LFO 1 Shape`는 파형을 고르고 `LFO 1 Shaping`은 그 파형을 비튼다. 속도도 둘이다. `LFO 1 Sync`가 Free면 `LFO 1 Rate`만, Tempo면 `LFO 1 S. Rate`만 듣는다. `Time`은 LFO 하나의 속도가 아니라 엔벨로프와 LFO 전체의 속도다. Operator의 `Time`은 엔벨로프만 바꾼다.
+- `LFO 1 Wave`는 파형을 고르고 `LFO 1 Morph`는 그 파형을 비튼다. 속도도 둘이다. `LFO 1 Sync`가 Free면 `LFO 1 Freq`만, Tempo면 `LFO 1 Synced`만 듣는다. `Time`은 LFO 하나의 속도가 아니라 엔벨로프와 LFO 전체의 속도다. Operator의 `Time`은 엔벨로프만 바꾼다.
 - `Osc 1 Effect 1`과 `Osc 1 Effect 2`는 이름에 뜻이 없다. 이펙트 종류가 뜻을 정하고, 종류가 None이면 바꿔도 소리가 그대로다. 리버브나 딜레이 같은 이펙트는 이 악기에 없다. "리버브"는 Reverb 장치를 따로 싣는다. 유니즌의 Shimmer 모드는 울림 비슷한 소리를 내지만 리버브가 아니다.
+
+Live 12.4.6까지의 이름(옛 이름 → 새 이름).
+
+- `LFO 1 Retrigger` → `LFO 1 Retrig On`
+- `LFO 1 Shape` → `LFO 1 Wave`
+- `LFO 1 Shaping` → `LFO 1 Morph`
+- `LFO 1 Phase Offset` → `LFO 1 Offset`
+- `LFO 1 Rate` → `LFO 1 Freq`
+- `LFO 1 S. Rate` → `LFO 1 Synced`
+- `LFO 1 Attack Time` → `LFO 1 Attack`
+- `LFO 2 Retrigger` → `LFO 2 Retrig On`
+- `LFO 2 Shape` → `LFO 2 Wave`
+- `LFO 2 Shaping` → `LFO 2 Morph`
+- `LFO 2 Phase Offset` → `LFO 2 Offset`
+- `LFO 2 Rate` → `LFO 2 Freq`
+- `LFO 2 S. Rate` → `LFO 2 Synced`
+- `LFO 2 Attack Time` → `LFO 2 Attack`
 
 ## 레시피
 아래 값은 매뉴얼과 파라미터 범위로 만든 것이다. 소리는 Live에서 확인하지 않았다 [미검증]. 웨이브테이블, 이펙트 종류, 유니즌 모드, 라우팅, 매트릭스는 처음 실은 상태 그대로라고 보고 썼다. `Osc 1 Pos`가 내는 음색은 실린 테이블에 달렸으니 사용자가 듣고 맞춘다.

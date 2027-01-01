@@ -1,5 +1,6 @@
-"""The instrument guides in .claude/skills/ableton-instruments match their fixed format and the catalogs
-(phase-7.md 2.2, 2.6): a guide that names a parameter the device does not have fails here."""
+"""The device guides in .claude/skills/ableton-instruments match their fixed format and the catalogs
+(phase-7.md 2.2, phase-7-device-guides.md 3, 6.1): a guide that names a parameter the device does not have
+fails here."""
 
 import json
 import re
@@ -7,23 +8,47 @@ from pathlib import Path
 
 import pytest
 
-from ableton_cc import guides
+from ableton_cc import guides, server  # noqa: F401 - server registers the tools, which fills PARAM_NAMES
+from ableton_cc.tools import TOOLS
+from ableton_cc.tools._common import PARAM_NAMES
+
+# True once every row of INDEX.md has its document. Until then a missing document is an expected failure.
+COMPLETE = False
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILL_DIR = ROOT / ".claude" / "skills" / "ableton-instruments"
-DOCS_DIR = SKILL_DIR / "instruments"
 DEVICES = ROOT / "catalog" / "devices.json"
 PLUGINS_DIR = ROOT / "catalog" / "plugins"
+RENAMES = ROOT / "docs" / "api-findings.md"
 
-SECTIONS = ["식별", "신호 흐름", "기능 → 파라미터", "헷갈리는 이름", "레시피", "한계"]
 CONFIGURE = "Configure에 올릴 파라미터"
+PARAMETERS = "기능 → 파라미터"
+INSTRUMENT = ["식별", "신호 흐름", PARAMETERS, "헷갈리는 이름", "레시피", "한계"]
+EFFECT = ["식별", "쓰임새", *INSTRUMENT[1:]]
+STRUCTURE = ["식별", "쓰임새", "구조", "도구로 하는 일", PARAMETERS, "헷갈리는 이름", "절차", "한계"]
+STRUCTURE_KEYS = {"InstrumentGroupDevice", "DrumGroupDevice", "AudioEffectGroupDevice", "MidiEffectGroupDevice",
+                  "ProxyInstrumentDevice", "ProxyAudioEffectDevice"}
 IDENTITY_KEYS = ("키", "종류", "버전", "출처", "확인한 날")
+USAGE_KEYS = ["쓰는 곳", "놓는 자리", "레벨", "Dry/Wet"]
+GROUP_LABELS = {"악기": "instrument", "오디오 이펙트": "audio_effect", "MIDI 이펙트": "midi_effect"}
+OLD_NAMES = "Live 12.4.6까지의 이름"
+
+# {slug: {parameter name: reason}}: names that cannot be written in a table cell (empty, with ` or |).
+UNWRITABLE: dict[str, dict[str, str]] = {}
+
 PARAM_CELL = re.compile(r"^(없음|`[^`|]+`(, `[^`|]+`)*)$")
 NAME = re.compile(r"`([^`|]+)`")
 JSON_BLOCK = re.compile(r"```json\n(.*?)\n```", re.S)
+LIST_LINE = re.compile(r"^- ([^:\n]+): (.+)$", re.M)
+OLD_NAME_LINE = re.compile(r"^- `([^`]+)` → `([^`]+)`$", re.M)
+RENAME_ROW = re.compile(r"^\| ([^|`]+) \| `([^`]+)` \| `([^`]+)` \|$", re.M)
+EXCLUDED_ROW = re.compile(r"^\| `([^`]+)` \| ([^|]+) \|$", re.M)
 
-INDEX = guides.parse_index((SKILL_DIR / "SKILL.md").read_text(encoding="utf-8"))
+INDEX_TEXT = (SKILL_DIR / guides.INDEX_FILE).read_text(encoding="utf-8")
+INDEX = guides.parse_index(INDEX_TEXT)
+EXCLUDED = dict(EXCLUDED_ROW.findall(INDEX_TEXT.partition("## 제외")[2]))
 ROWS = {row.slug: row for row in INDEX}
+CATALOG = json.loads(DEVICES.read_text(encoding="utf-8"))
 
 
 @pytest.fixture(autouse=True)
@@ -43,25 +68,179 @@ def table_rows(body):
     return [[cell.strip() for cell in row.strip("|").split("|")] for row in rows[2:]]  # skip header, separator
 
 
-def catalog_params(row):
-    """[{name: parameter}] per catalog entry the guide must agree with (one per dumped plugin format)."""
-    if row.kind == "live":
-        devices = json.loads(DEVICES.read_text(encoding="utf-8"))["devices"]
-        entries = [entry for entry in devices.values() if entry.get("class_name") == row.key]
-        assert entries, f"{row.slug}: no device with class_name {row.key} in catalog/devices.json"
-    else:
-        path = PLUGINS_DIR / f"{row.slug}.json"
-        assert path.is_file(), f"{row.slug}: {path} is missing (scripts/dump_plugin_catalog.py)"
-        entries = list(json.loads(path.read_text(encoding="utf-8"))["formats"].values())
-        assert entries, f"{row.slug}: no dumped format in {path}"
-    return [{p["name"]: p for p in entry["parameters"]} for entry in entries]
+def expected_sections(row):
+    if row.key in STRUCTURE_KEYS:
+        return STRUCTURE
+    shape = INSTRUMENT if row.group == "instrument" else EFFECT
+    return shape[:1] + [CONFIGURE] + shape[1:] if row.kind == "plugin" else shape
 
 
-def test_index_matches_the_files():
-    assert INDEX, "the index table in SKILL.md is empty or does not match the row format"
+def catalog_entry(row):
+    """The device's entry in catalog/devices.json, or None for a plugin or hardware row."""
+    if row.kind not in ("live", "m4l"):
+        return None
+    assert row.name in CATALOG["devices"], f"{row.slug}: {row.name!r} is not in catalog/devices.json"
+    return CATALOG["devices"][row.name]
+
+
+def parameter_lists(row):
+    """The parameter list of each catalog entry the guide must agree with (one per dumped plugin format)."""
+    entry = catalog_entry(row)
+    if entry:
+        return [entry["parameters"]]
+    path = PLUGINS_DIR / f"{row.slug}.json"
+    assert path.is_file(), f"{row.slug}: {path} is missing (scripts/dump_plugin_catalog.py)"
+    entries = list(json.loads(path.read_text(encoding="utf-8"))["formats"].values())
+    assert entries, f"{row.slug}: no dumped format in {path}"
+    return [entry["parameters"] for entry in entries]
+
+
+def by_name(parameters):
+    """{name: parameter}; of several with one name the first, as the bridge resolves it."""
+    out = {}
+    for p in parameters:
+        out.setdefault(p["name"], p)
+    return out
+
+
+def indexes_in(text):
+    """Parameter indexes written as `인덱스 36`, `인덱스 29, 36` or `인덱스 1~5`."""
+    found = set()
+    for group in re.findall(r"인덱스 (\d+(?:(?:~|, )\d+)*)", text):
+        for part in group.split(", "):
+            low, _, high = part.partition("~")
+            found |= set(range(int(low), int(high or low) + 1))
+    return found
+
+
+def check_value(label, parameter, value):
+    """A recipe value is one set_device would accept, as far as the catalog can tell."""
+    if isinstance(value, bool):
+        return
+    if isinstance(value, (int, float)):
+        assert parameter["min"] <= value <= parameter["max"], f"{label}={value}"
+        return
+    assert isinstance(value, dict) and len(value) == 1, f"{label}: {value}"
+    (form, arg), = value.items()
+    assert form in ("text", "db", "norm", "item", "default"), f"{label}: {value}"
+    if form == "item":
+        assert arg in parameter.get("items", []), f"{label}: no item {arg!r}"
+    elif form == "norm":
+        assert 0 <= arg <= 1, f"{label}: {value}"
+
+
+def check_recipes(slug, blocks, lists):
+    settable = any(p["name"] != "Device On" for parameters in lists for p in parameters)
+    assert bool(blocks) == settable, f"{slug}: {len(blocks)} recipes"
+    for block in blocks:
+        recipe = json.loads(block)
+        assert isinstance(recipe, dict) and recipe
+        for key, value in recipe.items():
+            for parameters in lists:
+                if key.isdigit():  # an index, for a name the device has more than once
+                    parameter = {p["i"]: p for p in parameters}.get(int(key))
+                else:
+                    parameter = by_name(parameters).get(key)
+                assert parameter, f"{slug}: recipe sets {key!r}, which the device does not have"
+                check_value(f"{slug}: {key}", parameter, value)
+
+
+def check_coverage(row, rows, parameters, limits):
+    """Every parameter of a Live or M4L device is in the table, by name and, for a repeated name, by index."""
+    named = {name for cells in rows for name in NAME.findall(cells[1])}
+    names = {p["name"] for p in parameters} - {"Device On"}
+    unwritable = UNWRITABLE.get(row.slug, {})
+    missing = sorted(names - named - set(unwritable))
+    assert not missing, f"{row.slug}: the table does not have {missing}"
+    for name in sorted(names):
+        at = [p["i"] for p in parameters if p["name"] == name]
+        if name in unwritable:
+            assert set(at) <= indexes_in(limits), f"{row.slug}: no index of {name!r} {at} in the limits"
+        elif len(at) > 1 and name in named:
+            text = " ".join(" | ".join(cells) for cells in rows if name in NAME.findall(cells[1]))
+            assert set(at) <= indexes_in(text), f"{row.slug}: {name!r} is at {at}; write 인덱스 {at[0]}, ... in its row"
+
+
+def check_old_names(row, text, confusing, parameters):
+    """A device whose names changed in 12.4.17 lists every old name, as in docs/api-findings.md."""
+    renamed = {(old, new) for device, old, new in RENAME_ROW.findall(RENAMES.read_text(encoding="utf-8"))
+               if device == row.name}
+    before, heading, listed = confusing.partition(OLD_NAMES)
+    assert bool(heading) == bool(renamed), f"{row.slug}: {len(renamed)} renamed parameters in docs/api-findings.md"
+    assert set(OLD_NAME_LINE.findall(listed)) == renamed
+    names = {p["name"] for p in parameters}
+    for old, new in renamed:
+        assert new in names and old not in names, f"{row.slug}: {old!r} -> {new!r}"
+    rest = text.replace(heading + listed, "") if heading else text
+    assert not {old for old, _ in renamed} & set(NAME.findall(rest)), f"{row.slug}: an old name is still in use"
+
+
+def check_structure(slug, body):
+    rows = table_rows(body["도구로 하는 일"])
+    assert rows
+    for cells in rows:
+        assert len(cells) == 3, cells
+        assert PARAM_CELL.match(cells[1]), cells[1]
+        unknown = set(NAME.findall(cells[1])) - set(TOOLS)
+        assert not unknown, f"{slug}: no tool {unknown}"
+    blocks = JSON_BLOCK.findall(body["절차"])
+    assert blocks
+    for block in blocks:
+        ops = json.loads(block)
+        assert isinstance(ops, list) and ops
+        for op in ops:
+            assert op["tool"] in TOOLS and TOOLS[op["tool"]].batchable, f"{slug}: {op['tool']} in a batch"
+            assert isinstance(op["params"], dict)
+            assert set(op["params"]) <= PARAM_NAMES[op["tool"]], f"{slug}: {op}"
+
+
+# ------------------------------------------------------------------ the index
+
+
+def test_index_rows():
+    assert INDEX, "the index table in INDEX.md is empty or does not match the row format"
+    rows = [line for line in INDEX_TEXT.partition("## 제외")[0].splitlines() if line.startswith("| `")]
+    assert len(rows) == len(INDEX), "a row of INDEX.md does not match the format"
     assert len({row.slug for row in INDEX}) == len(INDEX)
     assert len({row.key for row in INDEX}) == len(INDEX)
-    assert {row.slug for row in INDEX} == {path.stem for path in DOCS_DIR.glob("*.md")}
+
+
+def test_every_document_is_in_the_index():
+    expected = {guides.guide_path(row) for row in INDEX}
+    found = {path for folder in guides.FOLDERS.values() for path in (SKILL_DIR / folder).glob("*.md")}
+    assert found <= expected, f"not in INDEX.md, or in the wrong folder: {sorted(p.name for p in found - expected)}"
+
+
+@pytest.mark.xfail(not COMPLETE, reason="the guides are being written (COMPLETE is False)", strict=True)
+def test_every_row_has_a_document():
+    missing = [row.slug for row in INDEX if not guides.guide_path(row).is_file()]
+    assert not missing
+
+
+@pytest.mark.parametrize("slug", sorted(ROWS))
+def test_index_matches_the_catalog(slug):
+    row = ROWS[slug]
+    entry = catalog_entry(row)
+    if entry is None:
+        return
+    assert row.group == entry["type"]
+    if row.kind == "live":
+        assert row.key == entry["class_name"] and entry["class_name"] not in guides.M4L_CLASSES
+    else:
+        assert row.key == row.name and entry["class_name"] in guides.M4L_CLASSES
+
+
+def test_excluded_devices():
+    assert EXCLUDED, "the excluded table in INDEX.md is empty or does not match the row format"
+    assert not set(EXCLUDED) & {row.name for row in INDEX}
+    known = set(CATALOG["devices"]) | {f["name"] for f in CATALOG.get("failed", [])}
+    assert set(EXCLUDED) <= known
+
+
+def test_skill_lists_the_guides():
+    body = dict(sections((SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")))["2. 문서 목록"]
+    listed = {GROUP_LABELS[label]: NAME.findall(names) for label, names in LIST_LINE.findall(body)}
+    assert listed == {group: [row.slug for row in INDEX if row.group == group] for group in guides.FOLDERS}
 
 
 def test_no_pdf_in_the_repo_folders():
@@ -69,26 +248,43 @@ def test_no_pdf_in_the_repo_folders():
         assert not [p for p in folder.rglob("*") if p.suffix.lower() == ".pdf"]
 
 
+# ------------------------------------------------------------------ the documents
+
+
 @pytest.mark.parametrize("slug", sorted(ROWS))
 def test_guide(slug):
     row = ROWS[slug]
-    text = guides.guide_path(slug).read_text(encoding="utf-8")
+    path = guides.guide_path(row)
+    if not path.is_file() and not COMPLETE:
+        pytest.xfail("not written yet")
+    text = path.read_text(encoding="utf-8")
     assert len(text) <= guides.MAX_GUIDE_CHARS
     assert text.splitlines()[0] == f"# {row.name}"
 
     parts = sections(text)
-    expected = SECTIONS[:1] + ([CONFIGURE] if row.kind == "plugin" else []) + SECTIONS[1:]
-    assert [title for title, _ in parts] == expected
+    assert [title for title, _ in parts] == expected_sections(row)
     body = dict(parts)
+    lists = parameter_lists(row)
+    catalogs = [by_name(parameters) for parameters in lists]
 
-    identity = dict(re.findall(r"^- ([^:\n]+): (.+)$", body["식별"], flags=re.M))
+    identity = dict(LIST_LINE.findall(body["식별"]))
     assert all(key in identity for key in IDENTITY_KEYS), identity
     assert identity["키"] == f"`{row.key}`"
     assert identity["종류"] == row.kind
+    entry = catalog_entry(row)
+    if entry:
+        loads = entry.get("via") == "load_browser_item"
+        assert identity.get("싣기") == ("load_browser_item" if loads else None)
+        assert f", {len(entry['parameters'])}개)" in identity["버전"]
 
-    catalogs = catalog_params(row)
+    if "쓰임새" in body:
+        usage = LIST_LINE.findall(body["쓰임새"])
+        assert [key for key, _ in usage] == USAGE_KEYS
+        for name in NAME.findall(dict(usage)["Dry/Wet"]):
+            assert all(name in params for params in catalogs), f"{slug}: no parameter {name!r}"
+
     configure = set(NAME.findall(body.get(CONFIGURE, "")))
-    rows = table_rows(body["기능 → 파라미터"])
+    rows = table_rows(body[PARAMETERS])
     assert rows
     for cells in rows:
         assert len(cells) == 4, cells
@@ -102,20 +298,22 @@ def test_guide(slug):
         for params in catalogs:
             assert name in params, f"{slug}: Configure lists {name!r}, which the dump does not have"
 
-    recipes = JSON_BLOCK.findall(body["레시피"])
-    assert recipes
-    for block in recipes:
-        recipe = json.loads(block)
-        assert isinstance(recipe, dict)
-        for name, value in recipe.items():
-            for params in catalogs:
-                assert name in params, f"{slug}: recipe sets {name!r}, which the device does not have"
-                if isinstance(value, (int, float)) and not isinstance(value, bool):
-                    assert params[name]["min"] <= value <= params[name]["max"], f"{slug}: {name}={value}"
+    if entry:
+        check_coverage(row, rows, entry["parameters"], body["한계"])
+        check_old_names(row, text, body["헷갈리는 이름"], entry["parameters"])
+    if "레시피" in body:
+        check_recipes(slug, JSON_BLOCK.findall(body["레시피"]), lists)
+    else:
+        check_structure(slug, body)
+
+
+def test_indexes_in():
+    assert indexes_in("인덱스 2, 11 | 인덱스 30~32, 40. 12개") == {2, 11, 30, 31, 32, 40}
 
 
 def test_lookup():
     assert guides.guide_for("Operator") == "operator"
+    assert guides.guide_for("Compressor2") == "compressor"
     assert guides.guide_for("NoSuchDevice") is None
     assert guides.read_guide("OPERATOR")["text"].startswith("# Operator")
     with pytest.raises(ValueError, match="available: "):

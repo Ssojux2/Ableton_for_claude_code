@@ -3,7 +3,7 @@
 ## 식별
 - 키: `UltraAnalog`
 - 종류: live
-- 버전: Live 12.4.6(파라미터 이름과 범위는 `catalog/devices.json` 기준, 172개)
+- 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 172개)
 - 출처: Ableton Live 12 Reference Manual, "Live Instrument Reference" 32.1 Analog(32.1.1~32.1.9), https://www.ableton.com/en/live-manual/12/live-instrument-reference/
 - 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
 

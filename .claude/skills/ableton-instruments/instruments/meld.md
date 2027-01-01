@@ -3,7 +3,7 @@
 ## 식별
 - 키: `InstrumentMeld`
 - 종류: live
-- 버전: Live 12.4.6(파라미터 이름과 범위는 `catalog/devices.json` 기준, 129개)
+- 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 129개)
 - 출처: Ableton Live 12 Reference Manual, "Live Instrument Reference" 32.8 Meld(32.8.1~32.8.11), https://www.ableton.com/en/live-manual/12/live-instrument-reference/
 - 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
 
@@ -67,16 +67,16 @@
 | 변조 엔벨로프 시간 | `A Mod Attack`, `A Mod Decay`, `A Mod Release`, `B Mod Attack`, `B Mod Decay`, `B Mod Release` | 음량 엔벨로프와 같다 | 변조 소스로 쓰는 엔벨로프의 시간. 음량에는 이어져 있지 않다 |
 | 변조 엔벨로프 레벨 | `A Mod Initial`, `A Mod Peak`, `A Mod Sustain`, `A Mod Final`, `B Mod Initial`, `B Mod Peak`, `B Mod Sustain`, `B Mod Final` | 0~1 (0~100 %, 처음 Peak만 100 %) | 시작, 어택 끝, 유지, 릴리스 뒤의 값. 단위가 %다 |
 | 변조 엔벨로프 곡선 | `A Mod A Slope`, `A Mod D Slope`, `A Mod R Slope`, `B Mod A Slope`, `B Mod D Slope`, `B Mod R Slope` | 음량 엔벨로프 곡선과 같다 | 구간의 휘어짐 |
-| LFO 1 종류 | `A LFO 1 Type`, `B LFO 1 Type` | Basic Shapes, Ramp, Wander, Alternate, Euclid, Pulsate | LFO 1의 파형 종류 |
+| LFO 1 종류 | `A LFO 1 Wave`, `B LFO 1 Wave` | Basic Shapes, Ramp, Wander, Alternate, Euclid, Pulsate | LFO 1의 파형 종류 |
 | LFO 1의 두 노브 | `A LFO 1 Shape`, `A LFO 1 Fold`, `B LFO 1 Shape`, `B LFO 1 Fold` | 0~1 (표시 0~100) | 파형을 다듬는다. 뜻은 LFO 1 종류에 따라 다르다. 종류별 뜻은 매뉴얼에 없다. 종류를 바꾸면 이름도 바뀔 수 있다 [미검증] |
 | LFO 속도 단위 | `A LFO 1 Sync`, `A LFO 2 Sync`, `B LFO 1 Sync`, `B LFO 2 Sync` | Free, Tempo | Free면 Hz, Tempo면 박자로 속도를 정한다 |
-| LFO 속도(Hz) | `A LFO 1 Rate`, `A LFO 2 Rate`, `B LFO 1 Rate`, `B LFO 2 Rate` | 0~1 (0.01 Hz~200 Hz, 처음 1 Hz와 6 Hz) | Sync가 Free일 때의 속도 |
-| LFO 속도(박자) | `A LFO 1 S. Rate`, `A LFO 2 S. Rate`, `B LFO 1 S. Rate`, `B LFO 2 S. Rate` | 0~21 (8~1/64, raw 12가 1/4, 15가 1/8) | Sync가 Tempo일 때의 속도 |
-| 음마다 LFO 다시 시작 | `A LFO 1 Retrigger`, `A LFO 2 Retrigger`, `B LFO 1 Retrigger`, `B LFO 2 Retrigger` | Off/On (처음 LFO 1은 On, LFO 2는 Off) | 켜면 음마다 LFO가 아래 위상에서 다시 시작한다 |
-| LFO 시작 위상 | `A LFO 1 Phase`, `A LFO 2 Phase Offset`, `B LFO 1 Phase`, `B LFO 2 Phase Offset` | 0~1 (0~360°) | LFO의 위상을 민다 |
+| LFO 속도(Hz) | `A LFO 1 Freq`, `A LFO 2 Freq`, `B LFO 1 Freq`, `B LFO 2 Freq` | 0~1 (0.01 Hz~200 Hz, 처음 1 Hz와 6 Hz) | Sync가 Free일 때의 속도 |
+| LFO 속도(박자) | `A LFO 1 Synced`, `A LFO 2 Synced`, `B LFO 1 Synced`, `B LFO 2 Synced` | 0~21 (8~1/64, raw 12가 1/4, 15가 1/8) | Sync가 Tempo일 때의 속도 |
+| 음마다 LFO 다시 시작 | `A LFO 1 Retrig On`, `A LFO 2 Retrig On`, `B LFO 1 Retrig On`, `B LFO 2 Retrig On` | Off/On (처음 LFO 1은 On, LFO 2는 Off) | 켜면 음마다 LFO가 아래 위상에서 다시 시작한다 |
+| LFO 시작 위상 | `A LFO 1 Offset`, `A LFO 2 Offset`, `B LFO 1 Offset`, `B LFO 2 Offset` | 0~1 (0~360°) | LFO의 위상을 민다 |
 | LFO 1 FX 종류 | `A LFO 1 FX 1 Type`, `A LFO 1 FX 2 Type`, `B LFO 1 FX 1 Type`, `B LFO 1 FX 2 Type` | 19개 항목(None, Offset, Attenuverter, Gate, Quantizer, S&H, Fade In, Slew Up, Trig Env 등. 처음 Attenuverter와 Fade In) | LFO 1의 출력에 차례로 거는 두 가공이다. 가공한 신호는 LFO 1과 별개의 변조 소스다 |
 | LFO 1 FX의 양 | `A LFO 1 FX 1 Scale`, `A LFO 1 FX 2 Ramp`, `B LFO 1 FX 1 Scale`, `B LFO 1 FX 2 Ramp` | 0~1 (표시 0~100) | 칸마다 하나씩 있는 노브다. 뜻은 FX 종류에 따라 다르다. 두 칸의 이름이 Scale과 Ramp로 다른 것은 처음 종류가 Attenuverter와 Fade In이라서인 것으로 보인다. 종류를 바꾸면 이름도 바뀔 수 있다 [미검증] |
-| LFO 2 파형 | `A LFO 2 Waveform`, `B LFO 2 Waveform` | Sine, Tri, Saw Up, Saw Down, Rectangle, Random S&H | LFO 2의 파형 |
+| LFO 2 파형 | `A LFO 2 Wave`, `B LFO 2 Wave` | Sine, Tri, Saw Up, Saw Down, Rectangle, Random S&H | LFO 2의 파형 |
 | Spread 소스의 폭 | `Voice Spread` | 0~1 (0~100 %) | 변조 매트릭스의 Spread 소스가 내는 값의 폭. 쌓은 보이스끼리, 또는 화음의 음끼리 값이 달라진다. 매트릭스에서 대상에 잇지 않으면 아무것도 바뀌지 않는다 |
 | 레가토 | `Mono Legato` | Off/On (처음 On) | Mono일 때 겹쳐 친 음이 엔벨로프를 다시 시작하지 않게 하는 Legato 스위치로 짐작한다 [미검증] |
 | 변조 매트릭스 | 없음 | - | 소스(LFO 1, LFO 1 FX, LFO 2, 엔벨로프, Velocity, Pitch, Random, Pitch Bend, Press, 모드 휠, Slide, Spread)를 대상에 잇고 양을 정한다. 장치 화면에서 한다. 장치 객체의 속성으로 닿는지는 `lom_describe`로 확인한다 [미검증] |
@@ -93,7 +93,30 @@
 - 변조 엔벨로프(`A Mod …`), LFO(`A LFO 1 …`, `A LFO 2 …`), `Voice Spread`는 변조 매트릭스에서 대상에 이어야 소리를 바꾼다. 매트릭스의 양은 LOM에 없다. 그래서 이 값들만 바꾸면 소리가 그대로일 수 있다. 처음 상태에서 무엇이 이어져 있는지는 확인하지 못했다 [미검증].
 - raw 0.5가 0인 파라미터가 있다. `A Detune`, `A Pan`, `A Tone Filter`, 모든 Slope가 그렇다. raw 0은 꺼짐이 아니라 한쪽 끝이다. D Slope와 R Slope는 처음 값이 50 %인데 `{"default": true}`는 0 %로 보낸다. `{"text": "50 %"}`처럼 쓴다.
 - `Drive`는 두 엔진을 섞은 뒤에 거는 전체 드라이브다. 필터 안의 Drive는 필터 종류에 따라 필터 노브에 나타난다. 리버브, 딜레이, 코러스는 Meld 안에 없다. 트랙에 이펙트 장치를 더한다.
-- 조건이 맞아야 듣는 값이 있다. `A Glide Mode`는 `A Glide Time`이 0보다 커야 하고 음을 겹쳐 쳐야 들린다. `Mono Legato`는 Mono일 때만 쓴다. `A LFO 1 S. Rate`는 `A LFO 1 Sync`가 Tempo일 때만, `A LFO 1 Rate`는 Free일 때만 쓴다. `A Reset`은 오실레이터의 위상이고 `A LFO 1 Retrigger`는 LFO다. LFO 1은 `A LFO 1 Type`과 `A LFO 1 Phase`, LFO 2는 `A LFO 2 Waveform`과 `A LFO 2 Phase Offset`으로 이름이 다르다.
+- 조건이 맞아야 듣는 값이 있다. `A Glide Mode`는 `A Glide Time`이 0보다 커야 하고 음을 겹쳐 쳐야 들린다. `Mono Legato`는 Mono일 때만 쓴다. `A LFO 1 Synced`는 `A LFO 1 Sync`가 Tempo일 때만, `A LFO 1 Freq`는 Free일 때만 쓴다. `A Reset`은 오실레이터의 위상이고 `A LFO 1 Retrig On`은 LFO다.
+
+Live 12.4.6까지의 이름(옛 이름 → 새 이름). 옛 이름이 거부되지 않고 비슷한 이름에 들어갈 수 있다. `A LFO 1 S. Rate`나 `A LFO 1 Phase`를 쓰면 `A LFO 1 Shape`가 바뀐다 [미검증].
+
+- `A LFO 1 Type` → `A LFO 1 Wave`
+- `A LFO 1 Retrigger` → `A LFO 1 Retrig On`
+- `A LFO 1 Rate` → `A LFO 1 Freq`
+- `A LFO 1 S. Rate` → `A LFO 1 Synced`
+- `A LFO 1 Phase` → `A LFO 1 Offset`
+- `A LFO 2 Waveform` → `A LFO 2 Wave`
+- `A LFO 2 Rate` → `A LFO 2 Freq`
+- `A LFO 2 S. Rate` → `A LFO 2 Synced`
+- `A LFO 2 Retrigger` → `A LFO 2 Retrig On`
+- `A LFO 2 Phase Offset` → `A LFO 2 Offset`
+- `B LFO 1 Type` → `B LFO 1 Wave`
+- `B LFO 1 Retrigger` → `B LFO 1 Retrig On`
+- `B LFO 1 Rate` → `B LFO 1 Freq`
+- `B LFO 1 S. Rate` → `B LFO 1 Synced`
+- `B LFO 1 Phase` → `B LFO 1 Offset`
+- `B LFO 2 Waveform` → `B LFO 2 Wave`
+- `B LFO 2 Rate` → `B LFO 2 Freq`
+- `B LFO 2 S. Rate` → `B LFO 2 Synced`
+- `B LFO 2 Retrigger` → `B LFO 2 Retrig On`
+- `B LFO 2 Phase Offset` → `B LFO 2 Offset`
 
 ## 레시피
 아래 값은 매뉴얼과 파라미터 범위로 만든 것이다. 소리는 Live에서 확인하지 않았다 [미검증]. 노브의 뜻과 순서는 위 표의 짐작을 따랐다. 변조 매트릭스는 쓰지 않았다. 처음 실은 상태에서 레시피 하나를 `set_device` 한 번으로 보낸다. `set_device`는 이름을 모두 찾은 뒤에 쓰므로 종류와 노브를 같이 보내도 된다. 종류가 이미 바뀐 장치에서는 `get_device`로 노브 이름을 먼저 확인한다.

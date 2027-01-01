@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import build_browser_index as script  # noqa: E402
+from test_instrument_guides import COMPLETE, EXCLUDED, INDEX as GUIDE_ROWS  # noqa: E402
 
 INDEX = json.loads((ROOT / "catalog" / "browser_index.json").read_text(encoding="utf-8"))
 DEVICES = json.loads((ROOT / "catalog" / "devices.json").read_text(encoding="utf-8"))
@@ -112,6 +113,7 @@ def test_devices_browser_entries_are_lives_own():
 @pytest.fixture
 def sources():
     if "sources" not in DEVICES:
+        assert not COMPLETE, "catalog/devices.json has no `sources`; run scripts/dump_device_catalog.py"
         pytest.xfail("catalog/devices.json predates the browser-based dump (X0b)")
 
 
@@ -124,6 +126,23 @@ def test_every_device_says_how_to_load_it(sources):
         assert entry["via"] in ("insert_device", "load_browser_item"), name
         if entry["via"] == "load_browser_item":
             assert set(entry["browser"]) == {"uri", "root", "name_path"}, name
+
+
+def test_every_device_in_the_browser_is_dumped(sources):
+    roots = ("instruments", "audio_effects", "midi_effects")
+    listed = {i["name"] for i in INDEX["items"] if i["root"] in roots and len(i["path"]) == 1 and i["device"]}
+    assert listed
+    missing = len(listed - set(DEVICES["devices"]) - set(EXCLUDED))  # a count: see the module docstring
+    if missing:
+        pytest.fail(f"{missing} devices in the browser index are not in catalog/devices.json", pytrace=False)
+
+
+def test_failed_devices_are_excluded_on_purpose(sources):
+    assert {f["name"] for f in DEVICES["failed"]} <= set(EXCLUDED)
+
+
+def test_every_device_has_a_guide_row_or_a_reason(sources):
+    assert set(DEVICES["devices"]) == {row.name for row in GUIDE_ROWS if row.kind in ("live", "m4l")} | set(EXCLUDED)
 
 
 # ------------------------------------------------------------------ the filter (invented items)

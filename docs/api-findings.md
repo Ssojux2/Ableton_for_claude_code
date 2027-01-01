@@ -449,3 +449,138 @@ Arrangement 클립에 엔벨로프 도구를 쓸 때(2027-01-01, coordinator가 
 | 10 | 그룹 트랙의 `Track.back_to_arranger` | 하지 않음 |
 | 11 | 옛 bridge의 `lom.get props=["focused_document_view"]` | 쓰지 않으므로 하지 않음 |
 | 12 | Claude Code가 설명을 자르는 길이 | 문서(`code.claude.com/docs/en/mcp`)에서 확인했다. v2.1.296부터 서버 `instructions`와 처음부터 실리는 도구의 설명은 4,096자, 도구 검색으로 싣는 설명은 16,384자다. 그 전에는 2,048자였다. 테스트는 설계대로 2,048자로 묶어 둔다 |
+
+## 장치 카탈로그 다시 만들기 (2027-01-01, Live 12.4.17, `docs/design/phase-7-device-guides.md` 5절)
+
+- `scripts/dump_device_catalog.py`: 장치 86개, 실패 0개. 그중 19개는 `browser.load`로 실었다(`via`가 `load_browser_item`). 확인 전후의 트랙 수는 4로 같다.
+- `Drum Sampler`는 `insert_device`로 실리지 않고 `browser.load`로 실린다. `class_name`은 `DrumCell`이고 파라미터는 40개다. 위의 Phase 3 카탈로그에서 실패한 장치다.
+- `Auto Pan`은 이름이 `Auto Pan-Tremolo`로 바뀌었다. `class_name`은 `AutoPan2`, 파라미터는 20개다.
+- `CC Control`의 `class_name`은 `MidiCcControl`, 파라미터는 17개다.
+- Live에 딸려 오는 Max for Live 장치 18개는 `class_name`이 셋뿐이다(`MxDeviceInstrument`, `MxDeviceMidiEffect`, `MxDeviceAudioEffect`). `class_display_name`도 `Max Instrument`처럼 모두 같다. 장치를 가르는 것은 `name`이다. 처음 실었을 때의 `name`은 브라우저의 이름과 같다.
+- `name`이 삽입 이름과 다른 장치가 둘 있다. `External Instrument`는 `Ext. Instrument`, `External Audio Effect`는 `Ext. Audio Effect`로 나온다.
+- 한 장치 안에 같은 이름의 파라미터가 여럿인 장치가 있다. `set_device`에 이름을 쓰면 맨 앞의 것에 들어간다. 나머지는 인덱스를 키로 쓴다.
+  - Expression Control: `Curve A`, `Curve B`, `Link`, `Max`, `Min`, `Curve Type`, `Steps`, `Mid X`, `Mid Y`, `Mod Amount`, `Random Amt`, `Range Max`, `Range Min`, `Fall`, `Rise`, `Smooth Type`
+  - Shaper MIDI: `Rate`
+  - Corpus: `Width`
+  - Envelope Follower: `Delay`
+  - LFO: `Rate`
+  - Shaper: `Rate`
+- 공개 브라우저 인덱스(`catalog/browser_index.json`)는 8547개 항목이다. 개인 항목은 들어 있지 않다.
+
+### Live 12.4.17에서 바뀐 파라미터 이름
+
+12.4.6과 12.4.17의 카탈로그를 같은 인덱스끼리 견주었다. 두 카탈로그에 모두 있는 장치에서 파라미터의 수와 순서는 같고, 장치 11개에서 이름 104개가 바뀌었다. 범위와 표시도 같다. 예외는 아래 둘이다.
+
+- Shifter의 `Lfo Spin`은 `LFO Stereo Mode`가 되면서 항목이 Off, On에서 Phase, Spin으로 바뀌었다.
+- Collision의 Dest 파라미터는 이름이 그대로이고 항목 글자가 바뀌었다. `LFO 1 Rate`는 `LFO 1 Frequency`, `LFO 1 Depth`는 `LFO 1 Amount`가 됐다. LFO 2도 같다.
+
+옛 이름을 쓰면 거부되지 않고 비슷한 이름의 다른 파라미터에 들어갈 수 있다. bridge의 이름 찾기를 카탈로그로 흉내 냈더니 104개 중 55개는 거부됐고, 36개는 맞는 파라미터에, 13개는 다른 파라미터에 들어갔다. 예를 들어 Drift의 `LFO Rate`는 `LFO Ratio`에 들어간다. `original_name`도 새 이름 쪽으로 바뀌어서 옛 이름을 찾아 주지 않는다. 거꾸로 새 이름을 12.4.6에서 쓰면 46개가 거부되고 45개가 맞게, 13개가 다르게 들어간다. Live에서는 확인하지 않았다 [미검증]. 그래서 쓴 뒤에는 결과의 `set`에 있는 `name`을 본다.
+
+`mcp_server/tests/test_instrument_guides.py`가 이 표를 읽는다. 표의 형식을 바꾸지 않는다.
+
+| 장치 | 옛 이름 | 새 이름 |
+|---|---|---|
+| Auto Filter | `LFO T Mode` | `LFO Mode` |
+| Auto Filter | `LFO Rate` | `LFO Synced` |
+| Auto Filter | `LFO S Mode` | `LFO Stereo Mode` |
+| Auto Filter | `LFO Smoothing` | `LFO Smooth` |
+| Auto Shift | `LFO Fade-In` | `LFO Attack` |
+| Auto Shift | `LFO Rate` | `LFO Freq` |
+| Collision | `Retrigger` | `Retrig On` |
+| Collision | `LFO 1 On/Off` | `LFO 1 On` |
+| Collision | `LFO 1 Shape` | `LFO 1 Wave` |
+| Collision | `LFO 1 Retrigger` | `LFO 1 Retrig On` |
+| Collision | `LFO 1 Rate` | `LFO 1 Freq` |
+| Collision | `LFO 1 Sync Rate` | `LFO 1 Synced` |
+| Collision | `LFO 1 Depth` | `LFO 1 Amount` |
+| Collision | `LFO 2 On/Off` | `LFO 2 On` |
+| Collision | `LFO 2 Shape` | `LFO 2 Wave` |
+| Collision | `LFO 2 Retrigger` | `LFO 2 Retrig On` |
+| Collision | `LFO 2 Rate` | `LFO 2 Freq` |
+| Collision | `LFO 2 Sync Rate` | `LFO 2 Synced` |
+| Collision | `LFO 2 Depth` | `LFO 2 Amount` |
+| Corpus | `LFO On/Off` | `LFO On` |
+| Corpus | `LFO Shape` | `LFO Wave` |
+| Corpus | `LFO Rate` | `LFO Freq` |
+| Corpus | `LFO Sync Rate` | `LFO Synced` |
+| Corpus | `Spin` | `LFO Spin` |
+| Corpus | `Phase` | `LFO Phase` |
+| Corpus | `Offset` | `LFO Offset` |
+| Drift | `LFO Time Mode` | `LFO Mode` |
+| Drift | `LFO Rate` | `LFO Freq` |
+| Drift | `LFO Amt` | `LFO Amount` |
+| Drift | `Cyc Env Time Mode` | `Cyc Env Mode` |
+| Echo | `Mod Wave` | `LFO Wave` |
+| Echo | `Mod Freq` | `LFO Freq` |
+| Echo | `Mod Sync` | `LFO Sync` |
+| Echo | `Mod Rate` | `LFO Synced` |
+| Echo | `Mod Phase` | `LFO Phase` |
+| Echo | `Mod 4x` | `LFO Mod x4` |
+| Meld | `A LFO 1 Type` | `A LFO 1 Wave` |
+| Meld | `A LFO 1 Retrigger` | `A LFO 1 Retrig On` |
+| Meld | `A LFO 1 Rate` | `A LFO 1 Freq` |
+| Meld | `A LFO 1 S. Rate` | `A LFO 1 Synced` |
+| Meld | `A LFO 1 Phase` | `A LFO 1 Offset` |
+| Meld | `A LFO 2 Waveform` | `A LFO 2 Wave` |
+| Meld | `A LFO 2 Rate` | `A LFO 2 Freq` |
+| Meld | `A LFO 2 S. Rate` | `A LFO 2 Synced` |
+| Meld | `A LFO 2 Retrigger` | `A LFO 2 Retrig On` |
+| Meld | `A LFO 2 Phase Offset` | `A LFO 2 Offset` |
+| Meld | `B LFO 1 Type` | `B LFO 1 Wave` |
+| Meld | `B LFO 1 Retrigger` | `B LFO 1 Retrig On` |
+| Meld | `B LFO 1 Rate` | `B LFO 1 Freq` |
+| Meld | `B LFO 1 S. Rate` | `B LFO 1 Synced` |
+| Meld | `B LFO 1 Phase` | `B LFO 1 Offset` |
+| Meld | `B LFO 2 Waveform` | `B LFO 2 Wave` |
+| Meld | `B LFO 2 Rate` | `B LFO 2 Freq` |
+| Meld | `B LFO 2 S. Rate` | `B LFO 2 Synced` |
+| Meld | `B LFO 2 Retrigger` | `B LFO 2 Retrig On` |
+| Meld | `B LFO 2 Phase Offset` | `B LFO 2 Offset` |
+| Phaser-Flanger | `Amount` | `LFO Amount` |
+| Phaser-Flanger | `Mod Wave` | `LFO Wave` |
+| Phaser-Flanger | `Mod Freq` | `LFO 1 Freq` |
+| Phaser-Flanger | `Mod Freq 2` | `LFO 2 Freq` |
+| Phaser-Flanger | `Mod Sync` | `LFO 1 Sync` |
+| Phaser-Flanger | `Mod Sync 2` | `LFO 2 Sync` |
+| Phaser-Flanger | `Mod Rate` | `LFO 1 Synced` |
+| Phaser-Flanger | `Mod Rate 2` | `LFO 2 Synced` |
+| Phaser-Flanger | `Mod Phase` | `LFO Phase` |
+| Phaser-Flanger | `Spin Enabled` | `LFO Stereo Mode` |
+| Phaser-Flanger | `Spin` | `LFO Spin` |
+| Phaser-Flanger | `Duty Cycle` | `LFO Morph` |
+| Phaser-Flanger | `Lfo Blend` | `LFO Blend` |
+| Roar | `LFO 1 Rate Mode` | `LFO 1 Mode` |
+| Roar | `LFO 1 Rate` | `LFO 1 Freq` |
+| Roar | `LFO 1 Synced Rate` | `LFO 1 Synced` |
+| Roar | `LFO 2 Rate Mode` | `LFO 2 Mode` |
+| Roar | `LFO 2 Rate` | `LFO 2 Freq` |
+| Roar | `LFO 2 Synced Rate` | `LFO 2 Synced` |
+| Roar | `Noise Rate Mode` | `Noise Mode` |
+| Roar | `Noise Rate` | `Noise Freq` |
+| Roar | `Noise Synced Rate` | `Noise Synced` |
+| Shifter | `Lfo Amount Hz` | `LFO Amt Hz` |
+| Shifter | `Lfo Amount St` | `LFO Amt St` |
+| Shifter | `Lfo Waveform` | `LFO Wave` |
+| Shifter | `Lfo Sync` | `LFO Sync` |
+| Shifter | `Lfo Rate Hz` | `LFO Freq` |
+| Shifter | `Lfo S. Rate` | `LFO Synced` |
+| Shifter | `Lfo Spin` | `LFO Stereo Mode` |
+| Shifter | `Lfo Phase` | `LFO Phase` |
+| Shifter | `Lfo Spin Amount` | `LFO Spin` |
+| Shifter | `Lfo Offset` | `LFO Offset` |
+| Shifter | `Lfo Width` | `LFO Width` |
+| Shifter | `Lfo Duty Cycle` | `LFO Morph` |
+| Wavetable | `LFO 1 Retrigger` | `LFO 1 Retrig On` |
+| Wavetable | `LFO 1 Shape` | `LFO 1 Wave` |
+| Wavetable | `LFO 1 Shaping` | `LFO 1 Morph` |
+| Wavetable | `LFO 1 Phase Offset` | `LFO 1 Offset` |
+| Wavetable | `LFO 1 Rate` | `LFO 1 Freq` |
+| Wavetable | `LFO 1 S. Rate` | `LFO 1 Synced` |
+| Wavetable | `LFO 1 Attack Time` | `LFO 1 Attack` |
+| Wavetable | `LFO 2 Retrigger` | `LFO 2 Retrig On` |
+| Wavetable | `LFO 2 Shape` | `LFO 2 Wave` |
+| Wavetable | `LFO 2 Shaping` | `LFO 2 Morph` |
+| Wavetable | `LFO 2 Phase Offset` | `LFO 2 Offset` |
+| Wavetable | `LFO 2 Rate` | `LFO 2 Freq` |
+| Wavetable | `LFO 2 S. Rate` | `LFO 2 Synced` |
+| Wavetable | `LFO 2 Attack Time` | `LFO 2 Attack` |

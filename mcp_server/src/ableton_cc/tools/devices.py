@@ -18,6 +18,7 @@ ParamKey = Annotated[str | int, Field(description="parameter name (fuzzy) or ind
 # bool before float so true/false stay toggles; dicts are {"text"|"db"|"norm"|"item"|"default": ...}.
 ParamSpec = bool | float | dict[str, Any]
 
+LOAD_TOOL = "load_browser_item"  # the catalog's `via` of devices that insert_device cannot load
 CATALOG_HINT = ("Build it with: uv run --python 3.11 scripts/dump_device_catalog.py "
                 "(Live must be open, empty set)")
 
@@ -62,6 +63,8 @@ def device_catalog_result(query: str | None, device: str | None, guide: str | No
             if isinstance(p, dict):
                 params.append({k: p.get(k) for k in ("name", "min", "max", "default", "quantized", "items", "samples")})
         out = {"name": name, "class_name": entry.get("class_name"), "type": entry.get("type"), "parameters": params}
+        if entry.get("via") == LOAD_TOOL:  # insert_device refuses it: where load_browser_item finds it
+            out["via"], out["browser"] = LOAD_TOOL, entry.get("browser")
         slug = guides.guide_for(entry.get("class_name"), name, entry.get("class_display_name"))
         if slug:
             out["guide"] = slug
@@ -76,6 +79,8 @@ def device_catalog_result(query: str | None, device: str | None, guide: str | No
         if all(t in haystack for t in tokens):
             item = {"name": name, "class_name": entry.get("class_name"), "type": entry.get("type"),
                     "params": len(entry.get("parameters") or [])}
+            if entry.get("via") == LOAD_TOOL:
+                item["via"] = LOAD_TOOL
             slug = guides.guide_for(entry.get("class_name"), name, entry.get("class_display_name"))
             if slug:
                 item["guide"] = slug
