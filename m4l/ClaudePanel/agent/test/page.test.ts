@@ -142,3 +142,52 @@ test("key_result goes through keyResult and the hint line can show a success", (
   assert.match(pageFunction("hint"), /kind === "ok"/);
   assert.match(html, /#hint\.ok \{/);
 });
+
+/** Runs the page's update box and socket-close functions on stand-in elements. */
+function updatePage() {
+  interface El { hidden: boolean; textContent: string; className: string; children: El[]; appendChild(c: El): void }
+  const el = (): El => ({ hidden: false, textContent: "", className: "", children: [], appendChild(c) { this.children.push(c); } });
+  const els: Record<string, El> = {};
+  const $ = (id: string) => (els[id] ??= el());
+  const timers: unknown[] = [];
+  const page = new Function(
+    "$", "document", "setTimeout", "connect",
+    `var restarting = false, retry = 0;
+    ${["renderUpdate", "socketClosed"].map((n) => pageFunction(n) + "\n  }").join("\n")}
+    return { renderUpdate: renderUpdate, socketClosed: socketClosed };`,
+  )($, { createElement: el }, (f: unknown) => timers.push(f), "connect") as { renderUpdate(ev: unknown): void; socketClosed(): void };
+  return { ...page, $, timers };
+}
+
+test("renderUpdate writes the lines as text and hides the close button while running", () => {
+  assert.doesNotMatch(pageFunction("renderUpdate"), /innerHTML/);
+  assert.match(html, /case "update": renderUpdate\(ev\); break;/);
+  const p = updatePage();
+  p.$("update").hidden = true;
+  p.renderUpdate({ running: true, lines: ["<b>x</b>"] });
+  assert.deepEqual([p.$("update").hidden, p.$("updateClose").hidden], [false, true]);
+  assert.deepEqual(p.$("updateLines").children.map((c) => c.textContent), ["<b>x</b>"]);
+  p.renderUpdate({ running: false, lines: [] });
+  assert.equal(p.$("updateClose").hidden, false);
+});
+
+test("the page never sends an update message", () => {
+  assert.doesNotMatch(html, /send\(\s*\{[^}]*type:\s*["']update["']/);
+  assert.doesNotMatch(html, /type:\s*["']update["']/);
+});
+
+test("a closed socket reconnects, except while the agent restarts", () => {
+  const src = pageFunction("socketClosed");
+  assert.ok(src.indexOf("if (restarting)") > 0 && src.indexOf("if (restarting)") < src.indexOf("setTimeout(connect"));
+  assert.match(html, /ws\.onclose = socketClosed;/);
+  const p = updatePage();
+  p.socketClosed();
+  assert.equal(p.timers.length, 1);
+  p.renderUpdate({ running: true, restarting: true, lines: [] });
+  p.socketClosed();
+  assert.equal(p.timers.length, 1);
+  assert.match(p.$("statusText").textContent, /Open chat/);
+  p.renderUpdate({ running: false, restarting: false, lines: [] });
+  p.socketClosed();
+  assert.equal(p.timers.length, 2, "the restart did not happen: reconnect again");
+});

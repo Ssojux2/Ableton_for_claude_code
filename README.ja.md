@@ -226,7 +226,9 @@ cd ./Ableton_for_claude_code
 git pull
 ```
 
-次の Claude Code セッションから反映されます。開いているセッションでは `/reload-plugins` を実行します。Remote Script が変わった場合は、Live で新しいセットを開きます。`remote_script/ClaudeBridge/config.py` が変わった場合は、Live を再起動します。
+次の Claude Code セッションから反映されます。開いているセッションでは `/reload-plugins` を実行します。Remote Script が変わった場合は、Live で新しいセットを開きます。`remote_script/ClaudeBridge/config.py` が変わった場合は、Live を再起動します。Claude Panel を使っている場合は、デバイスの `Update` ボタンが同じことを行い、パネルのビルドとインストールもやり直します。詳しくは `docs/panel-setup.md` の 4 節(韓国語)にあります。
+
+2027-01-01 に `main` の履歴を書き直しました。それより前にクローンしたリポジトリでは、`git pull` が "divergent branches" で止まります。その場合は `git fetch origin` を実行し、続けて `git reset --hard origin/main` を実行します。ローカルでコミットまたは変更した内容は失われます。
 
 **B. GitHub から直接インストールした場合**
 

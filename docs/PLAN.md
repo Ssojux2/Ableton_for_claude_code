@@ -234,10 +234,11 @@ Ableton_CC/
 
 **Phase 5. Live 패널 (≈1–1.5주)** — 상세: `docs/design/phase-5.md`
 - MCP 서버 HTTP 모드: `ableton-cc-mcp --http`(127.0.0.1:8765 `/mcp`, 같은 `create_server()`, `~/.config/ableton-cc/token`을 Bearer로 요구, `/health`, `--exit-with-stdin`). stdio·`.mcp.json`은 불변. Remote Script 변경 없음, 새 도구 없음(56 유지)
-- 장치 `Claude Panel`: `m4l/spec/claude_panel.py`로 생성(AV 파이프라인 재사용, 파라미터 0개). 장치 뷰는 상태·비용·버튼 4개, 채팅은 `[p claude_chat]`의 `jweb`(미검증, 대안 기본 브라우저). 공유 파일은 추가만: `install.sh`의 `M4L_DEVICES` 2줄·env 블록, `extract_objects.py` NAMES, `maxpat.py`에 `ui()`·`subpatcher()`, `test_build.py` 한 줄
+- 장치 `Claude Panel`: `m4l/spec/claude_panel.py`로 생성(AV 파이프라인 재사용, 파라미터 0개). 장치 뷰는 상태·비용·버튼 5개, 채팅은 `[p claude_chat]`의 `jweb`(미검증, 대안 기본 브라우저). 공유 파일은 추가만: `install.sh`의 `M4L_DEVICES` 2줄·env 블록, `extract_objects.py` NAMES, `maxpat.py`에 `ui()`·`subpatcher()`, `test_build.py` 한 줄
 - 에이전트(`m4l/ClaudePanel/agent/`, TypeScript, esbuild 단일 번들 `dist/agent.js`): MCP 클라이언트 → Claude 도구 변환(정렬·cache_control), 로컬 도구 `read_skill`, 절차 스킬 3개를 system에 내장, 세션 스냅샷은 user 턴, 루프 상한 30, 확인 카드(`policy.json` = settings `ask`), Stop, 턴·세션 비용. HTTP 서버가 없으면 `ABLETON_CC_UV`/`ABLETON_CC_ROOT`(install.sh가 env 파일에 기록)로 spawn
 - 키: 환경 변수 → Keychain → `~/.config/ableton-cc/env`. 로그는 `~/Library/Logs/ableton-cc/{panel,mcp-http}.log`
 - 키 입력(2026-12-31 개정, 설계 10절): 채팅 창의 키 설정에서 키를 넣고 지운다. WebSocket으로만 보내고 Keychain에 저장한다(`security -i`의 표준 입력). 실행 중에 키를 바꾼다. `.amxd`, `install.sh`, MCP 서버, Remote Script는 바뀌지 않는다. Live 체크리스트에 9~14번이 더해진다
+- 패널 Update 버튼(`docs/design/panel-update.md`): 장치의 버튼이 레포를 `origin/main`까지 fast-forward하고 에이전트를 다시 빌드·설치·재시작한다. 모델의 도구가 아니다
 - 테스트: `test_http_mode.py`(401·tools 56·CLI·stdin), `agent/test`(가짜 Anthropic·MCP: 요청 형식, append-only, 확인, stop_reason, abort, 비용), `test_panel_build.py`. Live 체크리스트 8개는 사용자(`docs/panel-setup.md`). 완료 조건: 테스트 전부 통과, "템포 100으로 바꿔줘"가 패널에서 되고, 삭제는 확인 카드를 거치며, 장치 제거 시 HTTP 서버가 끝나고, 키가 Keychain과 사용자의 env 파일 밖에는 남지 않는다(레포·`.amxd`·Live 세트·로그에 없다)
 
 **플러그인 배포** — 상세: `docs/design/plugin.md`

@@ -54,6 +54,10 @@ API 키를 넣는 방법은 셋이다. 하나만 하면 된다.
 | `ABLETON_CC_MAX_ITER` | `0` (턴당 도구 반복 한도 없음. Claude Code와 같다) |
 | `ABLETON_CC_COMPACT_AT` | `150000` (입력 토큰이 이만큼이면 서버가 앞 대화를 요약한다. 최소 50000) |
 | `ABLETON_CC_FALLBACKS` | `1` (`0`이면 끔) |
+| `ABLETON_CC_NODE` | 자동 (`Update` 버튼이 빌드에 쓰는 `node`의 전체 경로) |
+| `ABLETON_CC_NPM` | 자동 (`Update` 버튼이 의존성 설치에 쓰는 `npm`의 전체 경로) |
+
+`node`나 `npm`을 `nvm`처럼 버전마다 경로가 다른 도구로 설치했으면 뒤의 두 줄을 적는다. 자동으로 찾는 곳에는 그 경로가 없다.
 
 ## 2. Live에서 확인 (체크리스트)
 
@@ -81,7 +85,22 @@ API 키를 넣는 방법은 셋이다. 하나만 하면 된다.
 | 13 | 체크 9처럼 키를 지운다. 터미널에서 `security add-generic-password -s ableton-cc -a "$USER" -w`로 키를 넣는다. 장치를 그대로 두고 메시지를 보낸다. 그다음 키 설정에서 같은 키를 다시 저장한다 | 메시지가 동작하고 상태가 `key keychain`이 된다. 다시 저장했을 때 "저장했습니다"가 보인다 |
 | 14 | 체크 8을 다시 한다(`panel.log`, Max Console, `Log.txt`) | 키 문자열이 없다. 체크 12에서 넣은 30자도 없다 |
 
-결과는 `docs/api-findings.md`의 Phase 5 절에 적는다. 적을 것: Node 버전, 검색 경로, 창이 열렸는지, Keychain 프롬프트, 캐시 적중, 실제 턴 비용, Keychain에 쓸 때 대화상자가 떴는지, jweb에서 타자와 붙여넣기가 됐는지.
+아래 15~22는 `Update` 버튼 확인이다(4절). 버튼은 `main` 브랜치에서만 동작한다. 먼저 4절의 "처음 한 번"을 한다. 시험용으로 받은 다른 폴더를 `ABLETON_CC_ROOT`로 쓰지 않는다. `install.sh`가 Remote Script의 연결을 그 폴더로 바꾼다.
+
+| # | 할 일 | 통과 기준 |
+|---|---|---|
+| 15 | 장치를 다시 올린다 | 넷째 줄에 `Update` 버튼과 `version <7자>`가 보인다. 7자가 `git rev-parse --short=7 HEAD`와 같다 |
+| 16 | `Update`를 누른다(받을 것이 없는 상태) | 몇 초 안에 `up to date <7자>`. 대화가 그대로 있다. `panel.log`에 빌드와 설치 기록이 없다 |
+| 17 | 다른 clone이나 GitHub에서 에이전트 소스(`m4l/ClaudePanel/agent/src/`)를 조금 고친 커밋을 `main`에 올린다. 패널에 메시지를 하나 보낸 뒤 `Update`를 누른다 | 줄이 `fetching` → … → `restarting`으로 바뀐다. 20초 안에 상태 줄이 `ready 56 tools …`가 되고 업데이트 줄이 `updated <새 7자>`다. 채팅 창이 다시 열리고 업데이트 상자에 옛 커밋, 새 커밋, 커밋 제목이 있다. 앞의 대화는 없다. 채팅 창 위쪽의 커밋이 새 것이다 |
+| 18 | 17 뒤에 터미널에서 `git status --short`, `pgrep -f "ableton-cc-mcp --http"` | 추적 파일에 바뀐 것이 없다. 서버 프로세스가 하나다 |
+| 19 | 긴 작업을 시키고 도는 중에 `Update`를 누른다 | `stopped: turn running`. 작업이 계속된다 |
+| 20 | 터미널에서 `git switch -c tmp-check`를 한 뒤 누른다. `git switch main`과 `git branch -d tmp-check`로 되돌린다 | `stopped: not on main`. 채팅 창에 브랜치 이름과 명령이 보인다. HEAD가 그대로다 |
+| 21 | 추적 파일 하나에 빈 줄을 더하고 누른다. 그 뒤 되돌린다 | `stopped: local changes`. 그 파일 이름이 보인다. 파일이 그대로다 |
+| 22 | `panel.log`, Max Console을 본다 | 키 문자열과 인증 정보가 없다. `panel.log`에 단계마다 한 줄이 있다. Max Console에 커밋 제목이 없다 |
+
+17에서 업데이트 줄이 `failed: reload device`면 재시작이 옛 에이전트를 읽은 것이다. 결과를 `docs/api-findings.md`의 "패널 Update 버튼" 절에 적는다.
+
+키 입력까지의 결과는 `docs/api-findings.md`의 Phase 5 절에 적는다. 적을 것: Node 버전, 검색 경로, 창이 열렸는지, Keychain 프롬프트, 캐시 적중, 실제 턴 비용, Keychain에 쓸 때 대화상자가 떴는지, jweb에서 타자와 붙여넣기가 됐는지.
 
 ## 3. 문제 해결
 
@@ -93,4 +112,91 @@ API 키를 넣는 방법은 셋이다. 하나만 하면 된다.
 - **`MCP server not reachable`:** 다른 터미널에서 `bash scripts/panel_server.sh`로 서버를 직접 띄워 본다. `ABLETON_CC_ROOT`, `ABLETON_CC_UV`가 env 파일에 있는지 확인한다(`install.sh`가 넣는다).
 - **`not the ableton server (health proof mismatch)`:** 8765 포트를 다른 프로세스가 쓰고 있다. 토큰은 보내지 않았다. `lsof -nP -iTCP:8765 -sTCP:LISTEN`으로 확인해 끄거나, env 파일에서 `ABLETON_CC_HTTP_PORT`를 바꾼다.
 - **`bridge down`:** Live 설정에서 Control Surface가 ClaudeBridge로 돼 있는지 본다.
+- **업데이트 줄이 `restarting`에서 20초 넘게 멈춘다:** 장치를 지우고 브라우저에서 다시 올린다.
+- **업데이트 줄이 `stopped: …`나 `failed: …`다:** `Open chat`을 누른다. 업데이트 상자에 까닭과 할 일이 있다. 4절의 표에도 있다.
 - **Claude Code와 동시 사용:** 두 쪽이 동시에 세트를 바꾸면 undo 단계가 섞일 수 있다. 한 번에 한 쪽만 쓴다.
+
+## 4. 업데이트
+
+장치의 `Update` 버튼을 누르면 레포를 `origin`의 `main`까지 올리고 패널을 새 버전으로 다시 시작한다. 진행은 버튼 옆의 업데이트 줄에 영어로 나온다. 결과와 할 일은 채팅 창 위쪽의 업데이트 상자에 나온다. 설계는 `docs/design/panel-update.md`에 있다.
+
+### 버튼이 하는 일
+
+1. 시작해도 되는지 본다. 브랜치, 고친 파일, Remote Script의 연결을 확인한다.
+2. `origin`의 `main`을 받아 fast-forward한다. 로컬 커밋이나 고친 파일을 지우지 않는다.
+3. 패널의 의존성이 바뀌었으면 `npm ci --ignore-scripts`로 다시 설치한다. 그다음 에이전트를 빌드한다.
+4. `scripts/install.sh`를 실행한다. 새 에이전트가 이 장치의 폴더에 들어갔는지 확인한다.
+5. 에이전트를 다시 시작한다. 바뀐 커밋과 직접 할 일을 채팅 창에 보여 준다.
+
+이미 최신이면 1번과 받기까지만 하고 `up to date`로 끝난다. 중간에 실패하면 고친 뒤 다시 누른다. 남은 단계부터 이어서 한다.
+
+- 다시 시작하면 대화와 세션 비용 표시가 지워진다. 이미 최신이면 지워지지 않는다.
+- 기본 브라우저에 열어 둔 채팅 탭은 주소가 바뀌어 끊긴다. 장치의 `Browser`를 다시 누른다.
+- 업데이트하는 동안에는 메시지를 보낼 수 없다.
+- 업데이트는 사용자가 장치의 버튼을 누를 때만 시작된다. 모델의 도구와 채팅 창에는 이 기능이 없다.
+
+### 버튼이 하지 않는 일
+
+아래는 직접 한다. 필요한 것은 업데이트 상자의 "직접 할 일"에 나온다.
+
+- 바뀐 장치를 세트에 다시 올리기(Claude Panel, AV 장치, Claude MIDI)
+- Remote Script가 바뀌었을 때 새 세트 열기. `config.py`가 바뀌었으면 Live 다시 시작하기
+- 패널이 띄우지 않은 MCP 서버를 끄고 다시 띄우기
+- 열려 있는 Claude Code 세션에서 `/reload-plugins` 실행하기
+- 같은 세트에 올린 다른 Claude Panel 장치를 다시 시작하기
+
+### 멈추는 경우
+
+`stopped`로 끝나면 바뀐 것이 없다.
+
+| 업데이트 줄 | 까닭 | 할 일 |
+|---|---|---|
+| `stopped: turn running` | 대화가 진행 중이다 | 끝나거나 `Stop`을 누른 뒤 다시 누른다 |
+| `stopped: no repo path` | 레포 위치를 모른다 | 레포 폴더에서 `bash scripts/install.sh`를 실행하고 장치를 다시 올린다 |
+| `stopped: git not found` | `git`이 없다 | 터미널에서 `xcode-select --install`을 실행한다 |
+| `stopped: not a git checkout` | git으로 받은 폴더가 아니다 | README의 업데이트 절 B를 따른다 |
+| `stopped: not on main` | 다른 브랜치다 | 터미널에서 `git switch main`을 실행한 뒤 다시 누른다 |
+| `stopped: local changes` | 추적 파일에 고친 것이 있다 | 커밋하거나 되돌린 뒤 다시 누른다 |
+| `stopped: other checkout linked` | Live의 Remote Script가 다른 폴더를 가리킨다 | 이 레포를 쓰려면 여기서 `bash scripts/install.sh`를 직접 실행한다 |
+| `stopped: copy install` | Remote Script가 복사로 설치돼 있다 | `git pull`, `npm --prefix m4l/ClaudePanel/agent run build`, `bash scripts/install.sh --copy`를 차례로 실행하고 장치를 다시 올린다 |
+| `stopped: diverged` | 로컬의 `main`과 `origin/main`이 갈라졌다 | 로컬에 지킬 커밋이 없으면 `git fetch origin`과 `git reset --hard origin/main`을 실행한다. 로컬에만 있는 커밋과 고친 추적 파일이 사라진다 |
+
+`failed`로 끝나면 어느 단계인지 뒤에 나온다. `fetch`와 `merge`에서는 레포가 그대로다. 다만 `merge`가 도중에 끊겼으면 레포가 중간 상태일 수 있다. 그때는 업데이트 상자가 알려 준다. `npm`, `build`, `install`에서는 레포만 새 버전이고 패널은 옛 버전으로 돈다. `verify`, `restart`, `reload device`는 새 에이전트가 아직 쓰이지 않는다는 뜻이다. 업데이트 상자의 안내를 따른다.
+
+손으로 하려면 레포 폴더에서 차례로 실행한다. 그다음 장치를 지우고 다시 올린다.
+
+```bash
+git pull
+```
+
+```bash
+npm --prefix m4l/ClaudePanel/agent ci
+```
+
+```bash
+npm --prefix m4l/ClaudePanel/agent run build
+```
+
+```bash
+bash scripts/install.sh
+```
+
+### 처음 한 번
+
+`Update` 버튼이 없는 옛 장치를 쓰고 있으면 첫 업데이트는 위의 네 명령으로 한다. 장치를 지우고 브라우저에서 다시 올린 뒤 `Update` 버튼과 `version <7자>`가 보이면 된다.
+
+2027-01-01에 `main`의 히스토리를 다시 썼다. 그 전에 받은 레포에서는 `git pull`이 "divergent branches"로 멈춘다. 그때는 `git pull` 대신 아래 둘을 실행한다. 로컬에만 있는 커밋과 고친 추적 파일이 사라진다.
+
+```bash
+git fetch origin
+```
+
+```bash
+git reset --hard origin/main
+```
+
+### 네트워크에서 받은 코드
+
+버튼은 네트워크에서 받은 코드를 실행한다. fast-forward 뒤에 도는 `build.mjs`, `install.sh`, 새 `agent.js`는 방금 `origin`에서 받은 것이다. `npm ci`가 받은 esbuild도 빌드에서 실행된다. 그래서 이 레포의 `origin`의 `main`에 쓸 수 있는 사람은 이 컴퓨터에서 사용자 권한으로 코드를 실행할 수 있다. 손으로 `git pull` 뒤 `install.sh`를 실행하는 것과 같은 신뢰다. 다른 점은 검토 없이 한 번의 클릭으로 일어난다는 것이다. 받기 전에 내용을 보고 싶으면 터미널에서 `git fetch origin`과 `git log -p main..origin/main`을 먼저 실행한다.
+
+`npm`과 빌드에 넘기는 환경 변수에는 API 키가 없다. 커밋 제목과 파일 이름은 채팅 창에만 나온다. Max Console에는 나오지 않는다.

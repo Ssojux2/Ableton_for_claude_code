@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { nullLogger } from "../src/log";
-import { ensureMcpServer, stopSpawnedServer } from "../src/serverLauncher";
+import { ensureMcpServer, spawnedServerAlive, stopSpawnedServer } from "../src/serverLauncher";
 
 function freePort(): Promise<number> {
   return new Promise((resolve) => {
@@ -42,13 +42,18 @@ test("a server killed by a signal (no exit code) counts as exited: gives up earl
     chmodSync(join(dir, "uv"), 0o755);
     const cfg = { httpPort: await freePort(), root: dir, uv: join(dir, "uv"), spawn: true, tokenPath: join(dir, "token"), logDir: dir };
 
+    assert.equal(spawnedServerAlive(), false, "nothing started yet");
     const t0 = Date.now();
     await assert.rejects(ensureMcpServer(cfg, nullLogger, 20, 4000), /not reachable/);
     const took = Date.now() - t0;
     assert.equal(readFileSync(join(dir, "runs"), "utf8"), "x");
+    assert.equal(spawnedServerAlive(), false, "it was killed");
 
     assert.deepEqual(await ensureMcpServer(cfg, nullLogger, 20, 4000), { spawned: true });
     assert.equal(readFileSync(join(dir, "runs"), "utf8"), "xx", "spawned again");
+    assert.equal(spawnedServerAlive(), true);
+    stopSpawnedServer();
+    assert.equal(spawnedServerAlive(), false);
     assert.ok(took < 3000, `noticed the exit instead of polling to the deadline (${took} ms)`);
   } finally {
     stopSpawnedServer();

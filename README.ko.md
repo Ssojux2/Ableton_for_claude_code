@@ -226,7 +226,9 @@ cd ./Ableton_for_claude_code
 git pull
 ```
 
-다음 Claude Code 세션부터 반영된다. 열려 있는 세션에서는 `/reload-plugins`를 실행한다. Remote Script가 바뀌었으면 Live에서 새 세트를 연다. `remote_script/ClaudeBridge/config.py`가 바뀌었으면 Live를 재시작한다.
+다음 Claude Code 세션부터 반영된다. 열려 있는 세션에서는 `/reload-plugins`를 실행한다. Remote Script가 바뀌었으면 Live에서 새 세트를 연다. `remote_script/ClaudeBridge/config.py`가 바뀌었으면 Live를 재시작한다. Claude Panel을 쓰면 장치의 `Update` 버튼이 같은 일을 하고 패널도 다시 빌드해 설치한다. 자세한 것은 `docs/panel-setup.md` 4절에 있다.
+
+2027-01-01에 `main`의 히스토리를 다시 썼다. 그 전에 받은 레포에서는 `git pull`이 "divergent branches"로 멈춘다. 그때는 `git fetch origin`을 실행한 뒤 `git reset --hard origin/main`을 실행한다. 로컬에서 커밋하거나 고친 것은 사라진다.
 
 **B. GitHub에서 바로 설치한 경우**
 
