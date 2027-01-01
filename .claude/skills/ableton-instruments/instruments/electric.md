@@ -3,7 +3,7 @@
 ## 식별
 - 키: `LoungeLizard`
 - 종류: live
-- 버전: Live 12.4.6(파라미터 이름과 범위는 `catalog/devices.json` 기준, 34개)
+- 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 34개)
 - 출처: Ableton Live 12 Reference Manual, "Live Instrument Reference" 32.5 Electric(32.5.1~32.5.5), https://www.ableton.com/en/live-manual/12/live-instrument-reference/
 - 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
 
