@@ -408,20 +408,20 @@
 | `session.transport stop` | 같은 tick의 결과는 `is_playing: true`다 |
 | `View` | `Song.View`와 `Application.View`의 타입 이름이 모두 `View`다. 그래서 `live_app view`의 기본 요약이 비었고 `focus_view`가 거부됐다. 트랙과 Arrangement 클립의 `view`도 기본 요약이 비었다 |
 
-고친 MCP 서버를 bridge 0.3.0의 Live 12.4.17에 붙여 `smoke_mcp.py --yes`를 돌렸다(2027-01-01, coordinator가 실행). 26 pass / 0 fail / 19 info. H8을 더한 뒤 다시 돌렸다: 31 pass / 0 fail / 19 info. 다시 읽힌 bridge에서는 아직 돌리지 않았다.
+고친 MCP 서버를 bridge 0.3.0의 Live 12.4.17에 붙여 `smoke_mcp.py --yes`를 돌렸다(2027-01-01, coordinator가 실행). 26 pass / 0 fail / 19 info. H8을 더한 뒤 다시 돌렸다: 31 pass / 0 fail / 19 info. 사용자가 새 세트를 열어 Remote Script를 다시 읽힌 뒤 한 번 더 돌렸다(같은 날, Live 12.4.17): 40 pass / 0 fail / 20 info. `config.py`는 Live를 다시 시작해야 읽히므로 bridge는 버전을 아직 0.3.0으로 알린다. 새 코드가 읽혔는지는 H0이 새 필드와 `live_app view`의 메서드 목록으로 본다.
 
 | 단계 | 옛 bridge(0.3.0) | 다시 읽힌 bridge |
 |---|---|---|
-| H0 | 옛 bridge로 감지했다. `methods`가 빈 목록이다 | 하지 않음 |
-| H1 | 통과. `arrange_sections`와 `transport`의 `arrangement_overridden`이 true이고 경고가 하나씩 있다. `playing_slot_index`는 0이다 | 하지 않음 |
-| H2 | 통과. 두 결과가 false이고 경고가 없다. `playing_slot_index`는 -1이다 | 하지 않음 |
-| H3 | a=1, b=1. `back_to_arrangement`는 undo 단계를 더하지 않는다. 부르기 전에 버튼은 켜져 있었다 | 뷰 쓰기는 하지 않음 |
-| H4 | 재생 중에 돌려놓으면 `arrangement_overridden`이 false, `playing_slot_index`가 -1이 된다. 재생은 이어진다(`is_playing` true, 1.60 → 2.21박) | 하지 않음 |
-| H5 | 통과. `lom_set`의 `value`가 false이고 `note`가 있다. 0을 주면 `is a bool` 오류다 | 하지 않음 |
-| H6 | 통과. `needs a newer ClaudeBridge` 오류가 나온다 | 하지 않음 |
-| H7 | 대상이 아님 | 하지 않음 |
-| H8 | 통과(둘째 실행). `get_automation`과 `clear_automation`(param, all)에 `note`가 붙는다. `set_automation`은 보내기 전에 거부되고, 앞뒤의 값(0.2)과 `automation_state`(0)가 같다 | 하지 않음 |
-| H9 | 통과. `stop`의 `is_playing`이 false다. 다시 읽은 `play`는 true다 | 하지 않음 |
+| H0 | 옛 bridge로 감지했다. `methods`가 빈 목록이다 | 새 코드로 감지했다. `live_app view`의 `methods`는 `available_main_views`, `focus_view`, `hide_view`, `is_view_visible`, `show_view`다 |
+| H1 | 통과. `arrange_sections`와 `transport`의 `arrangement_overridden`이 true이고 경고가 하나씩 있다. `playing_slot_index`는 0이다 | 통과. 옛 bridge와 같다. `get_session_state`, `get_session_overview`, `get_track`의 `arrangement_overridden`도 true다 |
+| H2 | 통과. 두 결과가 false이고 경고가 없다. `playing_slot_index`는 -1이다 | 통과. `get_session_state`와 `get_track`은 false다. `get_session_overview`에는 키가 없다(true일 때만 넣는다) |
+| H3 | a=1, b=1. `back_to_arrangement`는 undo 단계를 더하지 않는다. 부르기 전에 버튼은 켜져 있었다 | a=1, b=1, c=1. `back_to_arrangement`와 뷰 쓰기 모두 undo 단계를 더하지 않는다 |
+| H4 | 재생 중에 돌려놓으면 `arrangement_overridden`이 false, `playing_slot_index`가 -1이 된다. 재생은 이어진다(`is_playing` true, 1.60 → 2.21박) | 같다. `arrangement_overridden`이 false, `playing_slot_index`가 -1이 되고 재생은 이어진다(1.59 → 2.30박) |
+| H5 | 통과. `lom_set`의 `value`가 false이고 `note`가 있다. 0을 주면 `is a bool` 오류다 | 통과. `value`가 false이고 `note`가 있다. 0을 주면 받아들인다 |
+| H6 | 통과. `needs a newer ClaudeBridge` 오류가 나온다 | 통과. `view`를 `arrangement`, `arrangement`(이미 그 화면), `session`, `session` 순으로 주면 결과의 `view`가 그대로 따라온다. 경고는 없다 |
+| H7 | 대상이 아님 | 통과. `live_app view`는 `focused_document_view`와 `browse_mode`, 트랙의 `view`는 `device_insert_mode`와 `is_collapsed`, 클립의 `view`는 `grid_is_triplet`과 `grid_quantization`, 장치의 `view`는 `is_collapsed`를 요약으로 돌려준다. `available_main_views`는 `Browser`, `Arranger`, `Session`, `Detail`, `Detail/Clip`, `Detail/DeviceChain`이다. `scroll_view`는 거부된다(`method not allowed: View.scroll_view`) |
+| H8 | 통과(둘째 실행). `get_automation`과 `clear_automation`(param, all)에 `note`가 붙는다. `set_automation`은 보내기 전에 거부되고, 앞뒤의 값(0.2)과 `automation_state`(0)가 같다 | 통과. 다섯 판정이 옛 bridge와 같다 |
+| H9 | 통과. `stop`의 `is_playing`이 false다. 다시 읽은 `play`는 true다 | 통과. 옛 bridge와 같다 |
 
 Arrangement 클립에 엔벨로프 도구를 쓸 때(2027-01-01, coordinator가 Live에서 실행. 12.4.17, bridge 0.3.0). Session 클립에 엔벨로프 둘(믹서 볼륨, Operator `Filter Freq`)을 쓰고 `arrange_sections`로 놓은 뒤 그 Arrangement 클립에 불렀다.
 
@@ -430,6 +430,12 @@ Arrangement 클립에 엔벨로프 도구를 쓸 때(2027-01-01, coordinator가 
 - `clear_automation`(`param`, `all`): `exists_after: false`다. 지운 것이 없는데 지운 것처럼 읽힌다.
 
 고친 뒤에는 `set_automation`을 쓰기 전에 거부하고, 나머지 둘의 결과에 `note`를 붙인다.
+
+다시 읽힌 bridge에서의 회귀 확인(2027-01-01, coordinator가 실행. 빈 세트, 끝난 뒤 트랙 4개·씬 8개·템포 120 그대로):
+
+- `smoke_live.py`: 31 pass / 0 fail.
+- `smoke_sound.py`: 32 pass / 0 fail / 11 info. 15e에서 bridge가 Arrangement 클립의 엔벨로프 쓰기를 값을 바꾸기 전에 거부한다(`Nothing was changed.`).
+- Remote Script를 다시 읽힌 시각 뒤로 Live의 `Log.txt`에 `Traceback`과 `RemoteScriptError`가 0건이다.
 
 코드를 읽고 찾은 것(Live에서 재지 않았다): bridge 0.3.0의 `set_envelope`는 `align_start`의 첫 값을 파라미터에 쓴 다음에 엔벨로프를 만든다. 그래서 Arrangement 클립에서 거부돼도 첫 값은 쓰였다. 값을 쓰면 Arrangement 자동화가 꺼진다(A4b). MCP 서버와 bridge가 쓰기 전에 거부하게 고쳤다. bridge 0.3.0에 붙으면 `batch` 안의 `set_automation`은 아직 막히지 않는다. H8이 앞뒤 값이 같은지 판정한다.
 
