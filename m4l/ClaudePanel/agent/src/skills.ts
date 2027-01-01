@@ -1,5 +1,6 @@
 // The project skills are bundled into agent.js (docs/design/phase-5.md 4.1). Of ableton-instruments only SKILL.md
-// is bundled: the instrument guides themselves are read with the device_catalog tool (docs/design/phase-7.md 2.3).
+// is bundled: the device guides themselves are read with the device_catalog tool
+// (docs/design/phase-7-device-guides.md 4).
 import beatSketch from "../../../../.claude/skills/beat-sketch/SKILL.md";
 import mixCheck from "../../../../.claude/skills/mix-check/SKILL.md";
 import arrangeSong from "../../../../.claude/skills/arrange-song/SKILL.md";

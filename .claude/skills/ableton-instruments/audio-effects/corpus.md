@@ -59,7 +59,7 @@
 - `Spread`는 좌우의 음정 차이다. 좌우 폭은 인덱스 36의 `Width`다.
 - 종류에 따라 듣지 않는 값이 많다. Pipe와 Tube에서는 `Material`, `Brightness`, `Inharmonics`, `Hit`, `Bleed`가 듣지 않는다.
 
-Live 12.4.6까지의 이름(옛 이름 → 새 이름).
+Live 12.4.6까지의 이름(옛 이름 → 새 이름). 옛 이름이 거부되지 않고 비슷한 이름에 들어갈 수 있다. `LFO Shape`를 쓰면 `LFO Phase`가 바뀐다 [미검증].
 
 - `LFO On/Off` → `LFO On`
 - `LFO Shape` → `LFO Wave`

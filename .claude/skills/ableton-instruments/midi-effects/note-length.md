@@ -19,7 +19,7 @@
 ## 기능 → 파라미터
 | 기능 | 파라미터 | 범위·단위 | 뜻 |
 |---|---|---|---|
-| 시작과 끝 가운데 고르기 | `Trigger Source` | Off/On (처음 Off) | Off면 노트의 시작(Note On)에, On이면 끝(Note Off)에 소리가 난다. 처음 상태에서 Note Off 전용 파라미터가 듣지 않는 것(카탈로그의 state가 1)으로 Off가 Note On이라고 보았다 [미검증] |
+| 시작과 끝 가운데 고르기 | `Trigger Source` | Off/On (처음 Off) | Off면 노트가 시작할 때, On이면 노트가 끝날 때 소리가 난다. 처음 상태에서 Note Off 전용 파라미터가 듣지 않는 것(카탈로그의 state가 1)으로 Off가 노트의 시작이라고 보았다 [미검증] |
 | 음 잇기 | `Latch` | Off/On (처음 Off) | Note On이면 다음 노트가 올 때까지 음을 잇는다. Note Off면 건반과 페달을 모두 뗀 뒤 새 Note Off가 와야 소리가 난다. 켜면 길이와 `Gate`가 듣지 않는다 |
 | 길이를 박자로 정하기 | `Sync On` | Off/On (처음 Off) | On이면 `Synced Length`를, Off면 `Time Length`를 쓴다. 장치 화면의 이름은 Time Mode다 |
 | 길이(박자) | `Synced Length` | 0~9 (0~1/4, 처음 1/24, raw 9가 1/4) | 박자로 정한 길이. 장치 화면의 이름은 Length다 |

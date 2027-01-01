@@ -23,17 +23,17 @@ description: Ableton Live 믹싱·게인 스테이징·리턴/센드 구성·EQ�
 
 ## 3. 리턴·센드·라우팅
 
-- 기본 구성은 리턴 A = Reverb, B = Delay(Echo)다. 각 리턴의 이펙트는 `Dry/Wet` 100 %로 둔다.
+- 기본 구성은 리턴 A = Reverb, B = Delay(Echo)다. 각 리턴의 이펙트는 `Dry/Wet` 100 %로 둔다. 섞는 파라미터의 이름은 장치마다 다르다(Echo는 `Dry Wet`, Grain Delay는 `DryWet`). 그 장치의 문서를 본다.
 - 센드는 `sends_db={"Reverb": -15}`처럼 −18~−8 dB에서 시작한다. 베이스와 킥에는 보통 보내지 않는다.
 - 트랙 그룹은 API로 만들 수 없다. 사용자에게 안내한다.
 - 라우팅은 `get_track_routing`/`set_track_routing`으로 본다. Live 12에서 마스터 출력의 이름은 "Main"이다. 예: 출력 "Sends Only", 모니터 in/auto/off.
 
 ## 4. EQ·다이내믹스 가이드
 
-장치·파라미터 이름은 `device_catalog`로 확인한다.
+파라미터 이름과 범위는 장치 문서에 있다. 값을 쓰기 전에 `device_catalog guide="<이름>"`으로 읽는다(`eq-eight`, `channel-eq`, `compressor`, `glue-compressor`, `limiter`, `utility`). 아래는 믹스에서 겨냥할 값이다.
 
 - **`Channel EQ` / `EQ Eight`:**
-  - 킥과 베이스 외 트랙은 로우컷 80~150 Hz.
+  - 킥과 베이스 외 트랙은 로우컷 80~150 Hz. Channel EQ의 로우컷은 80 Hz에 고정돼 있다. 그보다 높게 자르려면 EQ Eight를 쓴다.
   - 탁한 소리는 250~400 Hz를 조금 깎는다.
   - 공기감은 하이 셸프를 살짝 올린다.
 - **`Compressor`:** 보컬·베이스는 Ratio 3~4, Attack 10~30 ms, Release 100~200 ms. Threshold는 게인 리덕션이 3~6 dB 되게 맞춘다.

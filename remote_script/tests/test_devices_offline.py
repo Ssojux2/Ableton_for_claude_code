@@ -100,6 +100,12 @@ class ParamHelperTest(_DeviceTestBase):
         self.assertEqual(common.display_number("C"), 0.0)
         self.assertEqual(common.display_number("-inf dB"), float("-inf"))
         self.assertIsNone(common.display_number("Lowpass"))
+        self.assertEqual(common.display_number(".1"), 0.1)  # Glue Compressor shows Attack and Release like this
+        self.assertEqual(common.display_number(".01"), 0.01)
+        self.assertEqual(common.display_number("-.5"), -0.5)
+        self.assertEqual(common.display_number(".3 s"), 300.0)
+        self.assertEqual(common.display_number("0.5"), 0.5)
+        self.assertEqual(common.display_number("-12.5 dB"), -12.5)
         pan = self.song.tracks[0].mixer_device.panning
         self.assertEqual(pan.str_for_value(common.display_to_raw(pan, -25)), "25L")
         self.assertEqual(pan.str_for_value(common.display_to_raw(pan, 10)), "10R")

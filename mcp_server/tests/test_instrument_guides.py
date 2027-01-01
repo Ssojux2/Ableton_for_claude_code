@@ -3,8 +3,10 @@
 fails here."""
 
 import json
+import math
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -12,8 +14,9 @@ from ableton_cc import guides, server  # noqa: F401 - server registers the tools
 from ableton_cc.tools import TOOLS
 from ableton_cc.tools._common import PARAM_NAMES
 
-# True once every row of INDEX.md has its document. Until then a missing document is an expected failure.
-COMPLETE = False
+# Every row of INDEX.md has its document. Set it to False while the guides of new rows are being written: a missing
+# document is then an expected failure.
+COMPLETE = True
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILL_DIR = ROOT / ".claude" / "skills" / "ableton-instruments"
@@ -113,8 +116,40 @@ def indexes_in(text):
     return found
 
 
-def check_value(label, parameter, value):
-    """A recipe value is one set_device would accept, as far as the catalog can tell."""
+NOTE_NAME = re.compile(r"^[A-G][#♯b♭]?-?\d+$", re.I)
+UNIT = re.compile(r"\d\s*([a-z%°]+)", re.I)
+UNITS = {"khz": "hz", "ms": "s", "sec": "s"}
+
+
+def units(text):
+    return {UNITS.get(unit.lower(), unit.lower()) for unit in UNIT.findall(text)}
+
+
+def check_display(bridge, label, parameter, text):
+    """`text` is something the bridge can find on this parameter's display, inside its range."""
+    shown = [sample for _, sample in parameter["samples"]]
+    if parameter["quantized"]:
+        steps = SimpleNamespace(name=parameter["name"], is_quantized=True, value_items=parameter["items"],
+                                min=parameter["min"], max=parameter["max"],
+                                str_for_value=lambda raw: shown[int(raw - parameter["min"])])
+        got = shown[int(bridge.value_from_spec(steps, {"text": text}) - parameter["min"])]
+        number = bridge.display_number(text)
+        assert bridge.norm_name(got).startswith(bridge.norm_name(text)) or (
+            number is not None and number == bridge.display_number(got)), f"{label}: {text!r} gives {got!r}"
+        return
+    assert not any(NOTE_NAME.match(t.strip()) for t in [text, *shown]), (
+        f"{label}: the bridge reads only the octave of a note name; write the raw number")
+    number = bridge.display_number(text)
+    numbers = [n for n in map(bridge.display_number, shown) if n is not None]
+    assert number is not None and numbers, f"{label}: no number in {text!r} or on the display {shown}"
+    assert numbers[0] != numbers[-1] and numbers in (sorted(numbers), sorted(numbers, reverse=True)), (
+        f"{label}: the display {shown} does not read as a scale; write the raw number or norm")
+    assert min(numbers) <= number <= max(numbers), f"{label}: {text!r} is outside {shown[0]} .. {shown[-1]}"
+    assert units(text) <= set().union(*map(units, shown)), f"{label}: the unit of {text!r}; the display is {shown}"
+
+
+def check_value(bridge, label, parameter, value):
+    """A recipe value is one set_device would accept and read as meant, as far as the catalog can tell."""
     if isinstance(value, bool):
         return
     if isinstance(value, (int, float)):
@@ -124,25 +159,36 @@ def check_value(label, parameter, value):
     (form, arg), = value.items()
     assert form in ("text", "db", "norm", "item", "default"), f"{label}: {value}"
     if form == "item":
-        assert arg in parameter.get("items", []), f"{label}: no item {arg!r}"
+        assert parameter["quantized"], f"{label}: not a stepped parameter, `item` is refused"
+        assert arg in parameter["items"], f"{label}: no item {arg!r}"
     elif form == "norm":
         assert 0 <= arg <= 1, f"{label}: {value}"
+    elif form == "text":
+        assert isinstance(arg, str), f"{label}: {value}"
+        check_display(bridge, label, parameter, arg)
+    elif form == "db":
+        assert isinstance(arg, (int, float)) and math.isfinite(arg), f"{label}: {value}"
+        check_display(bridge, label, parameter, f"{arg} dB")
 
 
-def check_recipes(slug, blocks, lists):
+def check_params(bridge, label, params, lists):
+    """The `params` of a set_device call, against every catalog entry of the device."""
+    assert isinstance(params, dict) and params, label
+    for key, value in params.items():
+        for parameters in lists:
+            if key.isdigit():  # an index, for a name the device has more than once
+                parameter = {p["i"]: p for p in parameters}.get(int(key))
+            else:
+                parameter = by_name(parameters).get(key)
+            assert parameter, f"{label} sets {key!r}, which the device does not have"
+            check_value(bridge, f"{label}: {key}", parameter, value)
+
+
+def check_recipes(bridge, slug, blocks, lists):
     settable = any(p["name"] != "Device On" for parameters in lists for p in parameters)
     assert bool(blocks) == settable, f"{slug}: {len(blocks)} recipes"
     for block in blocks:
-        recipe = json.loads(block)
-        assert isinstance(recipe, dict) and recipe
-        for key, value in recipe.items():
-            for parameters in lists:
-                if key.isdigit():  # an index, for a name the device has more than once
-                    parameter = {p["i"]: p for p in parameters}.get(int(key))
-                else:
-                    parameter = by_name(parameters).get(key)
-                assert parameter, f"{slug}: recipe sets {key!r}, which the device does not have"
-                check_value(f"{slug}: {key}", parameter, value)
+        check_params(bridge, f"{slug}: recipe", json.loads(block), lists)
 
 
 def check_coverage(row, rows, parameters, limits):
@@ -175,7 +221,15 @@ def check_old_names(row, text, confusing, parameters):
     assert not {old for old, _ in renamed} & set(NAME.findall(rest)), f"{row.slug}: an old name is still in use"
 
 
-def check_structure(slug, body):
+def device_of_op(ops, ref):
+    """The catalog entry of the device that "$N.path" names: the one op N of the same batch put in."""
+    match = re.match(r"^\$(\d+)\.(?:loaded\.)?path$", ref)
+    assert match, f"set_device on {ref!r}: name a device of the same batch"
+    params = ops[int(match[1])]["params"]
+    return CATALOG["devices"][params["name"] if "name" in params else params["name_path"][-1]]
+
+
+def check_structure(bridge, slug, body):
     rows = table_rows(body["도구로 하는 일"])
     assert rows
     for cells in rows:
@@ -192,6 +246,9 @@ def check_structure(slug, body):
             assert op["tool"] in TOOLS and TOOLS[op["tool"]].batchable, f"{slug}: {op['tool']} in a batch"
             assert isinstance(op["params"], dict)
             assert set(op["params"]) <= PARAM_NAMES[op["tool"]], f"{slug}: {op}"
+            if op["tool"] == "set_device" and "params" in op["params"]:
+                entry = device_of_op(ops, op["params"]["device"])
+                check_params(bridge, f"{slug}: {entry['name']}", op["params"]["params"], [entry["parameters"]])
 
 
 # ------------------------------------------------------------------ the index
@@ -252,7 +309,7 @@ def test_no_pdf_in_the_repo_folders():
 
 
 @pytest.mark.parametrize("slug", sorted(ROWS))
-def test_guide(slug):
+def test_guide(slug, bridge):
     row = ROWS[slug]
     path = guides.guide_path(row)
     if not path.is_file() and not COMPLETE:
@@ -302,9 +359,40 @@ def test_guide(slug):
         check_coverage(row, rows, entry["parameters"], body["한계"])
         check_old_names(row, text, body["헷갈리는 이름"], entry["parameters"])
     if "레시피" in body:
-        check_recipes(slug, JSON_BLOCK.findall(body["레시피"]), lists)
+        check_recipes(bridge, slug, JSON_BLOCK.findall(body["레시피"]), lists)
     else:
-        check_structure(slug, body)
+        check_structure(bridge, slug, body)
+
+
+@pytest.mark.parametrize(("device", "params"), [
+    ("Compressor", {"Threshold": {"db": -18}, "Ratio": {"text": "4.00 : 1"}, "Attack": {"text": "10 ms"}}),
+    ("Compressor", {"Model": {"text": "peak"}, "LookAhead": {"text": "10 ms"}, "S/C EQ Freq": {"text": "1 kHz"}}),
+    ("Glue Compressor", {"Attack": {"text": ".3"}}),
+    ("Auto Filter", {"LFO Synced": {"text": "1/4"}}),
+    ("Corpus", {"36": {"norm": 0.5}}),
+])
+def test_recipe_values_that_are_accepted(bridge, device, params):
+    check_params(bridge, device, params, [CATALOG["devices"][device]["parameters"]])
+
+
+@pytest.mark.parametrize(("device", "params"), [
+    ("Compressor", {"Threshold": {"db": 12}}),  # above 6 dB
+    ("Compressor", {"Attack": {"text": "2 s"}}),  # above 1 s
+    ("Compressor", {"Attack": {"text": "100 Hz"}}),  # the display is in ms
+    ("Compressor", {"Attack": {"item": "Fast"}}),  # not a stepped parameter
+    ("Compressor", {"Expansion Ratio": {"text": "1 : 1.50"}}),  # every display reads as 1
+    ("Compressor", {"Model": {"item": "Peek"}}),
+    ("Compressor", {"Model": {"text": "Peek"}}),
+    ("Compressor", {"Knee": {"text": "C2"}}),
+    ("Compressor", {"Knee": {"norm": 1.5}}),
+    ("Compressor", {"Knee": 19}),
+    ("Compressor", {"Nope": 1}),
+    ("Compressor", {"99": 1}),
+])
+def test_recipe_values_that_are_refused(bridge, device, params):
+    refused = type(bridge.invalid(""))  # the bridge's RpcError
+    with pytest.raises((AssertionError, refused)):
+        check_params(bridge, device, params, [CATALOG["devices"][device]["parameters"]])
 
 
 def test_indexes_in():
