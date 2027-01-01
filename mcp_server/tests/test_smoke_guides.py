@@ -75,6 +75,7 @@ class FakeLive:
         self.late = set()  # names load_browser_item leaves pending for a few reads
         self.pending = None
         self.writes = lambda name, params: params  # a test changes what set_device does
+        self.renames = {}  # {(device, index): {value: {index: name}}}: names that follow a parameter's value
         self.deleted = []
         self.added = []  # every device name that was put in, in order
 
@@ -109,7 +110,7 @@ class FakeLive:
         return device, f"{path} devices {index}"
 
     def ping(self, params):
-        return {"ok": True, "bridge_version": "0.3.0", "live_version": "12.9.9"}
+        return {"pong": True, "live_version": "12.9.9"}  # the bridge tells its own version in the answer to `auth`
 
     def lom_children(self, params):
         nodes = {"tracks": self.tracks, "return_tracks": self.returns}[params["prop"]]
@@ -147,12 +148,8 @@ class FakeLive:
         (self.returns if node in self.returns else self.tracks).remove(node)
         return {"deleted": node.name}
 
-    def tracks_set(self, params):
-        self.at(params["track"]).mute = params["mute"]
-        return {"path": params["track"]}
-
-    def tracks_set_routing(self, params):
-        return {"input": {"type": {"name": params["input_type"]}}, "monitor": params["monitor"]}
+    def tracks_routing(self, params):
+        return {"input": {"type": "Invented In", "types": ["Invented In", PRIVATE]}, "monitor": "auto"}
 
     def devices_insert(self, params):
         if CATALOG[params["name"]]["via"] != "insert_device":
@@ -195,8 +192,10 @@ class FakeLive:
         for key, spec in self.writes(device.key, params["params"]).items():
             i, p = self.bridge.resolve_param(device, key)
             written.append((i, p, self.bridge.value_from_spec(p, spec)))
-        for _, p, raw in written:
+        for i, p, raw in written:
             p.value = raw
+            for index, name in self.renames.get((device.key, i), {}).get(raw, {}).items():
+                device.parameters[index].name = name
         return {"path": params["device"], "set": [
             {"i": i, "name": p.name, "value": round(p.value, 6), "text": p.str_for_value(p.value)}
             for i, p, _ in written]}
@@ -327,14 +326,47 @@ def test_a_track_that_moved_stops_the_run(live, capsys):
     assert "stopped" in "".join(lines(capsys, "fail"))
 
 
+def test_the_bridge_version_is_printed(live, capsys):
+    """It is in the answer to `auth`, not in `ping`."""
+    assert live.run("utility") == 0
+    assert "bridge fake on Live 12.9.9; " in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("in_the_guide", [True, False])
+def test_a_name_that_follows_another_value(live, capsys, monkeypatch, in_the_guide):
+    """Written by index. Another name is fine only where the guide gives that index."""
+    guide = script.Guide("utility", "audio_effect", "Utility", CATALOG["Utility"],
+                         [("Invented", {"1": {"norm": 0}, "2": {"norm": 0}})], [], {2} if in_the_guide else set())
+    monkeypatch.setattr(script, "load_guides", lambda: [guide])
+    live.renames = {("Utility", 1): {CATALOG["Utility"]["parameters"][1]["min"]: {2: "Invented Name"}}}
+    assert live.run("utility", skip=True) == (0 if in_the_guide else 1)
+    shown = [x for x in lines(capsys, "pass" if in_the_guide else "fail") if "D3 utility 1" in x]
+    assert len(shown) == 1 and "Invented Name" in shown[0]
+
+
+def test_a_renamed_parameter_still_needs_its_index(live, capsys, monkeypatch):
+    guide = script.Guide("utility", "audio_effect", "Utility", CATALOG["Utility"], [("Invented", {"2": {"norm": 0}})],
+                         [], {2, 3})
+    monkeypatch.setattr(script, "load_guides", lambda: [guide])
+    live.writes = lambda name, params: {"3": {"norm": 0}}
+    assert live.run("utility", skip=True) == 1
+    assert "'2' went to 3" in "".join(lines(capsys, "fail"))
+
+
+def test_renamed_indexes():
+    text = ("# Invented\n\n## 기능 → 파라미터\n| 기능 | 파라미터 | 범위 | 뜻 |\n|---|---|---|---|\n| a | `Once` | 0~1 | 인덱스 1 |\n"
+            "| b | `Twice` | 0~1 | 인덱스 0, 2 |\n\n## 한계\n인덱스 3\n")
+    assert script.renamed_indexes(text, [{"name": n} for n in ("Twice", "Once", "Twice", "Other")]) == {1}
+
+
 def test_private_names_are_not_printed(live, capsys):
     def refused(params):
-        raise FakeBridgeError(-32602, f"no input type 'Ext. In'; available: {PRIVATE}, {Path.home()}")
+        raise FakeBridgeError(-32602, f"no input type 'Invented'; available: {PRIVATE}, {Path.home()}")
 
-    live.tracks_set_routing = refused
+    live.tracks_routing = refused
     assert live.run("external-instrument") == 1
     out = capsys.readouterr().out
-    assert "no input type 'Ext. In'" in out and PRIVATE not in out and str(Path.home()) not in out
+    assert "no input type 'Invented'" in out and PRIVATE not in out and str(Path.home()) not in out
 
 
 def test_a_set_with_leftovers_is_refused(live):
@@ -350,8 +382,6 @@ def test_procedures_stay_on_the_temporary_tracks():
             assert all(script.PREFIX in op["params"]["name"] for op in moved if op["tool"] == "create_track")
             places = [v for op in moved for k, v in op["params"].items() if k in ("track", "device", "chain")]
             assert all(re.match(r"^(live_set tracks 9|\$\d+\.)", v) for v in places), (guide.slug, places)
-            listening = [op["params"]["track"] for op in moved if op["tool"] == "set_track_routing"]
-            assert listening == [op["params"]["track"] for op in moved if op["params"].get("mute")]
 
 
 @pytest.mark.parametrize("params", [{"track": 1}, {"track": "live_set tracks 01"}, {"device": "live_set tracks 3 devices 0"},
@@ -359,6 +389,11 @@ def test_procedures_stay_on_the_temporary_tracks():
 def test_a_procedure_on_another_track_is_refused(params):
     with pytest.raises(ValueError):
         script.on_track([{"tool": "insert_device", "params": params}], "live_set tracks 9")
+
+
+def test_a_procedure_that_chooses_a_routing_is_refused():
+    with pytest.raises(ValueError, match="computer"):
+        script.on_track([{"tool": "set_track_routing", "params": {"track": 0, "monitor": "in"}}], "live_set tracks 9")
 
 
 def test_every_json_block_is_read():

@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 16개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.8 Chorus-Ensemble, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 지연 시간이 흔들리는 복사본을 더해 소리를 두껍고 넓게 만든다. Vibrato 모드는 음정만 흔든다.

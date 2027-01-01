@@ -5,7 +5,7 @@
 - 종류: m4l
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 8개)
 - 출처: Ableton Live 12 Reference Manual, "Max for Live Devices" 34.1.2 DS Clap, https://www.ableton.com/en/live-manual/12/max-for-live-devices/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 - 싣기: load_browser_item
 
 ## 신호 흐름

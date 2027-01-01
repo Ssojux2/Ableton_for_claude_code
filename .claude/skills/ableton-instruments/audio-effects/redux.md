@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 10개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.30 Redux(30.30.1 Downsampling, 30.30.2 Bit Reduction), https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 샘플레이트와 비트 수를 일부러 낮춰 옛날 디지털 기기처럼 거칠게 만든다. 로파이 드럼, 8비트 느낌의 신스에 쓴다.

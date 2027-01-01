@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 37개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.31 Resonators, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 들어온 소리로 정해 둔 음 다섯 개를 울린다. 드럼이나 잡음에 음정을 붙이거나 화음 같은 여운을 만들 때 쓴다.

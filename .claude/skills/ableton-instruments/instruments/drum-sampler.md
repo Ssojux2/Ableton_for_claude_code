@@ -6,7 +6,7 @@
 - 싣기: load_browser_item
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 40개)
 - 출처: Ableton Live 12 Reference Manual, "Live Instrument Reference" 32.4 Drum Sampler(32.4.1~32.4.5), https://www.ableton.com/en/live-manual/12/live-instrument-reference/
-- 확인한 날: 2027-01-01. `load_browser_item`으로 실리는 것과 파라미터 목록만 Live 12.4.17에서 확인했다. 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 신호 흐름
 샘플 하나를 치는 원샷 악기다. 노트가 들어오면 `Start`에서 `Length`만큼의 구간을 `Transpose`와 `Detune`으로 옮긴 음정으로 낸다. 재생 효과는 아홉 가지 가운데 하나를 골라 건다. `FX Type`이 고르고 `FX On`이 켠다. 효과마다 파라미터가 둘씩 있다. 소리는 필터를 지나고, `Attack`, `Hold`, `Decay` 엔벨로프로 길이가 정해진다. 끝에서 `Volume`과 `Pan`을 거쳐 나간다. 효과, 필터, 엔벨로프가 안에서 이어진 순서는 매뉴얼에 없다 [미검증]. 벨로시티는 `Vel > Vol`로 음량을 바꾸고, 모듈레이션 하나로 다른 파라미터 하나를 더 바꾼다. 처음 실으면 샘플이 없고, 필터는 켜져 있지만 22 kHz로 열려 있으며, 재생 효과는 Stretch다.
@@ -85,7 +85,7 @@
 ## 한계
 - `insert_device`로 실리지 않는다. `load_browser_item`에 `uri`는 `query:Synths#Drum%20Sampler`, `root`는 `instruments`, `name_path`는 `["Drum Sampler"]`를 준다. 악기가 있는 트랙에 실으면 있던 악기가 교체된다.
 - 샘플을 넣는 도구가 없다. 실은 뒤에 사용자에게 샘플을 넣어 달라고 한다. 도구로 샘플까지 넣어야 하면 Simpler와 `simpler_set_sample`을 쓴다.
-- 샘플 게인은 `set_device`로 쓸 수 없다. Live의 API 문서에는 장치의 `gain` 속성이 있다. `lom_get`으로 읽히는지는 확인하지 못했다 [미검증].
+- 샘플 게인은 `set_device`로 쓸 수 없다. 장치의 속성 `gain`이다. `lom_get`으로 읽는다. 단위와 `lom_set`으로 쓰는 것은 확인하지 못했다 [미검증].
 - `Drum Rack`의 패드에 든 것은 체인 경로로 만진다. 패드를 찾는 법은 `drum-rack` 문서에 있다. 체인에 이 장치를 바로 넣을 수는 없다.
 - 오실레이터로 음을 내는 악기가 아니다. 멜로디용 멀티샘플은 Sampler를 쓴다.
 - 비슷한 샘플로 바꾸기, Simpler로 바꾸기, 기본 패드로 저장하기는 장치 화면과 메뉴에서만 된다.

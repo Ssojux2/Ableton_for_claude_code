@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 4개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.18 External Audio Effect, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. `insert_device`로 실리는 것과 파라미터 목록만 Live 12.4.17에서 확인했다. 하드웨어를 이어서 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. `## 절차`의 `batch`가 받아들여지고 값이 맞게 읽히는 것은 Live 12.4.17에서 확인했다. 하드웨어를 이어서 확인한 줄은 없다.
 
 ## 쓰임새
 - 쓰는 곳: 컴프레서나 리버브 같은 외장 하드웨어를 Live의 이펙트처럼 쓴다. 트랙의 소리를 오디오 인터페이스로 내보내고, 처리된 소리를 다시 받는다.
@@ -16,7 +16,7 @@
 ## 구조
 이 장치는 소리를 만들거나 바꾸지 않는다. 들어온 소리를 Audio To에서 고른 출력으로 내보내고, Audio From에서 고른 입력으로 돌아온 소리를 받는다. 돌아온 소리는 `Dry/Wet`에서 원음과 섞인다. 외장 장비 때문에 늦어진 시간은 Live가 스스로 알지 못한다. 사용자가 Hardware Latency로 맞춘다.
 
-실으면 장치 이름이 `Ext. Audio Effect`로 나온다. `get_device`에는 아래 표의 파라미터만 나온다. 체인은 없다. Audio To, Audio From, Invert, Hardware Latency는 파라미터 목록에 없다. 다른 속성으로 보이는지는 확인하지 못했다 [미검증].
+실으면 장치 이름이 `Ext. Audio Effect`로 나온다. `get_device`에는 아래 표의 파라미터만 나온다. 체인은 없다. Audio To, Audio From, Invert, Hardware Latency는 파라미터 목록에도 장치의 속성에도 없다.
 
 ## 도구로 하는 일
 | 하려는 일 | 도구 | 비고 |

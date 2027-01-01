@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 27개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.37 Spectral Time, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 소리를 주파수마다 나눠 다룬다. 한 순간의 소리를 얼려 길게 늘이거나, 고역과 저역이 서로 다른 때에 돌아오는 딜레이를 만든다.
@@ -25,7 +25,7 @@
 | 다시 얼리는 때 | `Retrigger Mode` | Onsets, Sync (처음 Onsets) | Onsets는 소리의 타격마다, Sync는 일정한 간격마다 얼린다. `Mode`가 Retrigger일 때 쓴다 |
 | 타격을 알아채는 정도 | `Sensitivity` | 0~1 (0~100 %, 처음 50 %) | 클수록 작은 타격에도 언다. Onsets에서 쓴다 |
 | 간격의 단위 | `Unit` | Milliseconds, ModulationBeat (처음 Milliseconds) | 간격을 ms로 정할지 음표로 정할지. ModulationBeat가 음표 쪽이다 |
-| 얼리는 간격 | `S.Rate ms`, `Sync Interval` | 0~1 (20 ms~10 s, 처음 500 ms, raw 0.5가 1.27 s), 0~21 (1/64~8, 처음 1/8, raw 9가 1/4, 15가 1) | Sync에서 쓰는 간격. 앞은 ms, 뒤는 음표다. 장치 화면의 이름은 Interval이다. raw 9는 카탈로그의 표시 몇 개에서 계산했다 [미검증] |
+| 얼리는 간격 | `S.Rate ms`, `Sync Interval` | 0~1 (20 ms~10 s, 처음 500 ms, raw 0.5가 1.27 s), 0~21 (1/64~8, 처음 1/8, raw 9가 1/4, 15가 1) | Sync에서 쓰는 간격. 앞은 ms, 뒤는 음표다. 장치 화면의 이름은 Interval이다. |
 | 겹치는 방식 | `Fade Type` | Crossfade, Envelope (처음 Crossfade) | Crossfade는 새로 언 소리가 들어오는 동안 앞의 소리가 나간다. Envelope는 저마다 올라왔다 사라지며 여덟 개까지 겹친다. Retrigger에서 쓴다 |
 | 겹치는 길이 | `XFade %` | 0~1 (0~100 %, 처음 0 %) | Crossfade에서 새 소리가 다 들어오기까지를 간격의 퍼센트로 정한다. 장치 화면의 이름은 X-Fade다 |
 | 올라오고 사라지는 시간 | `Fade In`, `Fade Out` | 0~1 (2 ms~10 s, 처음 2 ms), 0~1 (20 ms~10 s, 처음 40 ms, raw 0.5가 1.27 s) | Manual과 Envelope에서 쓴다. 언 소리가 커지는 시간과 사라지는 시간이다 |

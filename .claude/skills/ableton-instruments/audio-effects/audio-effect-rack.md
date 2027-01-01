@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 18개)
 - 출처: Ableton Live 12 Reference Manual, "Instrument, Drum and Effect Racks" 26.1, 26.3, 26.5, 26.6, 26.8, 26.9, https://www.ableton.com/en/live-manual/12/instrument-drum-and-effect-racks/
-- 확인한 날: 2027-01-01. 체인 만들기, 체인 이름·음량·뮤트, 체인 안에 장치 넣기와 옮기기는 Live 12.4.6에서 확인했다(`docs/api-findings.md`). 나머지는 확인하지 않았다.
+- 확인한 날: 2027-01-01. `## 절차`의 `batch`가 받아들여지고 값과 체인이 맞게 읽히는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 오디오 이펙트 여러 개를 하나로 묶거나, 같은 소리를 여러 갈래로 나눠 따로 처리한다.
@@ -29,11 +29,11 @@
 | 체인의 음량, 팬, 뮤트, 솔로, 이름 | `set_chain` | `volume_db`, `pan`, `mute`, `solo`, `name` |
 | 체인 안의 장치 만지기 | `get_device`, `set_device` | 경로는 `<랙 경로> chains 0 devices 0` 꼴이다 |
 | 매크로 돌리기 | `set_device` | 이름은 `get_device`에 나온 것을 쓴다 |
-| 보이는 매크로 늘리고 줄이기 | `lom_call` | 랙 경로에 `add_macro`, `remove_macro`를 부른다 [미검증]. `batch`에 넣을 수 없다 |
+| 보이는 매크로 늘리고 줄이기 | `lom_call` | 랙 경로에 `add_macro`, `remove_macro`를 부른다 [미검증]. 지금 보이는 수는 속성 `visible_macro_count`다. `batch`에 넣을 수 없다 |
 | 체인 안의 장치 지우기 | `delete_device` | 사용자가 허락한 것만 지운다 |
 | 매크로에 파라미터 잇기 | 없음 | 사용자가 랙의 Map 버튼을 켜고 파라미터와 매크로를 차례로 고른다. 범위는 Mapping Browser의 Min과 Max로 정한다 |
 | 체인 선택 존과 페이드 범위 | 없음 | 사용자가 체인 목록의 Chain 버튼을 눌러 고친다 |
-| 매크로 배리에이션, 무작위 | 없음 | 사용자가 랙의 배리에이션 목록과 Rand 버튼을 쓴다 |
+| 매크로 배리에이션, 무작위 | 없음 | 사용자가 랙의 배리에이션 목록과 Rand 버튼을 쓴다. 배리에이션의 수와 고른 번호는 속성 `variation_count`와 `selected_variation_index`에 있다 |
 | 체인을 트랙으로 꺼내기, 여러 장치를 랙으로 묶기 | 없음 | 사용자가 Live에서 한다. 도구로는 빈 랙을 만들고 장치를 하나씩 옮긴다 |
 
 ## 기능 → 파라미터

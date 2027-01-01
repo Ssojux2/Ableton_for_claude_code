@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 53개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.14 Echo, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 두 줄의 딜레이에 필터, 흔들림, 리버브, 잡음을 더한다. 테이프 에코, 더브 딜레이, 원음이 나올 때 비켜 주는 메아리에 쓴다.

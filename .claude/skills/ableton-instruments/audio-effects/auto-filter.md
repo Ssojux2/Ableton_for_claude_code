@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 45개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.2 Auto Filter, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 필터 하나로 고역이나 저역을 깎는다. 컷오프를 LFO나 입력의 크기로 움직여 필터 스윕과 와우를 만든다.
@@ -52,7 +52,7 @@
 | 출력 클립 | `Soft Clip On` | Off/On (처음 Off) | 레조넌스로 튀는 피크를 부드럽게 누른다. 장치 화면의 이름은 Clip이다 |
 | 원음과 섞는 양 | `Dry/Wet` | 0~1 (0~100 %, 처음 100 %) | 100 %면 필터를 지난 소리만 나간다 |
 | 외부 사이드체인 켜기 | `S/C On` | Off/On (처음 Off) | 켜면 엔벨로프가 고른 트랙의 소리를 듣는다. 장치 화면의 이름은 External이다 |
-| 사이드체인 입력 고르기 | 없음 | - | 어느 트랙의 어느 지점을 들을지는 장치 화면에서 사용자가 고른다 |
+| 사이드체인 입력 고르기 | 없음 | - | 어느 트랙의 어느 지점을 들을지는 장치 화면에서 사용자가 고른다. 장치의 속성에도 없어서 도구로 할 수 없다 |
 | 사이드체인 크기와 비율 | `S/C Gain`, `S/C Mix` | 0~1 (-inf~24 dB, 처음 0 dB, raw 0.5가 4 dB), 0~1 (0~100 %, 처음 100 %) | `S/C Gain`은 엔벨로프가 듣는 외부 소리의 크기다. 믹스에는 들리지 않는다. `S/C Mix`가 100 %면 외부 소리에만, 0 %면 이 트랙의 소리에만 반응한다 |
 | 사이드체인 EQ 켜기와 종류 | `S/C EQ On`, `S/C EQ Type` | Off/On (처음 Off), Low Shelf, Bell, High Shelf, Low pass, Band pass, High pass (처음 High pass) | 켜면 엔벨로프가 정한 대역만 듣는다. 나가는 소리의 음색은 바꾸지 않는다 |
 | 사이드체인 EQ 값 | `S/C EQ Freq`, `S/C EQ Q`, `S/C EQ Gain` | 0~1 (30 Hz~15 kHz, 처음 200 Hz, raw 0.5가 671 Hz), 0~1 (0.10~12, 처음 0.71), 0~1 (-15~15 dB, 처음 0 dB) | 걸리는 주파수, 폭, 키우거나 줄이는 양. `S/C EQ Gain`은 Low Shelf, Bell, High Shelf에서만 쓴다 |

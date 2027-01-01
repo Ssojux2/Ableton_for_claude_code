@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 7개)
 - 출처: Ableton Live 12 Reference Manual, "Live MIDI Effect Reference" 31.6 Random, https://www.ableton.com/en/live-manual/12/live-midi-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 들어온 노트의 음높이를 무작위나 정한 순서로 바꾼다. 되풀이되는 패턴에 변화를 준다.

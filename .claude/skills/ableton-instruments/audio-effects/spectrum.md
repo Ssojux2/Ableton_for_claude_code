@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 1개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.38 Spectrum, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 장치가 실리는 것과 파라미터 목록은 Live 12.4.17에서 확인했다.
 
 ## 쓰임새
 - 쓰는 곳: 소리의 주파수 분포를 사용자가 눈으로 본다. 소리는 바꾸지 않는다.

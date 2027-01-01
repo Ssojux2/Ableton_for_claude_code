@@ -6,7 +6,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
 from ._common import (ARRANGEMENT_OVERRIDDEN, Beats, SceneRef, TrackRef, arrangement_overridden, call, forward,
-                      tool)
+                      get_client, tool)
 
 MAIN_VIEWS = {"session": "Session", "arrangement": "Arranger"}  # tool value -> Live's view name
 # Live applies these a tick later, so the state is read in a second request.
@@ -107,7 +107,9 @@ def register(mcp: MCPServer) -> None:
         """Check that Live and the ClaudeBridge Remote Script are reachable.
         Returns bridge version, Live version and track count.
         Read-only."""
-        return call(ctx, "bridge_status", locals())
+        result = call(ctx, "bridge_status", locals())
+        # The bridge tells its version in the answer to `auth`, not in `ping`.
+        return {**result, "bridge_version": (get_client(ctx).hello or {}).get("bridge_version")}
 
     @tool(mcp)
     def get_session_overview(
