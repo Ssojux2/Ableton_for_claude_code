@@ -1,6 +1,6 @@
 # Claude Panel 설치와 확인
 
-Live 안에서 Claude(기본 Opus 5.5, effort high)와 대화하며 세트를 조작하는 M4L 장치다. 설계는 `docs/design/phase-5.md`에 있다.
+Live 안에서 Claude(기본 Opus 5.6, effort high)와 대화하며 세트를 조작하는 M4L 장치다. 설계는 `docs/design/phase-5.md`에 있다.
 
 패널은 선택 사항이다. Live 밖의 Claude Code로 쓸 때는 API 키가 필요 없다. 패널만 사용자의 API 키로 동작한다.
 
@@ -48,7 +48,7 @@ API 키를 넣는 방법은 셋이다. 하나만 하면 된다.
 
 | 설정 | 기본값 |
 |---|---|
-| `ABLETON_CC_MODEL` | `claude-opus-5-5` |
+| `ABLETON_CC_MODEL` | `claude-opus-5-6` |
 | `ABLETON_CC_EFFORT` | `high` |
 | `ABLETON_CC_HTTP_PORT` | `8765` |
 | `ABLETON_CC_MAX_ITER` | `0` (턴당 도구 반복 한도 없음. Claude Code와 같다) |
@@ -59,7 +59,7 @@ API 키를 넣는 방법은 셋이다. 하나만 하면 된다.
 
 | # | 할 일 | 통과 기준 |
 |---|---|---|
-| 1 | 빈 세트에서 브라우저 User Library > Presets > Audio Effects > Max Audio Effect > Claude Panel을 아무 트랙에 올린다 | 3초 안에 상태 줄이 `ready 56 tools claude-opus-5-5 high key keychain`. 키를 아직 넣지 않았으면 끝이 `key missing`. Max Console에 "can't find agent.js"가 없고, `node vXX` 줄의 버전이 18 이상 |
+| 1 | 빈 세트에서 브라우저 User Library > Presets > Audio Effects > Max Audio Effect > Claude Panel을 아무 트랙에 올린다 | 3초 안에 상태 줄이 `ready 56 tools claude-opus-5-6 high key keychain`. 키를 아직 넣지 않았으면 끝이 `key missing`. Max Console에 "can't find agent.js"가 없고, `node vXX` 줄의 버전이 18 이상 |
 | 2 | `Open chat`을 누른다 | 채팅 창이 뜬다. 안 뜨면 `Browser`로 기본 브라우저에서 열리는지 본다 |
 | 3 | "템포 100으로 바꿔줘" | 도구 칩 `set_session_state {tempo: 100}`이 보이고 Live 템포가 100이 된다. 상단 비용이 0보다 크다. 두 번째 메시지부터 캐시 읽기 토큰이 0보다 크다(툴팁) |
 | 4 | "Drums라는 MIDI 트랙 만들어줘" → "Drums 트랙 지워줘" | 생성은 확인 없이 된다. 삭제는 확인 카드가 뜬다. **거부**하면 트랙이 남는다. 다시 요청해 **실행**하면 지워지고, Cmd+Z 한 번에 돌아온다 |

@@ -158,9 +158,16 @@ class AutomationTest(_BridgeTestBase):
 
     def test_arrangement_clip(self):
         arr = self.call("clips.create_arrangement", {"track": 0, "start_beats": 16, "length_beats": 4})["path"]
-        result = self.call("automation.set", {"clip": arr, "device": self.device, "param": "Frequency",
-                                              "points": [{"time": 0, "norm": 1.0}]})
-        self.assertEqual(result["points"][0][1], 1.0)
+        op = {"clip": arr, "device": self.device, "param": "Frequency", "points": [{"time": 0, "norm": 1.0}]}
+        before = self.freq.value
+        self.assertNotEqual(before, 1.0)
+        refused = "Arrangement clips cannot take envelopes (Live refuses)."
+        self.assertInvalid("automation.set", op, refused)
+        result = self.call("batch", {"ops": [{"method": "automation.set", "params": op}]})["results"][0]
+        self.assertEqual(result["error"]["code"], -32602)
+        self.assertIn(refused, result["error"]["message"])
+        self.assertEqual(self.freq.value, before)  # align_start must not have written the first point
+        self.assertEqual(self.song.tracks[0].arrangement_clips[0].envelopes, {})
 
     def test_registration_flags(self):
         d = self.bridge._dispatcher

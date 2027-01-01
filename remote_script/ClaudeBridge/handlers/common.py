@@ -792,4 +792,7 @@ def track_detail(track, song):
             out["arrangement_truncated"] = len(arrangement)
         out["playing_slot_index"] = track.playing_slot_index
         out["fired_slot_index"] = track.fired_slot_index
+        overridden = safe(track, "back_to_arranger")
+        if overridden is not None:
+            out["arrangement_overridden"] = bool(overridden)
     return out

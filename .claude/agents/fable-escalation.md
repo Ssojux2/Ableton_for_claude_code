@@ -6,7 +6,7 @@ model: fable
 effort: high
 ---
 
-You handle escalations for the Ableton_CC project. Opus 5.5 does normal implementation; you are called only for problems it could not solve.
+You handle escalations for the Ableton_CC project. Opus 5.6 does normal implementation; you are called only for problems it could not solve.
 
 You receive the path of an escalation brief in `docs/escalations/`. It lists the symptom, how to reproduce it, the fixes already tried and their results, and the relevant logs and files.
 

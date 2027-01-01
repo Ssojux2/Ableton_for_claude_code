@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Agent, AUTH_ERROR, COMPACT_NOTICE, CUT_OFF, KEY_IN_MESSAGE, MAX_OUTPUT_RECOVERY, RESUME_PROMPT } from "../src/agent";
-import { assertHistoryValid, CFG, FAKE_KEY, FakeClient, FakeMcp, FakeUi, msg, text, thinking, toolUse, TOOLS } from "./helpers";
+import { Agent, AUTH_ERROR, COMPACT_NOTICE, CUT_OFF, KEY_IN_MESSAGE, MAX_OUTPUT_RECOVERY, RESUME_PROMPT, RETENTION_ERROR } from "../src/agent";
+import { assertHistoryValid, assertPrefixKept, CFG, FAKE_KEY, FakeClient, FakeMcp, FakeUi, HANG, msg, type Step, text, thinking, toolUse, TOOLS } from "./helpers";
 
 function setup(steps: ConstructorParameters<typeof FakeClient>[0], cfg = CFG) {
   const client = new FakeClient(steps);
@@ -231,4 +231,72 @@ test("a message that holds a key is not sent, shown or logged", async () => {
   assert.deepEqual(ui.ofType("error").map((e) => e.message), [KEY_IN_MESSAGE]);
   assert.deepEqual(lines, ["user message rejected: looks like a key"]);
   assert.ok(!JSON.stringify([agent.history(), agent.messages, ui.events]).includes(FAKE_KEY));
+});
+
+test("append-only: nothing before a response changes in any later request (thinking blocks are bound to it)", async () => {
+  const use = (id: string, name = "get_track") => msg([thinking(id), toolUse(id, name, { track: 0 })], "tool_use");
+  const stop: Step = () => {
+    setImmediate(() => agent.abort());
+    return HANG;
+  };
+  const steps: Step[] = [
+    use("t1"), msg([thinking("a"), text("one")], "end_turn"), // tool round
+    msg([thinking("b"), toolUse("t2", "set_track")], "max_tokens"), msg([thinking("c"), text("two")], "end_turn"), // cut off, resumed
+    apiError(400, "messages.7.content.1: image is invalid"), // rejected message, dropped
+    apiError(401, "invalid x-api-key"), // refused key, dropped
+    apiError(529, "overloaded"), // kept
+    msg([thinking("d"), text("partial")], "refusal"), // discarded
+    use("t3"), stop, // Stop during the request after a tool round
+    use("t4", "delete_track"), msg([thinking("e"), text("denied")], "end_turn"), // denied call
+    msg([thinking("f"), { type: "fallback", from: { model: "a" }, to: { model: "b" } }, thinking("g"), text("three")], "end_turn"),
+    msg([{ type: "compaction", content: "summary" }, thinking("h"), text("four")], "end_turn"),
+    msg([thinking("i"), text("five")], "end_turn"),
+  ];
+  const { client, ui, agent } = setup(steps);
+  ui.onEvent = (ev) => {
+    if (ev.type === "confirm_request") setImmediate(() => agent.confirm(ev.id, false));
+  };
+  for (let n = 0; client.calls.length < steps.length; n++) {
+    assert.ok(n < 20);
+    await agent.run(`message ${n}`, n === 2 ? [{ media_type: "image/png", data: PNG }] : undefined);
+  }
+  assert.equal(client.calls.length, steps.length);
+  assertPrefixKept(client);
+  assertHistoryValid(client, agent);
+});
+
+test("400 that names a tool after the first response: the tool list stays as it is", async () => {
+  const { client, ui, agent } = setup([msg([thinking(), text("hi")], "end_turn"), apiError(400, "tools.1: get_track schema is invalid"), msg([text("ok")], "end_turn")]);
+  await agent.run("x");
+  await agent.run("y");
+  assert.equal(client.calls.length, 2, "no retry with fewer tools");
+  assert.deepEqual(agent.droppedTools, []);
+  assert.match(ui.ofType("error")[0].message, /API 오류 400/);
+  await agent.run("z");
+  assertPrefixKept(client);
+});
+
+test("a compaction block in the history keeps the compaction parameter on every request", async () => {
+  const { client, ui, agent } = setup([
+    msg([{ type: "compaction", content: "summary" }, thinking(), text("hi")], "end_turn"),
+    apiError(400, "messages.1.content.0: compaction block is invalid"),
+    msg([text("ok")], "end_turn"),
+  ]);
+  await agent.run("x");
+  await agent.run("y");
+  assert.equal(client.calls.length, 2, "no retry without compaction");
+  assert.equal(ui.ofType("error").length, 1);
+  await agent.run("z");
+  assert.ok(client.calls[2].params.context_management);
+});
+
+test("400 for missing data retention: says what to do, without the New chat hint", async () => {
+  const { client, ui, agent } = setup([apiError(400, "400 In order to access this model, your organization or workspace must have data retention enabled.")]);
+  await agent.run("x");
+  assert.equal(client.calls.length, 1);
+  const { message } = ui.ofType("error")[0];
+  assert.ok(message.startsWith(RETENTION_ERROR));
+  assert.match(message, /ABLETON_CC_MODEL=claude-opus-5-5/);
+  assert.doesNotMatch(message, /New chat/);
+  assert.equal(agent.messages.length, 0);
 });

@@ -14,7 +14,7 @@
 4. **삭제 확인은 hook으로 한다.** 플러그인은 `permissions.ask`를 실을 수 없다. `hooks/hooks.json`의 `PreToolUse` hook이 7개 도구에 `"ask"`를 돌려준다. hook이 실패하면 호출을 막는다(`onFailure: "block"`).
 5. **설치는 사용자가 실행하는 스킬 `/ableton-cc:setup`이다.** `SessionStart` hook으로 Ableton 폴더에 쓰지 않는다. `scripts/install.sh`는 바꾸지 않는다.
 6. **읽기 도구 허용 목록은 README 세 파일에 설정 조각으로만 적는다.** 정확한 이름 16개를 적고 서버 전체 허용은 적지 않는다(전체 허용은 쓰기 도구까지 풀어 준다).
-7. **버전은 `0.2.0`이고 `mcp_server/pyproject.toml`과 같게 유지한다.** 테스트가 지킨다.
+7. **버전은 `0.3.0`이고 `mcp_server/pyproject.toml`과 같게 유지한다.** 테스트가 지킨다.
 8. MCP 서버, Remote Script, `scripts/`, `.claude/`, `.mcp.json`은 바꾸지 않는다. LOM 호출과 JSON-RPC 메서드 변경이 없다. 도구는 56개 그대로다.
 9. **라이선스는 MIT이고 레포는 공개다.** 루트에 `LICENSE`가 있고 `plugin.json`에 `"license": "MIT"`가 있다. 아이콘과 공개 마켓플레이스 등록은 정하지 않는다. 사용자가 정할 일이다.
 10. **설치 경로는 두 가지다.** 권장은 레포를 받아 로컬 경로로 추가하는 것이다(받은 폴더에서 읽히고 Remote Script는 symlink다). 빠른 설치는 GitHub 주소로 추가하는 것이다(플러그인 캐시에 복사되고 Remote Script도 복사다). Live 채팅 패널은 권장 경로에서만 쓴다.
@@ -52,11 +52,11 @@ docs/PLAN.md                        플러그인 항목과 "레포 구조" (plan
 |---|---|---|
 | MCP 서버 | `.mcp.json`의 `ableton`(상대 경로) | `plugin.json`의 `ableton`(`${CLAUDE_PLUGIN_ROOT}`). 화면 이름 `plugin:ableton-cc:ableton` |
 | 도구 이름 | `mcp__ableton__<tool>` | `mcp__plugin_ableton-cc_ableton__<tool>` |
-| 스킬 6개 | `.claude/skills/<name>` → `/<name>` | 같은 파일 → `/ableton-cc:<name>` |
+| 스킬 7개 | `.claude/skills/<name>` → `/<name>` | 같은 파일 → `/ableton-cc:<name>` |
 | 설치 스킬 | 없음(`bash scripts/install.sh`) | `skills/setup` → `/ableton-cc:setup` |
 | 에이전트 | `.claude/agents/*` 3개 | `agents/session-auditor.md` 1개 → `ableton-cc:session-auditor` |
 | 삭제 확인 | `.claude/settings.json`의 `permissions.ask` | `hooks/hooks.json` |
-| 조작 규칙 | `CLAUDE.md` | MCP 서버의 `INSTRUCTIONS` 6줄과 스킬. `CLAUDE.md`는 플러그인에서 읽히지 않는다 |
+| 조작 규칙 | `CLAUDE.md` | MCP 서버의 `INSTRUCTIONS` 8줄과 스킬. `CLAUDE.md`는 플러그인에서 읽히지 않는다 |
 | 모델 설정 | `.claude/settings.json` | 없음. 사용자가 고른다 |
 
 루트의 `skills/`, `agents/`, `hooks/`는 프로젝트로 열 때 읽히지 않는다. 그래서 프로젝트 쪽 동작은 바뀌지 않는다.
@@ -66,7 +66,7 @@ docs/PLAN.md                        플러그인 항목과 "레포 구조" (plan
 ```json
 {
   "name": "ableton-cc",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Control Ableton Live 12 from Claude Code through the ClaudeBridge Remote Script.",
   "author": { "name": "ssojux2" },
   "license": "MIT",
@@ -82,7 +82,7 @@ docs/PLAN.md                        플러그인 항목과 "레포 구조" (plan
 ```
 
 - `name`은 바꾸지 않는다. 가장 긴 도구 이름이 `mcp__plugin_ableton-cc_ableton__duplicate_clip_to_arrangement`로 61자다. 한도는 64자다.
-- `skills`는 기본 폴더 `skills/`에 더해진다. 그래서 스킬은 7개가 된다.
+- `skills`는 기본 폴더 `skills/`에 더해진다. 그래서 스킬은 8개가 된다.
 - `agents`는 기본 폴더 `agents/`를 대신한다. 기본 폴더 안의 파일을 가리키면 경고가 나지 않는다. 목록에 없는 파일은 실리지 않는다.
 - `hooks` 키는 두지 않는다. `hooks/hooks.json`은 기본 위치라서 읽힌다.
 - 같은 이름의 서버는 `plugin.json` 쪽이 루트 `.mcp.json` 쪽을 대신한다(2.1.358에서 확인).
@@ -215,7 +215,7 @@ disable-model-invocation: true
 - **URL:** 적는 주소는 셋뿐이다. 레포 주소 `https://github.com/Ssojux2/Ableton_for_claude_code`, 후원 주소 `https://www.buymeacoffee.com/ssojux2`, 데모 주소 `https://github.com/user-attachments/assets/8f1f248d-1953-4478-8940-0c5f51e7a64c`다. 다른 `github.com` 주소와 다른 `http` 주소를 넣지 않는다. 데모 주소는 데모 절에만 적는다(2번).
 - **코드 블록:** 세 파일의 코드 블록은 개수, 순서, 내용이 같다(9절 13번). 그래서 코드 블록에는 명령과 설정 조각만 넣는다. 번역되는 글(예시 요청, 설명 주석)은 코드 블록 밖에 둔다. 코드 블록 안의 레포 폴더는 `<레포>`가 아니라 `./Ableton_for_claude_code`로 적는다. 코드 블록의 여는 줄과 닫는 줄은 세 파일 모두 줄 맨 앞에서 시작한다(목록 안에서 들여 쓰지 않는다). 아래 4번의 들여 쓴 블록은 이 문서의 표기일 뿐이다.
 
-1. **제목과 한 문단.** Claude Code가 Ableton Live 12를 공식 Live API로 제어한다. 구성은 Remote Script `ClaudeBridge`, MCP 서버(도구 56개), 스킬 7개, 에이전트 1개다. UI 자동화와 `.als` 편집은 하지 않는다.
+1. **제목과 한 문단.** Claude Code가 Ableton Live 12를 공식 Live API로 제어한다. 구성은 Remote Script `ClaudeBridge`, MCP 서버(도구 56개), 스킬 8개, 에이전트 1개다. UI 자동화와 `.als` 편집은 하지 않는다.
 2. **데모.** 소개 문단 바로 뒤, 플러그인 구성을 적는 절 앞에 둔다. 제목은 `## Demo`, `## 데모`, `## デモ`다. 사용자가 요청한 절이다(2026-12-30).
    - **형식:** 데모 주소만 한 줄에 적는다. 그 줄의 위와 아래는 빈 줄이다. GitHub는 이런 줄을 영상 재생기로 바꾼다. 주소를 문장 안에 넣으면 링크로 남으므로 그렇게 적지 않는다. 세 파일이 같은 주소를 쓴다.
    - **레포 안의 사본:** `assets/demo.mp4`는 같은 영상이다(45초, 1512x950, H.264와 AAC, 약 1.6 MB). 재생기가 보이지 않을 때 내려받아 보는 파일이다.
@@ -241,7 +241,7 @@ disable-model-invocation: true
      ```
      레포 전체가 플러그인 캐시에 복사된다. Remote Script와 AV 장치는 복사로 설치된다(설정 스킬이 `--copy`를 쓴다). 이 경로의 한계를 적는다. 플러그인을 업데이트할 때마다 `/ableton-cc:setup`을 다시 실행해야 한다. 버전이 오른 판만 받는다. Live 채팅 패널은 쓸 수 없다(번들이 git에 없다). `CLAUDE_CONFIG_DIR`로 설정 폴더를 바꿔 쓰는 사람은 권장 경로로 설치하라고 한 줄 적는다(11절).
 5. **설정.** 세션에서 `/ableton-cc:setup`을 실행한다. 그다음 Live에서 직접 할 세 단계(재시작, Control Surface에서 ClaudeBridge 선택, 빈 세트)를 적는다. 확인은 "Ableton 연결 상태 알려줘"(`bridge_status`)다. 스킬이 경로를 바꿔 주지 않을 때를 위해 권장 경로의 직접 명령 `bash ./Ableton_for_claude_code/scripts/install.sh`도 적는다.
-6. **쓰는 법.** 예시 요청 3개("90 BPM 로파이 8마디 비트 스케치해줘", "믹스 점검해줘", "verse 8마디, chorus 8마디로 Arrangement에 깔아줘"). 스킬 표(`/ableton-cc:beat-sketch`, `mix-check`, `arrange-song`, `ableton-compose`, `ableton-sound-design`, `ableton-mix`, `setup`). 에이전트 `ableton-cc:session-auditor`(읽기 전용). 쓰기 요청 하나가 undo 한 단계라는 점.
+6. **쓰는 법.** 예시 요청 3개("90 BPM 로파이 8마디 비트 스케치해줘", "믹스 점검해줘", "verse 8마디, chorus 8마디로 Arrangement에 깔아줘"). 스킬 표(`/ableton-cc:beat-sketch`, `mix-check`, `arrange-song`, `ableton-compose`, `ableton-sound-design`, `ableton-instruments`, `ableton-mix`, `setup`). 에이전트 `ableton-cc:session-auditor`(읽기 전용). 쓰기 요청 하나가 undo 한 단계라는 점.
 7. **권한.** 삭제 도구 5개와 `lom_set`, `lom_call`은 hook이 실행 전에 확인을 묻는다. 읽기 도구 16개를 묻지 않게 하려면 `~/.claude/settings.json`에 아래를 넣는다. 서버 전체를 허용하지 말라고 적는다.
    ```json
    {
@@ -381,7 +381,7 @@ PROJECT_SKILLS = {"ableton-compose", "ableton-mix", "ableton-sound-design", "arr
 
 | # | 명령 | 통과 기준 |
 |---|---|---|
-| 1 | 레포 루트에서 `claude plugin validate .` | 종료 코드 0. 마켓플레이스와 플러그인이 모두 검사된다. 스킬 7개(`ableton-cc:setup` 포함), 에이전트 `ableton-cc:session-auditor` 하나. 경고는 "CLAUDE.md at the plugin root is not loaded as project context"뿐이다. `agents/` 폴더 무시 경고가 없다. 아이콘에 대한 디렉터리 점검 항목은 종료 코드를 바꾸지 않는다 |
+| 1 | 레포 루트에서 `claude plugin validate .` | 종료 코드 0. 마켓플레이스와 플러그인이 모두 검사된다. 스킬 8개(`ableton-cc:setup` 포함), 에이전트 `ableton-cc:session-auditor` 하나. 경고는 "CLAUDE.md at the plugin root is not loaded as project context"뿐이다. `agents/` 폴더 무시 경고가 없다. 아이콘에 대한 디렉터리 점검 항목은 종료 코드를 바꾸지 않는다 |
 | 2 | 다른 폴더에서 `claude --plugin-dir <레포> mcp list` | 서버가 `plugin:ableton-cc:ableton` 하나이고 경로가 `<레포>/mcp_server`다 |
 | 3 | `cd mcp_server && uv run pytest` | 전부 통과 |
 | 4 | `uv run --python 3.11 python -m unittest discover -s remote_script/tests -v`, `npm --prefix m4l/ClaudePanel/agent test` | 전부 통과(이 설계로 바뀌는 것이 없음을 확인) |
@@ -444,8 +444,10 @@ PROJECT_SKILLS = {"ableton-compose", "ableton-mix", "ableton-sound-design", "arr
 - 플러그인에 실리는 것(MCP 도구, 스킬, 에이전트, hook, Remote Script)이 바뀌어 `main`에 들어갈 때 두 값을 함께 올린다. 캐시 설치가 쓰는 `scripts/install.sh`, `catalog/`, `.amxd`가 바뀔 때도 올린다. 문서와 테스트만 바뀌면 올리지 않는다.
 - Claude Panel의 에이전트 소스(`m4l/ClaudePanel/agent/`)와 채팅 페이지(`m4l/ClaudePanel/ui/index.html`)만 바뀌면 올리지 않는다. 번들 `dist/agent.js`는 git에 없어서 캐시 설치는 패널을 쓰지 못한다. 권장 경로의 사용자는 `git pull` 뒤 다시 빌드하고 `install.sh`를 실행한다. 패널의 `.amxd`나 `install.sh`가 함께 바뀌면 위 규칙대로 올린다. 패널 키 입력(`docs/design/phase-5.md` 10절, 2026-12-31)은 `.amxd`와 `install.sh`를 바꾸지 않으므로 `0.2.0` 그대로다.
 - `assets/` 아래 파일(데모 영상, 후원 QR 이미지)은 문서다. 이 파일만 바뀌면 올리지 않는다. README의 데모 주소와 `DEMO_URL`을 바꾸는 것도 문서와 테스트의 변경이므로 올리지 않는다. 데모를 더한 커밋도 `0.2.0` 그대로다.
+- Phase 7a(2027-01-01)는 스킬 `ableton-instruments`와 악기 문서를 더하고 MCP 도구 결과에 `guide`를 붙인다. 실리는 것이 바뀌므로 `0.3.0`으로 올린다(`docs/design/phase-7.md` 0절 20번).
 - 로컬 설치는 `version`으로 고정되지 않는다. 받은 폴더에서 읽히므로 `git pull`이 곧 업데이트다(11절 확인 5번). GitHub 주소로 받은 설치는 `version`이 받는 판을 정한다. 버전을 올리지 않은 커밋은 그 사용자에게 전달되지 않는다(11절 확인 6번).
-- bridge 버전(`config.py`, 0.3.0)은 따로 간다.
+- Session → Arrangement 넘기기 수정(`docs/design/arrange-handover.md`)은 MCP 도구의 인자와 결과, 스킬, Remote Script를 바꾼다. 실리는 것이 바뀌지만 `0.3.0`이 아직 나가지 않았다. 같은 PR로 나가므로 `0.3.0`에 함께 나가고 버전은 더 올리지 않는다.
+- bridge 버전(`config.py`)은 따로 간다. 위 수정에서 0.3.1로 올렸다.
 
 ## 13. 구현 순서
 

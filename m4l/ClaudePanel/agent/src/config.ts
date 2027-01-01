@@ -22,7 +22,7 @@ export interface Config {
   logDir: string;
 }
 
-export const DEFAULT_MODEL = "claude-opus-5-5";
+export const DEFAULT_MODEL = "claude-opus-5-6";
 export const DEFAULT_EFFORT = "high";
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 export const KEY_HELP = 'security add-generic-password -s ableton-cc -a "$USER" -w';

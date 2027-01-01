@@ -7,23 +7,23 @@ Claude Code가 Ableton Live 12 Suite를 제어하게 하는 프로젝트다(12.4
 - `remote_script/ClaudeBridge/`: Live 안에서 도는 Remote Script(Python 3.11, 표준 라이브러리만 사용). TCP JSON-RPC로 127.0.0.1:9890에서 요청을 받는다.
 - `mcp_server/`: Claude Code용 MCP 서버(`ableton`, mcp 2.x, stdio). 도구 56개. `.mcp.json`에 등록돼 있다.
 - `scripts/`: 설치(`install.sh`), 확인(`probe_live.py`, `smoke_*.py`), 카탈로그 생성, Ableton 작업 세션 실행(`produce.sh`).
-- `.claude/`: 에이전트(`fable-planner`, `fable-escalation`, `session-auditor`), 스킬 6개(`skills/<name>/SKILL.md`), 설정.
-- `m4l/`: M4L 장치. AV 트랙(`docs/design/av-1.md`)과 Live 채팅 패널 `ClaudePanel/`(`docs/design/phase-5.md`, 설치·확인은 `docs/panel-setup.md`). `m4l/gen/build.py`가 `m4l/spec/*.py`, `js/*.js`, `params.json`으로 `.amxd`를 생성한다. 생성된 `.amxd`를 Max에서 저장하지 않는다. 설치·확인은 `docs/av-setup.md`.
+- `.claude/`: 에이전트(`fable-planner`, `fable-escalation`, `session-auditor`), 스킬 7개(`skills/<name>/SKILL.md`), 설정.
+- `m4l/`: M4L 장치. AV 트랙(`docs/design/av-1.md`)과 Live 채팅 패널 `ClaudePanel/`(`docs/design/phase-5.md`, 설치·확인은 `docs/panel-setup.md`). `ClaudeMIDI/`는 장치 파라미터를 MIDI 메시지(CC, Program Change, Pitch Bend, Pressure)로 내보내는 MIDI 이펙트다(`docs/design/phase-7.md` 3.2절). `m4l/gen/build.py`가 `m4l/spec/*.py`, `js/*.js`, `params.json`으로 `.amxd`를 생성한다. 생성된 `.amxd`를 Max에서 저장하지 않는다. 설치·확인은 `docs/av-setup.md`.
 - `catalog/`: 장치 카탈로그(`devices.json`)와 브라우저 인덱스(`browser_index.json`). Live에서 생성한다.
 - `docs/`: 기획(`PLAN.md`), Phase별 설계(`design/`), API 확인 결과(`api-findings.md`), 에스컬레이션(`escalations/`).
 - `.claude-plugin/`, `agents/`, `hooks/`, `skills/setup/`, `README.md`(영어), `README.ko.md`, `README.ja.md`: 이 레포를 Claude Code 플러그인 `ableton-cc`로 쓰기 위한 파일(`docs/design/plugin.md`). `agents/session-auditor.md`는 `.claude/agents/session-auditor.md`의 사본이므로 직접 고치지 않는다.
 
 ## 모델 역할
 
-- **구현:** 이 폴더의 기본 모델은 Opus 5.5, effort high다. 코드 작성, 테스트, 디버깅을 맡는다.
+- **구현:** 이 폴더의 기본 모델은 Opus 5.6, effort high다. 코드 작성, 테스트, 디버깅을 맡는다.
 - **계획:** 각 Phase는 시작할 때 `fable-planner`가 `docs/design/phase-N.md`를 쓰고, 그 설계대로 구현한다. 설계와 실제 API 동작이 다르면 `docs/api-findings.md`에 적는다. 설계 자체를 바꿔야 하면 planner에게 돌려보낸다.
 - **에스컬레이션:** 아래 중 하나에 해당하면 혼자 더 시도하지 말고, `docs/escalations/NNN-제목.md`(증상, 재현 방법, 시도한 수정과 결과, 로그와 관련 파일)를 쓴 뒤 `fable-escalation`에게 넘긴다.
   - 근거를 갖고 3번 고쳐 봤는데도 실패할 때
   - Live가 멈추거나 크래시하는데 원인을 모를 때
   - 문서와 실제 API 동작이 다를 때
   - 여러 층에 걸친 설계를 바꿔야 할 때
-- **Ableton 조작:** Ableton을 실제로 조작하는 작업 세션도 Opus 5.5(effort high)로 한다. `scripts/produce.sh`로 연다.
-- **세트 점검:** `session-auditor`(Sonnet 5.5, 읽기 전용 도구만)가 세트 상태를 정리해 보고한다.
+- **Ableton 조작:** Ableton을 실제로 조작하는 작업 세션도 Opus 5.6(effort high)로 한다. `scripts/produce.sh`로 연다.
+- **세트 점검:** `session-auditor`(Sonnet 5.6, 읽기 전용 도구만)가 세트 상태를 정리해 보고한다.
 
 ## 규칙
 
@@ -45,17 +45,20 @@ Claude Code가 Ableton Live 12 Suite를 제어하게 하는 프로젝트다(12.4
 8. 레벨을 바꾼 뒤에는 2초 기다려 `get_meters samples=10 interval_ms=300`으로 다시 재고 `avg`를 비교한다.
 9. 스킬 색인(경로는 `.claude/skills/<name>/SKILL.md`):
    - 절차: `beat-sketch`(아이디어→루프), `mix-check`(미터→조정→재측정), `arrange-song`(Session→Arrangement)
-   - 지식: `ableton-compose`(템플릿·이론), `ableton-sound-design`(레시피·`set_device` 형식), `ableton-mix`(게인·EQ·컴프 가이드)
+   - 지식: `ableton-compose`(템플릿·이론), `ableton-sound-design`(레시피·`set_device` 형식), `ableton-instruments`(악기별 파라미터 문서), `ableton-mix`(게인·EQ·컴프 가이드)
+10. 악기 파라미터를 쓰기 전에 그 악기의 문서가 있는지 본다(`device_catalog`의 `guides`, 또는 장치 결과의 `guide`·`chain_guides`). 있으면 `device_catalog guide="<이름>"`으로 읽고 나서 쓴다. 악기를 싣고 바로 `set_device`를 하는 `batch`도 문서를 먼저 읽고 보낸다. 플러그인은 문서의 Configure 목록에 있는 이름이 `get_device`에 없으면 쓰지 않고 사용자에게 Configure를 부탁한다.
+11. Session 클립이나 씬을 실행한 트랙은 그 뒤 Arrangement를 재생하지 않는다(Live의 Back to Arrangement 버튼이 켜진 상태다. 결과의 `arrangement_overridden`이 true다). Arrangement를 들려주기 전에 `set_session_state back_to_arrangement=true`를 부르고 결과의 `arrangement_overridden`이 false인지 본다. 이 호출은 재생 중인 Session 클립을 멈춘다. 사용자가 Session을 듣고 있으면 먼저 묻는다. 화면도 바꾸려면 `view="arrangement"`를 함께 준다. `view`가 오류를 내면 `back_to_arrangement=true`만 다시 보낸다. `lom_set`으로 하지 않는다.
 
 ## 검증 명령
 
 - 오프라인 테스트(Live 없이): `uv run --python 3.11 python -m unittest discover -s remote_script/tests -v`
 - 설치: `bash scripts/install.sh` (Remote Script symlink와 `~/.config/ableton-cc/token` 생성)
 - MCP 서버 테스트: `cd mcp_server && uv run pytest`
-- M4L 장치: `uv run --python 3.11 m4l/gen/build.py` → `uv run --python 3.11 --with pytest pytest m4l/tests`, `node --test m4l/AVRender/js/ m4l/AVSend/js/ m4l/ClaudePanel/js/`
+- M4L 장치: `uv run --python 3.11 m4l/gen/build.py` → `uv run --python 3.11 --with pytest pytest m4l/tests`, `node --test m4l/AVRender/js/ m4l/AVSend/js/ m4l/ClaudePanel/js/ m4l/ClaudeMIDI/js/`
 - 패널 에이전트: `npm --prefix m4l/ClaudePanel/agent run build`, `npm --prefix m4l/ClaudePanel/agent test`. MCP HTTP 모드는 `bash scripts/panel_server.sh`(127.0.0.1:8765, bridge 토큰 인증)
 - Live 연결 확인: `uv run --python 3.11 scripts/probe_live.py` → `docs/api-findings.md`, `docs/probe-results.json`
 - Live smoke(빈 세트에서): `uv run --python 3.11 scripts/smoke_live.py`, `scripts/smoke_compose.py`, `scripts/smoke_sound.py`
+- Phase 7 확인(빈 세트에서): `uv run --python 3.11 scripts/smoke_ext.py --yes`(bridge를 직접 부른다), `uv run --project mcp_server python scripts/smoke_mcp.py --yes`(MCP 도구로 부른다)
 - 카탈로그 생성(Live 열린 상태): `uv run --python 3.11 scripts/dump_device_catalog.py`, `scripts/build_browser_index.py` → `catalog/`
 - Remote Script 코드를 바꾼 뒤에는 Live에서 새 세트를 열면 다시 읽힌다(`config.py`는 Live 재시작 필요).
 - 플러그인: `claude plugin validate .`(`--strict`는 쓰지 않는다. 루트 `CLAUDE.md` 경고 때문에 실패한다), `cd mcp_server && uv run pytest tests/test_plugin.py`

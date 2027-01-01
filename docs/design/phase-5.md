@@ -449,7 +449,7 @@ agent → UI:
   - `paste` 이벤트: `e.target === keyInput`이면 파일은 `preventDefault`만 하고, 글은 브라우저가 넣게 둔다. `insertText`를 부르지 않는다.
   - Cmd+C, Cmd+X: `document.activeElement === keyInput`이면 `clipboard_write`를 보내지 않는다. Cmd+A는 `keyInput.select()`.
   - `drop`: `e.target === keyInput`이면 `preventDefault`만 한다.
-- `key_result`를 받으면 `#keyMsg`에 `message`를 보여 준다. 키 설정은 닫지 않는다.
+- `key_result`를 받으면 `#keyMsg`에 `message`를 보여 준다. 저장에 성공했을 때(`op`이 `set`이고 `ok`가 참이며 마지막으로 보낸 저장 요청의 응답일 때)만 키 설정을 닫는다. 이때 `message`는 입력란 아래 안내 줄에 보여 주고 초점을 메시지 입력란으로 돌린다. 저장 실패와 지우기는 키 설정을 닫지 않는다(2027-01-01 사용자 결정. 그전에는 닫지 않았다).
 - `submit()`(채팅 보내기): 글이 `/sk-[a]nt-[A-Za-z0-9_-]{16,}/`에 맞으면 보내지 않고 hint로 알린다. 입력창은 그대로 둔다. 에이전트의 `prepare()` 검사가 두 번째 막이다.
 
 ### 10.7 안전 규칙

@@ -292,3 +292,166 @@
 - **`security -i`의 종료 코드:** 마지막 명령의 종료 코드를 돌려준다. 같은 항목을 `-U` 없이 다시 더하면 45로 끝난다. 옛 값은 그대로다. 모르는 명령은 1이다. 실패한 명령 뒤에 성공한 명령이 있으면 0이다. 패널은 한 번에 명령 하나만 보내므로 실패를 종료 코드로 알 수 있다.
 - **예외:** `add-generic-password`에 없는 Keychain 파일 경로를 주면 0으로 끝난다. 이때 항목은 로그인 Keychain에 만들어진다. `-i`를 쓰지 않아도 같다. 그래서 `SecurityKeychain.write`는 경로가 Keychain 파일인지 먼저 확인한다. 이 확인 때 시험 항목 둘(`ableton-cc-exp`, `ableton-cc-exp2`)이 로그인 Keychain에 만들어졌고 바로 지웠다. `find-generic-password`와 `delete-generic-password`는 같은 경우에 44로 끝난다.
 - **서비스가 같고 계정이 다른 항목:** `add-generic-password -U`는 계정이 다르면 항목을 새로 만든다. 옛 항목은 고치지 않는다. `find-generic-password -s`는 먼저 만든 항목을 돌려주었다. 나중 항목을 고쳐도 같았다. `delete-generic-password -s`는 한 번에 하나를 지운다. 먼저 만든 항목부터 지워졌고, 다 지운 뒤에는 44다. 그래서 계정이 다른 옛 항목이 있으면 패널의 저장은 `keychain_mismatch`가 된다.
+
+## Phase 7 확인 (2027-01-01, Live 12.4.17, bridge 0.3.0, `scripts/smoke_ext.py` 7 pass / 0 fail / 59 info)
+
+빈 세트에서 기본 실행(A1~A8과 나중에 더한 A4b~A4f, A10)을 했다. 다섯 번 돌렸다. A4b와 A4c의 숫자는 네 번째 실행, A4d~A4f와 A10의 숫자는 다섯 번째 실행의 것이다. `--audio`(A9)와 `--midi`(B1~B5)는 돌리지 않았다. 설계는 `docs/design/phase-7.md` 3.1절이다.
+
+### 재생 위치 (probe를 돌리다 찾은 것)
+
+- 멈춘 상태에서 `session.set {position: 16}`을 쓰면 다음 tick에 `current_song_time`이 16.0으로 읽힌다.
+- 그런데 `Song.start_playing()`은 그 값을 무시하고 0박에서 시작했다. `transport action=play position=16`도 0박에서 시작했다(0.3초 뒤 time=1.39, 템포 120).
+- `Song.start_time`은 재생 시작 자리가 아니다(A10). `lom_set`으로 8.0을 쓰면 8.0으로 읽히지만 `play`는 0박에서 시작했다(0.3초 뒤 time=0.608). 재생하고 멈춘 뒤에는 `start_time`이 0.0으로 돌아가 있었다. 멈춘 상태에서 위치를 써도 `start_time`은 바뀌지 않는다. `start_time`이 8.0인 채로 `play position=20`을 줘도 0박에서 시작했다.
+- `Song.continue_playing()`은 쓴 위치가 아니라 마지막으로 멈춘 자리에서 이어 간다.
+- 재생 중에 `session.set {position: 16}`을 쓰면 그 자리로 뛴다(0.3초 뒤 time=16.597, 템포 60). 통한 방법은 이것 하나다.
+- 그래서 `transport`의 `position`은 설명과 다르게 동작한다. `arrange-song`과 `mix-check` 스킬의 `transport action=play position=0`은 `start_time`이 0일 때만 0박에서 시작한다고 봐야 한다. 12.4.6과 12.4.7에서 0이 아닌 값으로 확인한 기록은 없다.
+- 지금 도구로 되는 방법: `transport action=play` 다음에 `set_session_state position=<박>`.
+- 요청 하나가 0.3~0.4초 걸렸다(쓰기와 읽기 모두). 전에 적은 약 100 ms보다 길다. 까닭은 확인하지 않았다.
+
+### Arrangement 자동화
+
+| 단계 | 결과 |
+|---|---|
+| A1 | `batch` 하나로 됐다: MIDI 트랙 → Operator → 8박 Session 클립 → `set_automation`(`Volume`, linear, norm 0 → 1) → `duplicate_clip_to_arrangement start_beats=16`. `steps_written=32`, `aligned_start=true`. |
+| A2 | **통과.** Session 클립을 실행하지 않고 Arrangement만 재생했다. `Volume`이 18.78박 0.290(−25 dB), 20.79박 0.548(−12 dB), 22.59박 0.806(−1.7 dB)로 커졌다. `automation_state`는 세 번 모두 1이다. 찍힌 박은 값을 읽은 뒤의 위치라서 0.3~0.4박 늦다. |
+| A3 | Session 클립은 `has_envelopes=true`, `automation_envelopes`가 1개(`Envelope`, 경로 없음)다. Arrangement 사본은 `has_envelopes=false`, `automation_envelopes`가 0개다. 사본의 자동화는 클립 엔벨로프로 읽히지 않는다. 그래서 Arrangement의 자동화는 `get_automation`으로 읽을 수 없고 재생해서 값을 봐야 한다. |
+| A4 | 재생 중에 `set_device {"Volume": {"norm": 0.5}}`를 쓰면 `automation_state`가 2가 되고 값이 0.5에 멈춘다. `lom_call`로 그 파라미터의 `re_enable_automation`을 부르면 1로 돌아오고 값이 다시 움직인다(21.19박 0.613, 22.69박 0.806). `Song.re_enable_automation`도 같다. |
+| A4b | Arrangement 자동화가 있는 파라미터에 `set_automation`을 다시 쓰면 자동화가 꺼진다. Session 클립의 엔벨로프를 norm 1 → 0으로 바꿔 썼더니 `align_start`의 쓰기 뒤에 `Volume`이 1.0, `automation_state`가 2가 됐다. 이 상태로 같은 자리(16박)에 다시 복제하고 재생하면 값이 1.0에 멈춰 있다. 그 파라미터의 `re_enable_automation`을 부르면 상태가 1로 돌아오고, 재생하면 값이 0.742 → 0.452 → 0.194로 **작아진다**. 다시 복제한 클립이 그 자리의 자동화를 바꿨다는 뜻이다. 복제 뒤에도 그 자리의 Arrangement 클립은 하나다. |
+| A4c | 16박의 Arrangement 클립을 `delete_clip`으로 지워도 자동화는 남는다. 클립이 없는 상태로 재생했는데 `Volume`이 0.710 → 0.452 → 0.194로 움직였고 `automation_state`는 1이다. Arrangement의 자동화는 클립이 아니라 트랙에 붙어 있다. |
+| A4d | 범위를 줄여 다시 복제하면 옛 자동화가 남는다. 16~24박에 내려가는 자동화가 있는 상태에서 4박짜리 올라가는 클립을 16박에 복제했다. 16~20박은 새 엔벨로프를 따랐고(0.267 → 0.667), 20~24박은 옛 자동화대로 내려갔다(0.323 → 0.161). |
+| A4e | 두 포인트가 같은 값(norm 0.5)인 엔벨로프를 같은 자리에 복제하면 값이 0.5에 멈춘다. `automation_state`는 1이다. 자동화는 남아 있고 값만 묶인다. |
+| A4f | **undo는 복제한 자동화까지 되돌린다.** `batch` 하나(Session 클립 → `set_automation` → 복제) 뒤에 undo를 한 번 하면 Session 클립과 Arrangement 클립이 없어지고, `Volume`의 `automation_state`가 0이 되고, 재생해도 값이 0.4에 멈춰 있다. **`re_enable_automation`은 undo 단계를 따로 만들지 않는다.** 고치기 `batch`(내려가는 엔벨로프 → 복제) 뒤에 `re_enable_automation`을 부르고 undo를 한 번 하면 Session 클립의 엔벨로프와 Arrangement 자동화가 모두 고치기 전(올라감)으로 돌아간다. |
+| A5 | 노트 4개가 든 Arrangement 클립(32~40박) 위에 엔벨로프만 든 Session 클립을 복제하면 노트 클립이 없어진다. 그 범위에는 복제한 클립 하나만 남고 노트는 0개다. |
+
+- `ableton-sound-design` 4절의 "세션 클립을 Arrangement로 복제하면 엔벨로프가 따라간다"는 맞다(A2).
+- 재생하기 전에도 `Volume`의 `automation_state`는 1이었다.
+- 그래서 Arrangement 자동화를 고치는 순서는 "Session 클립에 `set_automation` → 같은 자리에 다시 복제 → 그 파라미터의 `re_enable_automation`"이다. `align_start=false`로 쓰면 덮어쓰기를 피할 수 있는지는 확인하지 않았다.
+- 지금 도구로는 Arrangement 자동화를 골라서 지울 수 없다. 클립을 지워도 남고, 클립 엔벨로프로 읽히지 않아서 `clear_automation`의 대상도 아니다. 놓은 직후라면 undo로 없어진다(A4f). 같은 자리에 평평한 엔벨로프를 복제하면 값이 한 값에 묶인다(A4e). 자동화 자체를 없애는 것은 사용자가 Live에서 한다.
+- 범위를 옮기거나 줄여서 다시 복제하지 않는다. 옛 범위의 자동화가 남는다(A4d).
+
+### 외장 악기 쪽
+
+- **A6 `CC Control`:** `insert_device "CC Control"`이 된다. `class_name`은 `MidiCcControl`, `type`은 `midi_effect`다. 파라미터는 17개다: `Device On`, `Mod Wheel`(처음 표시 0), `Pitch Bend`(0.00), `Pressure`(0), `Custom A`(Off), `Custom B`~`Custom M`(0). Custom 슬롯의 CC 번호를 고르는 파라미터는 목록에 없다.
+- **A7 출력 라우팅:** 악기가 없는 MIDI 트랙의 `output.types`는 다른 MIDI 트랙 이름들과 `No Output`뿐이었다. `category`는 트랙이 4, `No Output`이 6이다. 외부 포트가 없어서 쓰기는 하지 않았다. 이 컴퓨터에서 Track 출력이 켜진 MIDI 포트가 없었던 것으로 보인다. 확인하지 않았다.
+- **A8 `External Instrument`:** `class_name`은 `ProxyInstrumentDevice`, 이름은 `Ext. Instrument`다. 파라미터는 `Device On`, `Input Gain`(0.00 dB)뿐이다. `lom_describe`에 MIDI To나 Audio From에 해당하는 프로퍼티가 없다. 사용자가 장치에서 고른다.
+
+### MCP 변경 확인 (2027-01-01, 설계 6.3절의 M2, M4~M8)
+
+새 MCP 서버 코드를 프로세스 안에서 띄워 MCP 도구로 불렀다. 9 pass / 0 fail / 19 info. 템포 60, 빈 세트, 임시 트랙의 Operator. 확인 스크립트는 레포에 없다(작업 세션의 임시 폴더에 있었다).
+
+이 방식은 Claude Code의 허락 확인, hook, 패널 정책을 지나지 않는다. 그래서 "허락을 묻지 않는다"는 확인하지 못했다. stdio로 띄운 실제 서버, `produce.sh` 세션, 패널에서도 해 보지 않았다.
+
+| 번호 | 결과 |
+|---|---|
+| M2 | 멈춘 채 `transport action=play position=16`: `position`이 `{requested: 16.0, time: 16.30, jumped: true}`이고 0.5초 뒤 17.03이다. 재생 중에 다시 불러도 같다(`time` 16.40, `jumped: true`). |
+| M3 일부 | `transport action=play position=0`: `time` 0.85, `jumped: true`. 위치를 다시 쓰지 않는다. 첫 박이 한 번만 나는지는 듣지 않았다. |
+| M4 | `batch [create_track, transport play]`는 MCP가 거부한다(`ops[1]: 'transport' cannot run inside batch`). 트랙이 생기지 않는다. |
+| M5 | 놓기 `batch`: `re_enable`이 `{before: 1, called: false, automation_state: 1}`이고 재생 값이 커진다(0.23 → 0.48 → 0.74). 고치기 `batch`: `{before: 2, called: true, automation_state: 1}`이고 값이 작아진다(0.77 → 0.52 → 0.26). `param`은 `live_set tracks 4 devices 0 parameters 4`로 온다. |
+| M6 | 믹서 볼륨(`live_set tracks 4 mixer_device volume`)도 M5와 같다. 놓기 0.34 → 0.49 → 0.65, 고치기 `{before: 2, called: true}` 뒤 0.65 → 0.49 → 0.35. `param`이 경로로 온다. |
+| M7 | 멈춘 상태의 `set_device {"Volume": {"norm": 0.5}}`도 자동화를 끈다(`automation_state` 2). `set_device re_enable=["Volume"]`이 `{before: 2, called: true, automation_state: 1}`을 돌려주고 값이 다시 움직인다. `params`와 `re_enable`을 함께 주면 오류다. |
+| M7 `batch` | `batch [set_device re_enable=["Volume"]]`도 된다. bridge에는 `devices.get`으로 나가고, 결과는 단독 호출과 같은 `{path, re_enable: [{before: 2, called: true, automation_state: 1}]}`이다. 트랙 만들기부터 복제까지 넣은 놓기 `batch` 하나도 된다(`re_enable`이 `{before: 1, called: false}`). |
+| M8 | `batch` 없이 `set_automation re_enable=true` → `duplicate_clip_to_arrangement` 순서도 된다. 복제 뒤 `automation_state`가 1이고 재생 값이 새 엔벨로프를 따른다(0.26 → 0.52 → 0.77). |
+
+하지 않은 것: M3의 나머지(Arrangement에서 다른 자리를 눌러 둔 뒤의 `play`, 첫 박을 귀로 듣기). 사용자가 Live에서 해야 한다. M1과 M9는 아래 2차 확인에서 `transport action=undo`로 쟀다. M5의 "허락을 묻지 않는다"도 위 까닭으로 하지 않았다.
+
+### MCP 변경 확인 2차 (2027-01-01, `scripts/smoke_mcp.py`, 19 pass / 0 fail / 8 info)
+
+`uv run --project mcp_server python scripts/smoke_mcp.py --yes`로 돌렸다. 위 표의 M2, M4~M8이 다시 통과했고 아래가 더해졌다.
+
+| 번호 | 결과 |
+|---|---|
+| M1a | `create_track` → `transport action=play position=8` → `stop` 뒤 undo 한 번에 트랙이 없어진다. 재생과 위치 쓰기는 undo 단계를 더하지 않는다. |
+| M1b | `create_track` → 루프를 켰다 끈 뒤 undo 한 번에 트랙이 없어진다. 루프 쓰기는 undo 단계를 더하지 않는다. |
+| M9 | MCP 고치기 `batch`(엔벨로프 다시 쓰기 → 복제)와 그 뒤의 다시 켜기는 undo 한 번에 함께 돌아간다. undo 뒤 재생 값이 그 `batch` 전의 방향으로 움직인다(`automation_state` 1). |
+| M6 추가 | 한 Session 클립에 엔벨로프 둘(Operator `Volume`, 트랙 볼륨)을 쓰고 복제해도 둘 다 따라간다. 하나를 고쳐 다시 복제해도 다른 하나는 그대로다. |
+| M10 | `set_track`으로 볼륨을 쓰면 트랙 볼륨의 자동화가 꺼진다(`automation_state` 2). 고치기 `batch`의 `re_enable`이 다시 켠다. |
+| M11 | `batch [set_automation re_enable=true, create_track]`는 MCP가 보내기 전에 거부한다. |
+| M12 | `simpler_set_sample` 앞뒤로 Simpler의 파라미터 63개는 이름과 순서가 같다. |
+
+### 하지 않은 것
+
+- A7의 쓰기(`set_track_routing`으로 포트와 채널). MIDI 포트의 Track 출력을 켠 뒤 다시 돌린다.
+- A9(오디오 클립의 엔벨로프). 사용자가 오디오 트랙 `CC_EXT_Audio`의 슬롯 0에 `~/.config/ableton-cc/probe/silence_8beats.wav`를 놓고 `--audio`로 돌린다.
+- B1~B5. `Claude MIDI` 장치를 만든 뒤에 한다.
+- 소리. probe는 파라미터 값과 `automation_state`만 본다.
+
+### Claude MIDI 확인 (`scripts/smoke_ext.py --yes --midi`, 13 pass / 0 fail / 67 info)
+
+2027-01-01, Live 12.4.17, 빈 세트. `bash scripts/install.sh`와 `scripts/build_browser_index.py`를 돌린 뒤 실행했다. 소리와 실제로 나간 MIDI는 확인하지 않았다(스크립트는 파라미터 값만 읽는다).
+
+| 단계 | 결과 |
+|---|---|
+| B1 | 생성한 `Claude MIDI.amxd`가 MIDI 트랙에 실린다. `class_name`은 `MxDeviceMidiEffect`이고 파라미터는 41개와 `Device On`이다. 빠진 이름과 남는 이름이 없다 |
+| B1 | `MIDI Monitor`는 `insert_device`로 넣을 수 없다(`Device MIDI Monitor not found`). 브라우저에서 실으면 된다 |
+| B2 | `set_device`로 `CC 1 Num` 74, `CC 1` 64를 쓰면 그대로 읽힌다. 63.6을 쓰면 64로 읽힌다 |
+| B3 | Session 클립의 엔벨로프가 재생 중 `CC 1`을 움직인다(37 → 70 → 102, `automation_state` 1) |
+| B3 | Arrangement로 복제한 클립도 `CC 1`을 움직인다(33 → 70 → 102). Session 클립을 실행한 뒤에는 `back_to_arranger`를 꺼야 Arrangement가 재생된다 |
+| B3 | Session 클립 재생 중 `set_device`로 값을 쓰면 엔벨로프가 멈춘다(`automation_state` 2) |
+| B4 | 멈춘 상태에서 `set_automation`은 첫 포인트 값을 바로 쓴다(0 → 100) |
+| B5 | `Resend`를 1, 0으로 쓰면 그대로 읽힌다 |
+
+`scripts/smoke_mcp.py --yes --midi`는 20 pass / 0 fail / 8 info였다(M5: `Claude MIDI`의 `CC 1`에 `re_enable`을 부르면 상태가 1이라 `called: false`).
+
+확인하지 못한 것: 트랙 출력으로 MIDI 메시지가 실제로 나가는지(`MIDI Monitor`나 하드웨어로 사용자가 본다), Bank와 Program의 전송 순서, 세트를 다시 열 때 저장값을 다시 보내는지.
+
+## Arrangement 넘기기 확인 (2027-01-01, `docs/design/arrange-handover.md`)
+
+아래 표는 고치기 전에 Live 12.4.17, bridge 0.3.0의 빈 세트에서 재현한 것이다.
+
+| 항목 | 확인한 것 |
+|---|---|
+| `Song.back_to_arranger` | Live의 Back to Arrangement 버튼이 켜져 있으면 true다. false를 쓰면 버튼을 누른 것이 된다. true를 쓰면 아무 일도 없다 |
+| 쓴 값이 읽히는 때 | false를 쓰고 같은 tick에 읽으면 true다. 다음 요청에서 false로 읽힌다 |
+| `fire_scene` 뒤 | 실행한 트랙은 멈춘 뒤에도 Arrangement를 재생하지 않는다. `playing_slot_index`가 0이다. 그 트랙의 `Track.back_to_arranger`가 true다. 다른 트랙의 빈 슬롯도 건드린다. 곡의 값도 true가 된다 |
+| `Song.back_to_arranger = false` 뒤 | `transport play position=0`에서 그 트랙의 `playing_slot_index`가 -1이다. 모든 트랙이 돌아온다 |
+| `Track.back_to_arranger = false` | 그 트랙만 돌아온다 |
+| `session.transport stop` | 같은 tick의 결과는 `is_playing: true`다 |
+| `View` | `Song.View`와 `Application.View`의 타입 이름이 모두 `View`다. 그래서 `live_app view`의 기본 요약이 비었고 `focus_view`가 거부됐다. 트랙과 Arrangement 클립의 `view`도 기본 요약이 비었다 |
+
+고친 MCP 서버를 bridge 0.3.0의 Live 12.4.17에 붙여 `smoke_mcp.py --yes`를 돌렸다(2027-01-01, coordinator가 실행). 26 pass / 0 fail / 19 info. H8을 더한 뒤 다시 돌렸다: 31 pass / 0 fail / 19 info. 사용자가 새 세트를 열어 Remote Script를 다시 읽힌 뒤 한 번 더 돌렸다(같은 날, Live 12.4.17): 40 pass / 0 fail / 20 info. `config.py`는 Live를 다시 시작해야 읽히므로 bridge는 버전을 아직 0.3.0으로 알린다. 새 코드가 읽혔는지는 H0이 새 필드와 `live_app view`의 메서드 목록으로 본다.
+
+| 단계 | 옛 bridge(0.3.0) | 다시 읽힌 bridge |
+|---|---|---|
+| H0 | 옛 bridge로 감지했다. `methods`가 빈 목록이다 | 새 코드로 감지했다. `live_app view`의 `methods`는 `available_main_views`, `focus_view`, `hide_view`, `is_view_visible`, `show_view`다 |
+| H1 | 통과. `arrange_sections`와 `transport`의 `arrangement_overridden`이 true이고 경고가 하나씩 있다. `playing_slot_index`는 0이다 | 통과. 옛 bridge와 같다. `get_session_state`, `get_session_overview`, `get_track`의 `arrangement_overridden`도 true다 |
+| H2 | 통과. 두 결과가 false이고 경고가 없다. `playing_slot_index`는 -1이다 | 통과. `get_session_state`와 `get_track`은 false다. `get_session_overview`에는 키가 없다(true일 때만 넣는다) |
+| H3 | a=1, b=1. `back_to_arrangement`는 undo 단계를 더하지 않는다. 부르기 전에 버튼은 켜져 있었다 | a=1, b=1, c=1. `back_to_arrangement`와 뷰 쓰기 모두 undo 단계를 더하지 않는다 |
+| H4 | 재생 중에 돌려놓으면 `arrangement_overridden`이 false, `playing_slot_index`가 -1이 된다. 재생은 이어진다(`is_playing` true, 1.60 → 2.21박) | 같다. `arrangement_overridden`이 false, `playing_slot_index`가 -1이 되고 재생은 이어진다(1.59 → 2.30박) |
+| H5 | 통과. `lom_set`의 `value`가 false이고 `note`가 있다. 0을 주면 `is a bool` 오류다 | 통과. `value`가 false이고 `note`가 있다. 0을 주면 받아들인다 |
+| H6 | 통과. `needs a newer ClaudeBridge` 오류가 나온다 | 통과. `view`를 `arrangement`, `arrangement`(이미 그 화면), `session`, `session` 순으로 주면 결과의 `view`가 그대로 따라온다. 경고는 없다 |
+| H7 | 대상이 아님 | 통과. `live_app view`는 `focused_document_view`와 `browse_mode`, 트랙의 `view`는 `device_insert_mode`와 `is_collapsed`, 클립의 `view`는 `grid_is_triplet`과 `grid_quantization`, 장치의 `view`는 `is_collapsed`를 요약으로 돌려준다. `available_main_views`는 `Browser`, `Arranger`, `Session`, `Detail`, `Detail/Clip`, `Detail/DeviceChain`이다. `scroll_view`는 거부된다(`method not allowed: View.scroll_view`) |
+| H8 | 통과(둘째 실행). `get_automation`과 `clear_automation`(param, all)에 `note`가 붙는다. `set_automation`은 보내기 전에 거부되고, 앞뒤의 값(0.2)과 `automation_state`(0)가 같다 | 통과. 다섯 판정이 옛 bridge와 같다 |
+| H9 | 통과. `stop`의 `is_playing`이 false다. 다시 읽은 `play`는 true다 | 통과. 옛 bridge와 같다 |
+
+Arrangement 클립에 엔벨로프 도구를 쓸 때(2027-01-01, coordinator가 Live에서 실행. 12.4.17, bridge 0.3.0). Session 클립에 엔벨로프 둘(믹서 볼륨, Operator `Filter Freq`)을 쓰고 `arrange_sections`로 놓은 뒤 그 Arrangement 클립에 불렀다.
+
+- `set_automation`: Live의 `RuntimeError: Not a session clip or parameter belongs to another track.`가 그대로 나온다. 사용자가 본 오류의 다른 후보다.
+- `get_automation`: `exists: false`다. 자동화는 따라갔는데(A2, A3) 없다고 읽힌다.
+- `clear_automation`(`param`, `all`): `exists_after: false`다. 지운 것이 없는데 지운 것처럼 읽힌다.
+
+고친 뒤에는 `set_automation`을 쓰기 전에 거부하고, 나머지 둘의 결과에 `note`를 붙인다.
+
+다시 읽힌 bridge에서의 회귀 확인(2027-01-01, coordinator가 실행. 빈 세트, 끝난 뒤 트랙 4개·씬 8개·템포 120 그대로):
+
+- `smoke_live.py`: 31 pass / 0 fail.
+- `smoke_sound.py`: 32 pass / 0 fail / 11 info. 15e에서 bridge가 Arrangement 클립의 엔벨로프 쓰기를 값을 바꾸기 전에 거부한다(`Nothing was changed.`).
+- Remote Script를 다시 읽힌 시각 뒤로 Live의 `Log.txt`에 `Traceback`과 `RemoteScriptError`가 0건이다.
+
+코드를 읽고 찾은 것(Live에서 재지 않았다): bridge 0.3.0의 `set_envelope`는 `align_start`의 첫 값을 파라미터에 쓴 다음에 엔벨로프를 만든다. 그래서 Arrangement 클립에서 거부돼도 첫 값은 쓰였다. 값을 쓰면 Arrangement 자동화가 꺼진다(A4b). MCP 서버와 bridge가 쓰기 전에 거부하게 고쳤다. bridge 0.3.0에 붙으면 `batch` 안의 `set_automation`은 아직 막히지 않는다. H8이 앞뒤 값이 같은지 판정한다.
+
+설계 10절의 항목.
+
+| 번호 | 항목 | 결과 |
+|---|---|---|
+| 1 | 사용자가 본 오류가 재현한 것과 같은지 | 하지 않음. 사용자가 `produce.sh`에서 본다 |
+| 2 | `fire_clip`만으로 곡의 값이 true가 되는지 | 된다. H1과, coordinator가 BridgeClient로 따로 부른 확인에서 봤다 |
+| 3 | 재생 중에 돌려놓을 때의 동작 | Session 클립이 멈추고 재생은 이어진다(H4). 소리는 확인하지 않았다 |
+| 4 | 돌려놓기와 뷰 쓰기의 undo 단계 | 돌려놓기는 더하지 않는다(H3). 뷰 쓰기는 하지 않음 |
+| 5 | `focus_view`가 메인 화면을 바꾸는지 | 하지 않음(H6, 사용자의 눈) |
+| 6 | `is_view_visible`, `available_main_views`의 호출과 반환 | 하지 않음(H7) |
+| 7 | `Track.View`, `Clip.View`, `Device.View`의 멤버 | 하지 않음(H7) |
+| 8 | `play`, `continue`, `stop_all_clips`의 같은 tick 결과 | 하지 않음. H9는 다시 읽은 `play` 결과만 찍으므로 낡았는지는 알 수 없다 |
+| 9 | 새 인자가 허락을 묻지 않는지 | 하지 않음. 사용자가 본다 |
+| 10 | 그룹 트랙의 `Track.back_to_arranger` | 하지 않음 |
+| 11 | 옛 bridge의 `lom.get props=["focused_document_view"]` | 쓰지 않으므로 하지 않음 |
+| 12 | Claude Code가 설명을 자르는 길이 | 문서(`code.claude.com/docs/en/mcp`)에서 확인했다. v2.1.296부터 서버 `instructions`와 처음부터 실리는 도구의 설명은 4,096자, 도구 검색으로 싣는 설명은 16,384자다. 그 전에는 2,048자였다. 테스트는 설계대로 2,048자로 묶어 둔다 |

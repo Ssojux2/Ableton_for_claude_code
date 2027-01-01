@@ -3,6 +3,9 @@
 Safety model: names starting with "_" and listener members are rejected everywhere. Public
 properties may be read and written (Live itself refuses invalid writes). Methods can only be
 called when they are in CALL_ALLOWLIST, which also says how each argument is converted.
+
+lom.set returns the property as read in the same tick; Live applies some writes a tick later
+(back_to_arranger, loop), so clients read again in a later request.
 """
 
 import math
@@ -26,7 +29,8 @@ SUMMARY_PROPS = {
     "Device": "name class_name class_display_name type is_active can_have_chains can_have_drum_pads",
     "DeviceParameter": ("name original_name value min max default_value is_quantized is_enabled display_value "
                         "state automation_state"),
-    "View": "selected_track selected_scene detail_clip highlighted_clip_slot selected_parameter",
+    "SongView": "selected_track selected_scene detail_clip highlighted_clip_slot selected_parameter",
+    "AppView": "focused_document_view browse_mode",
     "Chain": "name mute solo color_index is_auto_colored",
     "DrumPad": "note name mute solo",
     "DrumChain": "name mute solo in_note out_note choke_group",
@@ -44,7 +48,9 @@ CALL_ALLOWLIST = {
         "trigger_session_record": (), "re_enable_automation": (),
         "find_device_position": ("obj", "obj", "int"),
     },
-    "View": {"select_device": ("obj",)},
+    "SongView": {"select_device": ("obj",)},
+    "AppView": {"focus_view": ("str",), "show_view": ("str",), "hide_view": ("str",),
+                "is_view_visible": ("str",), "available_main_views": ()},
     "Track": {
         "insert_device": ("str", "int"), "delete_device": ("int",), "create_midi_clip": ("float", "float"),
         "create_audio_clip": ("str", "float"), "create_take_lane": (), "delete_clip": ("obj",),
@@ -72,11 +78,26 @@ CALL_ALLOWLIST = {
     "Application": {"get_version_string": (), "show_message": ("str",)},
 }
 
+# Five Live classes are all named "View". Only the two whose members docs/probe-results.json lists get a table
+# entry; the others (Track.View, Clip.View, Device.View) fall through to the dir() summary and have no methods.
+VIEW_KINDS = (("AppView", "focused_document_view"), ("SongView", "selected_track"))
+
 MAX_DESCRIBE_PROPS = 64
+
+
+def _view_kind(obj):
+    members = dir(obj)
+    for kind, marker in VIEW_KINDS:
+        if marker in members:
+            return kind
+    return None
 
 
 def _kinds(obj):
     name = lom_path.type_name(obj)
+    if name == "View":
+        kind = _view_kind(obj)
+        return [kind] if kind else []
     kinds = [name]
     if name == "DrumChain":
         kinds.append("Chain")
@@ -220,7 +241,10 @@ def register(dispatcher, surface, logger):
                 raise invalid("value: '%s' holds an object; pass its LOM path" % prop)
             value = common.resolve_path(song, value)
         elif isinstance(current, bool) and not isinstance(value, bool):
-            raise invalid("value: '%s' is a bool" % prop)
+            if isinstance(value, int) and value in (0, 1):  # Max writes bools as 0 and 1
+                value = bool(value)
+            else:
+                raise invalid("value: '%s' is a bool; pass true or false" % prop)
         setattr(obj, prop, value)
         return {"path": path, "prop": prop, "value": to_json(getattr(obj, prop), song)}
 

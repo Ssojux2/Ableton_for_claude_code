@@ -1,6 +1,6 @@
 {
   "name": "ableton-cc",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Control Ableton Live 12 from Claude Code through the ClaudeBridge Remote Script.",
   "author": { "name": "ssojux2" },
   "license": "MIT",
