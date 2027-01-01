@@ -30,6 +30,14 @@ def catalog_dir(tmp_path: Path, monkeypatch) -> Path:
 
 
 @pytest.fixture(autouse=True)
+def local_index(tmp_path: Path, monkeypatch) -> Path:
+    """Where the user's own browser index would be (no file yet), so tests never read the developer's real one."""
+    path = tmp_path / "local" / "browser_index.json"
+    monkeypatch.setenv("ABLETON_CC_LOCAL_INDEX", str(path))
+    return path
+
+
+@pytest.fixture(autouse=True)
 def skills_dir(tmp_path: Path, monkeypatch) -> Path:
     """An empty skills folder per test, so the repo's instrument guides never leak into tool results."""
     path = tmp_path / "skills"

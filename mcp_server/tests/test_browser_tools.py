@@ -60,6 +60,20 @@ async def test_index_hit_sends_nothing(client, fake_bridge, index_file):
                              "path": ["Utility"], "kind": "device"}]
     assert out["index"]["items"] == 2 and out["index"]["generated_at"] == INDEX["generated_at"]
     assert isinstance(out["index"]["age_days"], float)
+    assert out["index"]["file"] == "public" and "older_than_public" not in out["index"]
+
+
+async def test_local_index_is_searched_instead_of_the_public_one(client, fake_bridge, index_file, local_index):
+    mine = {"name": "Invented Lead.adg", "uri": "query:UserLibrary#Presets:Invented%20Lead.adg", "root": "user_library",
+            "path": ["Presets", "Invented Lead.adg"], "kind": "rack", "loadable": True, "folder": False,
+            "device": False}
+    local_index.parent.mkdir()
+    local_index.write_text(json.dumps(dict(INDEX, generated_at="2026-10-19T10:00:00Z", items=[mine])),
+                           encoding="utf-8")
+    out = await search(client, query="invented lead")
+    assert fake_bridge.requests == []
+    assert [i["root"] for i in out["items"]] == ["user_library"]
+    assert out["index"]["file"] == "local" and out["index"]["older_than_public"] is True
 
 
 async def test_index_miss_falls_back_to_live_once(client, fake_bridge, index_file):
