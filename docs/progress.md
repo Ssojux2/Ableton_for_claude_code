@@ -373,7 +373,7 @@
 - 버전: MCP 서버와 플러그인은 0.3.0 그대로다. 0.3.0이 아직 나가지 않았고 같은 PR로 나간다. bridge만 0.3.1이다.
 - 보완: Arrangement 클립의 `set_automation`은 MCP 서버와 bridge가 쓰기 전에 거부하고 할 일을 알려 준다. 전에는 거부되기 전에 파라미터 값이 바뀌었다. `batch` 안에서는 다시 읽힌 bridge만 막는다. `get_automation`과 `clear_automation`의 결과에는 `note`가 붙는다.
 - 확인: 오프라인 테스트. Live 12.4.17, bridge 0.3.0에서 `smoke_mcp.py --yes` 31 pass / 0 fail / 19 info(H8을 더하기 전 실행은 26 pass). 결과는 `docs/api-findings.md`의 "Arrangement 넘기기 확인".
+- 다시 읽힌 bridge에서 확인(2027-01-01, 사용자가 새 세트를 연 뒤): `smoke_mcp.py --yes` 40 pass / 0 fail / 20 info(H6 화면 전환, H7 `View` 구별, bool 0, 새 상태 필드 포함). `smoke_live.py` 31 pass / 0 fail, `smoke_sound.py` 32 pass / 0 fail / 11 info. 그 뒤 Live 로그에 `Traceback` 0건. bridge는 Live를 다시 시작하기 전까지 버전을 0.3.0으로 알린다.
 - 하지 않음:
-  - 새 세트를 열어 Remote Script를 다시 읽힌 뒤 H6, H7과 H1·H2·H3·H5의 새 bridge 쪽. `smoke_live.py`와 `smoke_sound.py`의 회귀 확인도 이때 한다.
   - 사용자 확인: `scripts/produce.sh` 세션과 패널에서 `lom_*` 없이, 허락을 묻지 않고 Arrangement로 넘어가는지. 처음 보고한 오류가 다시 나는지. Session을 듣는 중에 모델이 먼저 묻는지.
 - 위 확인이 끝나기 전에는 보고한 오류를 고쳤다고 보지 않는다.
