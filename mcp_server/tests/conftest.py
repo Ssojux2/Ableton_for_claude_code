@@ -13,6 +13,7 @@ from ableton_cc.bridge_client import BridgeClient  # noqa: E402
 from ableton_cc.server import create_server  # noqa: E402
 
 TOKEN = "test-token-123"
+ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
@@ -30,8 +31,16 @@ def catalog_dir(tmp_path: Path, monkeypatch) -> Path:
 
 
 @pytest.fixture(autouse=True)
+def local_index(tmp_path: Path, monkeypatch) -> Path:
+    """Where the user's own browser index would be (no file yet), so tests never read the developer's real one."""
+    path = tmp_path / "local" / "browser_index.json"
+    monkeypatch.setenv("ABLETON_CC_LOCAL_INDEX", str(path))
+    return path
+
+
+@pytest.fixture(autouse=True)
 def skills_dir(tmp_path: Path, monkeypatch) -> Path:
-    """An empty skills folder per test, so the repo's instrument guides never leak into tool results."""
+    """An empty skills folder per test, so the repo's device guides never leak into tool results."""
     path = tmp_path / "skills"
     path.mkdir()
     monkeypatch.setenv("ABLETON_CC_SKILLS_DIR", str(path))
@@ -79,3 +88,20 @@ def server(fake_bridge, token_file):
 async def client(server):
     async with Client(server) as c:
         yield c
+
+
+@pytest.fixture(scope="session")
+def bridge():
+    """ClaudeBridge.handlers.common: the code that reads a recipe's values in Live."""
+    before, path = set(sys.modules), list(sys.path)
+    sys.path[:0] = [str(ROOT / "remote_script"), str(ROOT / "remote_script" / "tests")]
+    try:
+        import fake_live  # noqa: F401  (installs the Live / _Framework stubs)
+        from ClaudeBridge.handlers import common
+
+        return common
+    finally:
+        sys.path[:] = path
+        for name in set(sys.modules) - before:
+            if name.split(".")[0] in ("fake_live", "ClaudeBridge", "Live", "_Framework"):
+                del sys.modules[name]

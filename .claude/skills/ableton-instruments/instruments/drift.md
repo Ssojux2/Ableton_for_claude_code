@@ -3,9 +3,9 @@
 ## 식별
 - 키: `Drift`
 - 종류: live
-- 버전: Live 12.4.6(파라미터 이름과 범위는 `catalog/devices.json` 기준, 66개)
+- 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 66개)
 - 출처: Ableton Live 12 Reference Manual, "Live Instrument Reference" 32.3 Drift(32.3.1~32.3.7), https://www.ableton.com/en/live-manual/12/live-instrument-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 신호 흐름
 오실레이터 두 개와 노이즈가 소리를 만든다. 셋은 믹서에서 게인을 정하고, 각자 필터로 갈지 필터를 건너뛸지 고른다. 필터는 로우패스 하나와 하이패스 하나다. Env 1이 음량을 만든다. Env 2(또는 Cycling Envelope), LFO, 음높이, 벨로시티 같은 소스가 오실레이터의 음정, 오실레이터 1의 Shape, 로우패스 컷오프, 그리고 Mod 영역의 세 대상을 움직인다. 변조의 양은 LOM에 있지만, 어떤 소스를 쓰는지는 LOM 파라미터가 아니다. 처음 실으면 오실레이터 1은 Saw, 오실레이터 2는 한 옥타브 아래 Sine이고 노이즈 게인은 -inf dB다.
@@ -36,13 +36,13 @@
 | 음량 엔벨로프 | `Env 1 Attack`, `Env 1 Decay`, `Env 1 Sustain`, `Env 1 Release` | Attack 0~1 (0 ms~60 s), Decay 0~1 (5 ms~60 s), Sustain 0~1 (0~100 %), Release 0~1 (10 ms~60 s) | 음량의 어택, 디케이, 유지 레벨, 릴리스 |
 | 변조용 엔벨로프 | `Env 2 Attack`, `Env 2 Decay`, `Env 2 Sustain`, `Env 2 Release` | Env 1과 같다 | 음량에는 이어져 있지 않다. 변조 소스로만 쓴다 |
 | Env 2를 반복 엔벨로프로 바꾸기 | `Env 2 Cyc On` | Env, Cyc | Cyc면 Env 2 자리에 Cycling Envelope가 온다. 음마다 다시 시작하는 LFO처럼 움직인다 |
-| 반복 엔벨로프의 속도 단위 | `Cyc Env Time Mode` | Freq, Time, Ratio, Sync | 속도를 Hz, 시간, 음높이에 대한 비율, 박자 중 무엇으로 정할지 |
-| 반복 엔벨로프의 속도 | `Cyc Env Rate`, `Cyc Env Time`, `Cyc Env Ratio`, `Cyc Env Synced` | 0~1 (0.17 Hz~1.70 kHz), 0~1 (100 ms~60 s), 0~1 (0.25~16), 0~21 (8~1/64) | Time Mode에서 고른 단위의 파라미터만 듣는다 |
+| 반복 엔벨로프의 속도 단위 | `Cyc Env Mode` | Freq, Time, Ratio, Sync | 속도를 Hz, 시간, 음높이에 대한 비율, 박자 중 무엇으로 정할지 |
+| 반복 엔벨로프의 속도 | `Cyc Env Rate`, `Cyc Env Time`, `Cyc Env Ratio`, `Cyc Env Synced` | 0~1 (0.17 Hz~1.70 kHz), 0~1 (100 ms~60 s), 0~1 (0.25~16), 0~21 (8~1/64) | `Cyc Env Mode`에서 고른 단위의 파라미터만 듣는다 |
 | 반복 엔벨로프의 모양 | `Cyc Env Tilt`, `Cyc Env Hold` | 0~1 | Tilt는 꼭짓점의 위치를 앞뒤로 옮긴다. Hold는 꼭대기에 머무는 길이다 |
 | LFO 파형 | `LFO Wave` | Sine, Triangle, Saw Up, Saw Down, Square, Sample & Hold, Wander, Linear Env, Exponential Env | Wander는 무작위 값 사이를 부드럽게 잇는다. 두 Env는 한 번만 내려가는 엔벨로프다 |
-| LFO의 속도 단위 | `LFO Time Mode` | Freq, Time, Ratio, Sync | 반복 엔벨로프의 Time Mode와 같은 뜻 |
-| LFO 속도 | `LFO Rate`, `LFO Time`, `LFO Ratio`, `LFO Synced` | 0~1 (0.17 Hz~1.70 kHz), 0~1 (100 ms~60 s), 0~1 (0.25~16), 0~21 (8~1/64) | Time Mode에서 고른 단위의 파라미터만 듣는다. Ratio로 음정을 변조하면 FM 소리가 난다 |
-| LFO 깊이 | `LFO Amt` | 0~1 (0~100 %) | LFO 전체의 세기 |
+| LFO의 속도 단위 | `LFO Mode` | Freq, Time, Ratio, Sync | `Cyc Env Mode`와 같은 뜻 |
+| LFO 속도 | `LFO Freq`, `LFO Time`, `LFO Ratio`, `LFO Synced` | 0~1 (0.17 Hz~1.70 kHz), 0~1 (100 ms~60 s), 0~1 (0.25~16), 0~21 (8~1/64) | `LFO Mode`에서 고른 단위의 파라미터만 듣는다. Ratio로 음정을 변조하면 FM 소리가 난다 |
+| LFO 깊이 | `LFO Amount` | 0~1 (0~100 %) | LFO 전체의 세기 |
 | LFO 깊이를 변조하는 양 | `LFO Mod Amt` | 0~1 (-100~100 %, raw 0.5가 0 %) | 고른 소스가 LFO의 깊이를 움직이는 양 |
 | 음마다 LFO 다시 시작 | `LFO Retrig On` | Off/On | 켜면 음마다 LFO가 같은 위치에서 시작한다 |
 | Mod 영역의 변조량 | `Mod Matrix Amt 1`, `Mod Matrix Amt 2`, `Mod Matrix Amt 3` | 0~1 (-100~100 %, raw 0.5가 0 %, 0.75가 9.9 %) | Mod 영역 세 칸의 양. 칸마다 소스와 대상은 따로 고른다 |
@@ -62,10 +62,17 @@
 - 어택이 둘이다. `Env 1 Attack`이 음량의 어택이다. `Env 2 Attack`은 변조용이라서, 바꿔도 음량은 그대로다. "어택을 느리게"는 `Env 1 Attack`이다.
 - Amt로 끝나는 변조량은 raw 0.5가 0 %다. raw 0은 꺼짐이 아니라 -100 %다. 가운데 부근이 촘촘해서 raw 0.75가 9.9 %밖에 안 된다. `{"text": "40 %"}`처럼 쓴다.
 - `LP Mod Amt 1`은 양만 정한다. 무엇이 컷오프를 움직이는지는 장치 화면의 소스가 정한다. 처음 실은 상태에서는 `LP Mod Amt 1`이 80 %이고, 소스는 Env 2로 짐작한다 [미검증].
-- 속도 파라미터가 넷씩 있다. `LFO Time Mode`가 Freq면 `LFO Rate`만, Time이면 `LFO Time`만, Ratio면 `LFO Ratio`만, Sync면 `LFO Synced`만 듣는다. Cycling Envelope도 같다.
-- `LFO Amt`는 LFO의 세기이고 `LFO Mod Amt`는 다른 소스가 그 세기를 움직이는 양이다.
+- 속도 파라미터가 넷씩 있다. `LFO Mode`가 Freq면 `LFO Freq`만, Time이면 `LFO Time`만, Ratio면 `LFO Ratio`만, Sync면 `LFO Synced`만 듣는다. Cycling Envelope도 `Cyc Env Mode`에 따라 하나만 듣는다. Hz 속도의 이름은 서로 다르다. LFO는 `LFO Freq`이고 Cycling Envelope는 `Cyc Env Rate`다.
+- `LFO Amount`는 LFO의 세기이고 `LFO Mod Amt`는 다른 소스가 그 세기를 움직이는 양이다.
 - `Spread`는 Stereo 모드에서만, `Thickness`는 Mono 모드에서만, `Strength`는 Unison 모드에서만 듣는다. 모드는 LOM 파라미터가 아니다. Operator의 `Spread`와 이름은 같지만 조건이 다르다.
 - `Osc Retrig On`은 오실레이터의 위상을, `LFO Retrig On`은 LFO를 다시 시작한다.
+
+Live 12.4.6까지의 이름(옛 이름 → 새 이름). 옛 이름이 거부되지 않고 비슷한 이름에 들어갈 수 있다. `LFO Rate`를 쓰면 `LFO Ratio`가 바뀐다 [미검증].
+
+- `LFO Time Mode` → `LFO Mode`
+- `LFO Rate` → `LFO Freq`
+- `LFO Amt` → `LFO Amount`
+- `Cyc Env Time Mode` → `Cyc Env Mode`
 
 ## 레시피
 아래 값은 매뉴얼과 파라미터 범위로 만든 것이다. 소리는 Live에서 확인하지 않았다 [미검증]. 변조 소스는 처음 실은 상태 그대로라고 보고 썼다.

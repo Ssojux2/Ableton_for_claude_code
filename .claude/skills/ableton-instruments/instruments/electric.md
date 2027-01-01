@@ -3,9 +3,9 @@
 ## 식별
 - 키: `LoungeLizard`
 - 종류: live
-- 버전: Live 12.4.6(파라미터 이름과 범위는 `catalog/devices.json` 기준, 34개)
+- 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 34개)
 - 출처: Ableton Live 12 Reference Manual, "Live Instrument Reference" 32.5 Electric(32.5.1~32.5.5), https://www.ableton.com/en/live-manual/12/live-instrument-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 신호 흐름
 일렉트릭 피아노의 물리 모델이다. 오실레이터, 필터, 음량 엔벨로프가 없다. 건반을 누르면 해머가 포크를 친다. 포크는 두 부분이다. Tine은 해머가 직접 치는 쪽이고, Tone은 음높이에 맞춘 쇠 공명체다. 포크의 떨림을 픽업이 받아서 키우고 출력으로 보낸다. 픽업에 들어가는 신호가 크거나 픽업이 Tine에 가까우면 소리가 찌그러진다. 건반을 누르고 있으면 포크는 혼자 오래 울리다가 잦아든다. 건반을 떼면 댐퍼가 포크에 닿아서 소리를 빨리 멈춘다. 해머가 칠 때와 댐퍼가 닿고 떨어질 때 나는 잡음도 따로 더해진다. 장치 화면은 Hammer, Fork, Damper/Pickup, Global 네 영역이다. LOM 이름에서는 `M`과 `Noise`로 시작하는 것이 Hammer, `F`가 Fork, `P`와 `Pickup`이 픽업, `Damp`가 댐퍼다. 처음 실으면 픽업은 R이고 대부분의 값이 50 %다.

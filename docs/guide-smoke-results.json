@@ -1,0 +1,2472 @@
+{
+ "live_version": "12.4.17",
+ "bridge_version": "0.3.0",
+ "run_at": "2027-01-01T20:02:04",
+ "counts": {
+  "pass": 447,
+  "fail": 0,
+  "info": 45
+ },
+ "results": [
+  {
+   "status": "pass",
+   "name": "D1 analog",
+   "evidence": "insert_device: name='Analog' class_name=UltraAnalog class_display_name='Analog' guide=analog"
+  },
+  {
+   "status": "pass",
+   "name": "D2 analog",
+   "evidence": "172 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 analog 1 (모노 서브 베이스)",
+   "evidence": "OSC1 Shape=Sine, OSC2 On/Off=Off, Octave=-1, Voices=Mono, F1 Drive=Off, F1 Freq < Env=0.00, AEG1 Sustain=1.00, AEG1 Rel=100 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 analog 2 (플럭)",
+   "evidence": "F1 Freq=400, F1 Resonance=30 %, F1 Freq < Env=8.00, FEG1 Decay=250 ms, FEG1 Sustain=0.00, AEG1 Decay=400 ms, AEG1 Sustain=0.00, AEG1 Rel=150 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 analog 3 (느린 패드)",
+   "evidence": "OSC2 Detune=0.10, AEG1 Attack=800 ms, AEG1 Sustain=0.80, AEG1 Rel=2.00 s, F1 Freq=2.0k, F1 Freq < Env=0.00, LFO1 On/Off=On, LFO1 Speed=0.5 Hz, F1 Freq < LFO=0.50"
+  },
+  {
+   "status": "pass",
+   "name": "D3 analog 4 (필터 두 개를 한 줄로)",
+   "evidence": "F2 On/Off=On, AMP2 On/Off=On, AMP1 On/Off=Off, F1 Type=High-pass 12dB/oct, F1 Freq=200, F1 Freq < Env=0.00, F2 Type=Low-pass 24dB/oct, F2 Freq=2.0k, F2 Freq < Env=0.00"
+  },
+  {
+   "status": "pass",
+   "name": "D1 collision",
+   "evidence": "insert_device: name='Collision' class_name=Collision class_display_name='Collision' guide=collision"
+  },
+  {
+   "status": "pass",
+   "name": "D2 collision",
+   "evidence": "140 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 collision 1 (마림바)",
+   "evidence": "Res 1 Type=Marimba, Res 1 Material=-40.00, Res 1 Decay=900 ms, Mallet Stiffness=40 %, Res 2 On/Off=On, Res 2 Type=Tube, Res 2 Decay=500 ms, Res 2 Volume=-12 dB, Volume=-6.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 collision 2 (금속 벨)",
+   "evidence": "Res 1 Material=60.00, Res 1 Decay=4.00 s, Res 1 Brightness=30 %, Res 1 Tune=+12 st, Mallet Stiffness=85 %, Volume=-9.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 collision 3 (북)",
+   "evidence": "Res 1 Type=Membrane, Res 1 Tune=-12 st, Res 1 Decay=400 ms, Res 1 Material=-30.00, Res 1 Hit=20 %, Res 1 Pitch Env.=30 %, Res 1 Pitch Env. Time=80 ms, Mallet Noise Amount=70 %, Mallet Volume < Vel=50 %, Volume=-6.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 collision 4 (문지르는 소리)",
+   "evidence": "Mallet On/Off=Off, Noise On/Off=On, Noise Volume=-24 dB, Noise Filter Type=BP, Noise Filter Freq=2.0 kHz, Noise Attack=1.00 s, Noise Sustain=80.00, Noise Release=1.50 s, Res 1 Material=50.00, Res 1 Decay=3.00 s, Res 1 Off Decay=30 %, Volume=-12 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D1 drift",
+   "evidence": "insert_device: name='Drift' class_name=Drift class_display_name='Drift' guide=drift"
+  },
+  {
+   "status": "pass",
+   "name": "D2 drift",
+   "evidence": "66 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 drift 1 (사인 서브 베이스)",
+   "evidence": "Osc 1 Wave=Sine, Osc 1 Oct=-1 , Osc 2 On=Off, Noise On=Off, LP Freq=500 Hz, LP Mod Amt 1=-0.0 %, LP Mod Amt 2=-0.0 %, Env 1 Sustain=100 %, Env 1 Release=100 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 drift 2 (플럭)",
+   "evidence": "Osc 1 Wave=Saw, LP Type=II, LP Freq=300 Hz, LP Res=0.30 , LP Mod Amt 1=60 %, Env 2 Decay=250 ms, Env 2 Sustain=0.0 %, Env 1 Decay=400 ms, Env 1 Sustain=0.0 %, Env 1 Release=150 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 drift 3 (느린 패드)",
+   "evidence": "Osc 1 Wave=Saw, Osc 2 Wave=Saw, Osc 2 Oct=0 , Env 1 Attack=800 ms, Env 1 Sustain=80 %, Env 1 Release=2.00 s, LP Freq=2.00 kHz, Drift=20 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 drift 4 (거친 베이스)",
+   "evidence": "Osc 1 Wave=Saturated, Osc 1 Oct=-1 , Osc 1 Gain=3.0 dB, LP Type=I, LP Freq=800 Hz, LP Res=0.40 , Volume=-9.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D1 drum-rack",
+   "evidence": "insert_device: name='Drum Rack' class_name=DrumGroupDevice class_display_name='Drum Rack' guide=drum-rack"
+  },
+  {
+   "status": "pass",
+   "name": "D2 drum-rack",
+   "evidence": "17 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "R drum-rack 1 (킷을 싣고 패드 읽기)",
+   "evidence": "2 ops: load_browser_item, get_device"
+  },
+  {
+   "status": "info",
+   "name": "R drum-rack 1 (킷을 싣고 패드 읽기): read back",
+   "evidence": "16 chains [\"Rimshot: ['Rimshot']\", \"Snaredrum: ['Snaredrum']\", \"Handclap: ['Handclap']\", \"Conga Lo: ['Conga Lo']\"]; chain_guides []; notes of the first pads [36, 37, 38, 39]"
+  },
+  {
+   "status": "pass",
+   "name": "R drum-rack 2 (패드마다 음량 맞추기)",
+   "evidence": "2 ops: set_chain, set_chain"
+  },
+  {
+   "status": "info",
+   "name": "R drum-rack 2 (패드마다 음량 맞추기): read back",
+   "evidence": "16 chains [\"Rimshot: ['Rimshot']\", \"Snaredrum: ['Snaredrum']\", \"Handclap: ['Handclap']\", \"Conga Lo: ['Conga Lo']\"]; chain_guides []; notes of the first pads [36, 37, 38, 39]"
+  },
+  {
+   "status": "pass",
+   "name": "R drum-rack 3 (한 패드에만 이펙트 걸기)",
+   "evidence": "1 ops: insert_device"
+  },
+  {
+   "status": "info",
+   "name": "R drum-rack 3 (한 패드에만 이펙트 걸기): read back",
+   "evidence": "16 chains [\"Rimshot: ['Rimshot']\", \"Snaredrum: ['Snaredrum', 'Saturator']\", \"Handclap: ['Handclap']\", \"Conga Lo: ['Conga Lo']\"]; chain_guides []; notes of the first pads [36, 37, 38, 39]"
+  },
+  {
+   "status": "pass",
+   "name": "D1 drum-sampler",
+   "evidence": "load_browser_item: name='Drum Sampler' class_name=DrumCell class_display_name='Drum Sampler' guide=drum-sampler"
+  },
+  {
+   "status": "pass",
+   "name": "D2 drum-sampler",
+   "evidence": "40 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 drum-sampler 1 (킥에 저음 더하기)",
+   "evidence": "FX On=On, FX Type=Sub Osc, Sub Amt=50 %, Sub Freq=50.0 Hz, Decay=400 ms, Filter Type=Low-Pass 12dB, Filter Freq=8.00 kHz"
+  },
+  {
+   "status": "pass",
+   "name": "D3 drum-sampler 2 (탐이나 킥에 떨어지는 음정)",
+   "evidence": "FX On=On, FX Type=Pitch Env, Pitch Env Amt=40 %, Pitch Env Decay=60.0 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 drum-sampler 3 (짧고 마른 햇)",
+   "evidence": "Env Mode=Trigger, Hold=15.7 ms, Decay=50.0 ms, Filter Type=High-Pass 24dB, Filter Freq=400 Hz, Vel > Vol=60 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 drum-sampler 4 (거친 로파이 스네어)",
+   "evidence": "FX On=On, FX Type=8-Bit, 8-Bit Rate=6.00 kHz, 8-Bit Flt Decay=416 ms, Filter Type=Low-Pass 12dB, Filter Freq=3.00 kHz, Mod Src=Velocity, Mod Dest=Filter, Mod Amt=30 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 ds-clang",
+   "evidence": "load_browser_item: name='DS Clang' class_name=MxDeviceInstrument class_display_name='Max Instrument' guide=ds-clang"
+  },
+  {
+   "status": "pass",
+   "name": "D2 ds-clang",
+   "evidence": "10 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-clang 1 (카우벨)",
+   "evidence": "1st Tone=80 %, 2nd Tone=65 %, Noise=0 %, Filter=20 %, Decay=15.0 %, Clave=Off"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-clang 2 (클라베 반복)",
+   "evidence": "Clave=On, ClaveRepeat=50 %, 1st Tone=20 %, 2nd Tone=20 %, Decay=8.00 %, Pitch=50.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-clang 3 (노이즈 타격)",
+   "evidence": "Noise=70 %, 1st Tone=30 %, 2nd Tone=30 %, Filter=60 %, Decay=10.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 ds-clap",
+   "evidence": "load_browser_item: name='DS Clap' class_name=MxDeviceInstrument class_display_name='Max Instrument' guide=ds-clap"
+  },
+  {
+   "status": "pass",
+   "name": "D2 ds-clap",
+   "evidence": "8 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-clap 1 (단단한 전자 박수)",
+   "evidence": "Sloppy=5, Tail=40, Spread=30 %, Tone=55 %, Decay=20.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-clap 2 (사람이 치는 박수)",
+   "evidence": "Sloppy=60, Tail=75, Spread=85 %, Tone=30 %, Decay=35.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 ds-cymbal",
+   "evidence": "load_browser_item: name='DS Cymbal' class_name=MxDeviceInstrument class_display_name='Max Instrument' guide=ds-cymbal"
+  },
+  {
+   "status": "pass",
+   "name": "D2 ds-cymbal",
+   "evidence": "5 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-cymbal 1 (얇은 라이드)",
+   "evidence": "Tone=65, Pitch=55.0 %, Decay=35.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-cymbal 2 (무거운 크래시)",
+   "evidence": "Tone=20, Pitch=25.0 %, Decay=80.0 %, Volume=-9.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D1 ds-fm",
+   "evidence": "load_browser_item: name='DS FM' class_name=MxDeviceInstrument class_display_name='Max Instrument' guide=ds-fm"
+  },
+  {
+   "status": "pass",
+   "name": "D2 ds-fm",
+   "evidence": "8 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-fm 1 (금속성 타격)",
+   "evidence": "Amount=65 %, Feedb.=15, Tone=65, Pitch=80, Decay=25.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-fm 2 (짧은 잡음)",
+   "evidence": "Amount=40 %, Feedb.=90, Tone=80, Decay=8.00 %, Volume=-9.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-fm 3 (낮은 퍼커션)",
+   "evidence": "Amount=20 %, Feedb.=10, Tone=30, Pitch=45, Decay=35.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 ds-hh",
+   "evidence": "load_browser_item: name='DS HH' class_name=MxDeviceInstrument class_display_name='Max Instrument' guide=ds-hh"
+  },
+  {
+   "status": "pass",
+   "name": "D2 ds-hh",
+   "evidence": "8 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-hh 1 (닫힌 햇)",
+   "evidence": "Noise=White, Tone=92, Attack=0.00 %, Decay=5.00 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-hh 2 (열린 햇)",
+   "evidence": "Noise=White, Tone=85, Attack=0.00 %, Decay=45.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-hh 3 (셰이커)",
+   "evidence": "Noise=Pink, Tone=80, Attack=25.0 %, Decay=12.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 ds-kick",
+   "evidence": "load_browser_item: name='DS Kick' class_name=MxDeviceInstrument class_display_name='Max Instrument' guide=ds-kick"
+  },
+  {
+   "status": "pass",
+   "name": "D2 ds-kick",
+   "evidence": "10 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-kick 1 (긴 서브 킥)",
+   "evidence": "Pitch=42.00, Env=35.0 %, Decay=80.0 %, Click=Off, overdrive=0.00 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-kick 2 (단단한 하우스 킥)",
+   "evidence": "Pitch=50.00, Env=60.0 %, Decay=45.0 %, Click=On, Overtone=15.0 %, overdrive=10.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-kick 3 (거친 킥)",
+   "evidence": "Pitch=48.00, Env=65.0 %, Decay=55.0 %, Click=On, Overtone=35.0 %, overdrive=60.0 %, Volume=-10 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D1 ds-snare",
+   "evidence": "load_browser_item: name='DS Snare' class_name=MxDeviceInstrument class_display_name='Max Instrument' guide=ds-snare"
+  },
+  {
+   "status": "pass",
+   "name": "D2 ds-snare",
+   "evidence": "7 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-snare 1 (어쿠스틱 쪽 스네어)",
+   "evidence": "Color=60, Tone=50, Filter=BP, Tune=40.0 %, Decay=30.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-snare 2 (짧은 전자 스네어)",
+   "evidence": "Tone=75, Filter=HP, Tune=50.0 %, Decay=15.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-snare 3 (어두운 스네어)",
+   "evidence": "Tone=40, Filter=LP, Tune=25.0 %, Decay=30.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 ds-tom",
+   "evidence": "load_browser_item: name='DS Tom' class_name=MxDeviceInstrument class_display_name='Max Instrument' guide=ds-tom"
+  },
+  {
+   "status": "pass",
+   "name": "D2 ds-tom",
+   "evidence": "7 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-tom 1 (낮은 플로어 탐)",
+   "evidence": "Pitch=15, Bend=25.0 %, Color=35, Decay=70.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-tom 2 (높은 탐)",
+   "evidence": "Pitch=55, Bend=35.0 %, Color=50, Decay=40.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 ds-tom 3 (짧고 마른 탐)",
+   "evidence": "Pitch=45, Tone=45, Color=65, Decay=20.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 electric",
+   "evidence": "insert_device: name='Electric' class_name=LoungeLizard class_display_name='Electric' guide=electric"
+  },
+  {
+   "status": "pass",
+   "name": "D2 electric",
+   "evidence": "34 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 electric 1 (Rhodes 계열의 부드러운 소리)",
+   "evidence": "M Stiffness=30 %, M Force=40 %, Noise Amount=20 %, F Tine Color=35 %, F Tine Decay=65 %, F Tone Decay=65 %, P Distance=65 %, P Amp In=30 %, P Amp Out=55 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 electric 2 (Wurlitzer 계열의 거친 소리)",
+   "evidence": "Pickup Model=W, M Stiffness=70 %, M Force=70 %, Noise Amount=60 %, F Tine Decay=40 %, F Tone Decay=40 %, P Distance=25 %, P Amp In=75 %, P Amp Out=35 %, Volume=-3.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 electric 3 (벨 같은 소리)",
+   "evidence": "M Stiffness=80 %, Noise Amount=25 %, F Tine Color=85 %, F Tine Vol=70 %, F Tone Vol=30 %, F Tine Decay=75 %, F Release=70 %, P Amp In=30 %, P Amp Out=55 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 electric 4 (짧게 끊기는 소리)",
+   "evidence": "F Tine Decay=30 %, F Tone Decay=30 %, F Release=15 %, Damp Amount=70 %, Damp Balance=100 %, M Stiffness=60 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 external-instrument",
+   "evidence": "insert_device: name='Ext. Instrument' class_name=ProxyInstrumentDevice class_display_name='External Instrument' guide=external-instrument"
+  },
+  {
+   "status": "pass",
+   "name": "D2 external-instrument",
+   "evidence": "2 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "R external-instrument 1 (외장 신스 트랙 만들기)",
+   "evidence": "3 ops: create_track, insert_device, set_device"
+  },
+  {
+   "status": "pass",
+   "name": "R external-instrument 2 (소리만 받는 오디오 트랙 만들기)",
+   "evidence": "2 ops: create_track, get_track_routing"
+  },
+  {
+   "status": "pass",
+   "name": "D1 impulse",
+   "evidence": "insert_device: name='Impulse' class_name=InstrumentImpulse class_display_name='Impulse' guide=impulse"
+  },
+  {
+   "status": "pass",
+   "name": "D2 impulse",
+   "evidence": "164 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 impulse 1 (찌그러진 신스 킥)",
+   "evidence": "1 Saturator Drive=18.0, 1 Volume=-9.00 dB, 1 Transpose=-3 st, 1 Envelope Decay=400 ms, 1 Filter Type=LP 2, 1 Filter Freq=4.00 kHz"
+  },
+  {
+   "status": "pass",
+   "name": "D3 impulse 2 (사람이 친 듯한 햇)",
+   "evidence": "7 Transpose <- Random=3.0 %, 7 Filter Freq=9.00 kHz, 7 Filter <- Random=15 %, 7 Pan <- Random=15.0 %, 7 Volume <- Vel=85.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 impulse 3 (노트 길이를 따르는 열린 햇)",
+   "evidence": "8 Envelope Type=Gate, 8 Envelope Decay=120 ms, 8 Stretch Mode=Stretch Mode B"
+  },
+  {
+   "status": "pass",
+   "name": "D3 impulse 4 (킷 전체를 짧고 낮게)",
+   "evidence": "Global Time=-40 %, Global Transpose=-2 st, Global Volume=-3.00 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D1 instrument-rack",
+   "evidence": "insert_device: name='Instrument Rack' class_name=InstrumentGroupDevice class_display_name='Instrument Rack' guide=instrument-rack"
+  },
+  {
+   "status": "pass",
+   "name": "D2 instrument-rack",
+   "evidence": "18 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "R instrument-rack 1 (두 악기 겹치기)",
+   "evidence": "8 ops: create_track, insert_device, insert_chain, insert_device, insert_chain, insert_device, set_chain, set_chain"
+  },
+  {
+   "status": "pass",
+   "name": "R instrument-rack 1 (두 악기 겹치기): read back",
+   "evidence": "2 chains [\"Body: ['Wavetable']\", \"Sub: ['Operator']\"]; chain_guides ['wavetable', 'operator']"
+  },
+  {
+   "status": "pass",
+   "name": "R instrument-rack 2 (이펙트까지 묶은 악기 하나 만들기)",
+   "evidence": "6 ops: create_track, insert_device, insert_chain, insert_device, insert_device, insert_device"
+  },
+  {
+   "status": "pass",
+   "name": "R instrument-rack 2 (이펙트까지 묶은 악기 하나 만들기): read back",
+   "evidence": "1 chains [\"Arp: ['Arpeggiator', 'Operator', 'Reverb']\"]; chain_guides ['arpeggiator', 'operator', 'reverb']"
+  },
+  {
+   "status": "pass",
+   "name": "D1 meld",
+   "evidence": "insert_device: name='Meld' class_name=InstrumentMeld class_display_name='Meld' guide=meld"
+  },
+  {
+   "status": "pass",
+   "name": "D2 meld",
+   "evidence": "129 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 meld 1 (사인 서브 베이스)",
+   "evidence": "B On=Off, A Osc Type=Basic Shapes, A Osc Shape=0.0 , A Octave=-1 oct, A Amp Release=100 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 meld 2 (스웜 패드)",
+   "evidence": "A Osc Type=Swarm Saw  (♭♯), A Osc Motion=40.0 , A Filter Freq=2.00 kHz, A Amp Attack=800 ms, A Amp Release=2.00 s, B Octave=-1 oct, B Volume=-9.0 dB, B Amp Attack=800 ms, B Amp Release=2.00 s"
+  },
+  {
+   "status": "pass",
+   "name": "D3 meld 3 (FM 벨)",
+   "evidence": "B On=Off, A Osc Type=Harmonic Fm, A Osc Amount=35.0 , A Osc Ratio=60.0 , A Amp Decay=1.50 s, A Amp Sustain=-inf dB, A Amp Release=1.00 s"
+  },
+  {
+   "status": "pass",
+   "name": "D3 meld 4 (거친 사각파 베이스)",
+   "evidence": "B On=Off, A Osc Shape=100.0 , A Octave=-1 oct, A Filter Type=LP 12dB MS2, A Filter Freq=500 Hz, A Filter Q=40.0 , Drive=40 %, Limiter On=On, Volume=-9.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D1 operator",
+   "evidence": "insert_device: name='Operator' class_name=Operator class_display_name='Operator' guide=operator"
+  },
+  {
+   "status": "pass",
+   "name": "D2 operator",
+   "evidence": "195 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 operator 1 (사인 서브 베이스)",
+   "evidence": "Algorithm=Alg. 1, Osc-A Wave=Sine, Osc-B Level=-inf dB, Osc-C Level=-inf dB, Osc-D Level=-inf dB, Transpose=-12 st, Ae Release=80.0 ms, Volume=-12 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 operator 2 (FM 일렉트릭 피아노)",
+   "evidence": "Algorithm=Alg. 1, Osc-A Wave=Sine, Osc-B Wave=Sine, B Coarse=14, Osc-B Level=-14 dB, Be Decay=300 ms, Be Sustain=-inf dB, Ae Decay=2.00 s, Ae Sustain=-inf dB, Ae Release=300 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 operator 3 (플럭)",
+   "evidence": "Osc-A Wave=Saw 32, Filter On=On, Filter Type=Lowpass, Filter Slope=24 dB, Filter Freq=400 Hz, Filter Res=30 %, Fe Amount=60 %, Fe Decay=250 ms, Fe Sustain=0.0 %, Ae Decay=400 ms, Ae Sustain=-inf dB, Ae Release=150 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 operator 4 (느린 패드)",
+   "evidence": "Osc-A Wave=Saw 16, Ae Attack=800 ms, Ae Release=2.00 s, Spread=40 %, Filter Freq=2.00 kHz, Filter Res=20 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 sampler",
+   "evidence": "insert_device: name='Sampler' class_name=MultiSampler class_display_name='Sampler' guide=sampler"
+  },
+  {
+   "status": "pass",
+   "name": "D2 sampler",
+   "evidence": "70 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 sampler 1 (느린 패드)",
+   "evidence": "Ve Attack=800 ms, Ve Sustain=0.0 dB, Ve Release=2.00 s, Spread=40 %, F On=On, Filter Type=Lowpass, Filter Freq=3.00 kHz"
+  },
+  {
+   "status": "pass",
+   "name": "D3 sampler 2 (플럭)",
+   "evidence": "F On=On, Filter Type=Lowpass, Filter Slope=24 dB, Filter Freq=400 Hz, Filter Res=30 %, Fe On=On, Fe < Env=36, Fe Decay=250 ms, Fe Sustain=0.0 %, Ve Decay=400 ms, Ve Sustain=-inf dB, Ve Release=150 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 sampler 3 (글라이드 베이스)",
+   "evidence": "Transpose=-12 st, Glide Mode=Glide, Glide Time=80.0 ms, F On=On, Filter Type=Lowpass, Filter Circuit - LP/HP=MS2, Filter Freq=800 Hz, Filter Drive=9.00 dB, Volume=-15.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 sampler 4 (컷오프가 흔들리는 소리)",
+   "evidence": "L 1 On=On, F On=On, Filter Type=Lowpass, Filter Freq=1.00 kHz, Filter Res=40 %, Filt < LFO=12.0"
+  },
+  {
+   "status": "pass",
+   "name": "D1 simpler",
+   "evidence": "insert_device: name='Simpler' class_name=OriginalSimpler class_display_name='Simpler' guide=simpler"
+  },
+  {
+   "status": "pass",
+   "name": "D2 simpler",
+   "evidence": "63 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 simpler 1 (원샷 드럼)",
+   "evidence": "Trigger Mode=Gate, Fade Out=30.0 ms, Vol < Vel=60 %, Volume=-6.00 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 simpler 2 (루프 패드)",
+   "evidence": "S Loop On=On, S Loop Length=50.0 %, S Loop Fade=20.0 %, Ve Attack=800 ms, Ve Release=2.00 s, Spread=40 %, Filter Freq=2.00 kHz, Filter Res=20 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 simpler 3 (플럭)",
+   "evidence": "Filter Type=Lowpass, Filter Freq=300 Hz, Filter Res=30 %, Fe < Env=36, Fe Decay=250 ms, Ve Decay=400 ms, Ve Sustain=-inf dB, Ve Release=150 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 simpler 4 (음정이 떨어지는 타악기)",
+   "evidence": "S Loop On=Off, Pe < Env=+12 st, Pe Decay=60.0 ms, Ve Release=200 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D1 tension",
+   "evidence": "insert_device: name='Tension' class_name=StringStudio class_display_name='Tension' guide=tension"
+  },
+  {
+   "status": "pass",
+   "name": "D2 tension",
+   "evidence": "108 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 tension 1 (뜯는 기타)",
+   "evidence": "E Pos=15 %, E Pos Abs=On, String Decay=70 %, S Decay Ratio=60 %, Body On/Off=On, Body Type=Guitar, Body Size=M, Body Mix=50 %, Volume=-6.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 tension 2 (활로 켜는 현)",
+   "evidence": "Exciter Type=Bow, Exc Force=40 %, Exc Friction=60 %, E Pos=10 %, String Decay=60 %, S Decay Ratio=80 %, Vibrato On/Off=On, Vib Amount=30 %, Vib Delay=300 ms, Body On/Off=On, Body Type=Violin, Body Size=L, Body Mix=50 %, Volume=-9.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 tension 3 (해머로 치는 피아노)",
+   "evidence": "Exciter Type=Hammer, Exc Mass=60 %, E Pos=14 %, Damper On=On, Damper Gated=On, Damper Mass=60 %, D Stiffness=20 %, D Velocity=30 %, Body On/Off=On, Body Type=Piano, Body Size=L, Stretch=10 %, Volume=-9.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 tension 4 (필터로 여는 플럭 베이스)",
+   "evidence": "Octave=-1, Voices=Mono, String Decay=60 %, Filter Freq=300 Hz, Filter Reso=20 %, FEG On/Off=On, Freq < Env=2.00, FEG Decay=250 ms, FEG Sustain=0 %, Volume=-6.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D1 wavetable",
+   "evidence": "insert_device: name='Wavetable' class_name=InstrumentVector class_display_name='Wavetable' guide=wavetable"
+  },
+  {
+   "status": "pass",
+   "name": "D2 wavetable",
+   "evidence": "93 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 wavetable 1 (사인 서브 베이스)",
+   "evidence": "Osc 1 On=Off, Sub On=On, Sub Gain=0.0 dB, Amp Sustain=0.0 dB, Amp Release=100 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 wavetable 2 (두 오실레이터 패드)",
+   "evidence": "Osc 2 On=On, Osc 1 Detune=-8 ct, Osc 2 Detune=8 ct, Osc 1 Pos=40 %, Osc 2 Pos=60 %, Amp Attack=800 ms, Amp Sustain=-3.0 dB, Amp Release=2.00 s, Flt 1 Freq=2.00 kHz, Flt 1 Res=20 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 wavetable 3 (플럭)",
+   "evidence": "Osc 1 Pos=50 %, Flt 1 Slope=24, Flt 1 Freq=1.20 kHz, Flt 1 Res=25 %, Amp Decay=300 ms, Amp Sustain=-inf dB, Amp Release=150 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 wavetable 4 (거친 베이스)",
+   "evidence": "Transpose=-12 st, Osc 1 Pos=50 %, Sub On=On, Sub Transpose=0, Flt 1 LP/HP=MS2, Flt 1 Slope=24, Flt 1 Freq=500 Hz, Flt 1 Res=40 %, Flt 1 Drive=9.00 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D1 align-delay",
+   "evidence": "load_browser_item: name='Align Delay' class_name=MxDeviceAudioEffect class_display_name='Max Audio Effect' guide=align-delay"
+  },
+  {
+   "status": "pass",
+   "name": "D2 align-delay",
+   "evidence": "15 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 align-delay 1 (좌우 벌리기)",
+   "evidence": "Mode=Time, Link L/R=Off, Left ms=0.00, Right ms=12.00"
+  },
+  {
+   "status": "pass",
+   "name": "D3 align-delay 2 (떨어진 스피커 맞추기)",
+   "evidence": "Mode=Distance, DistUnit=m, TempUnit=C, Celsius=25.00, Link L/R=On, Left meter=10.00"
+  },
+  {
+   "status": "pass",
+   "name": "D3 align-delay 3 (샘플 단위로 맞추기)",
+   "evidence": "Mode=Samples, Link L/R=On, Delay L Smp=64"
+  },
+  {
+   "status": "pass",
+   "name": "D1 amp",
+   "evidence": "insert_device: name='Amp' class_name=Amp class_display_name='Amp' guide=amp"
+  },
+  {
+   "status": "pass",
+   "name": "D2 amp",
+   "evidence": "10 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 amp 1 (맑은 기타)",
+   "evidence": "Amp Type=Clean, Input Gain=3.00, Bass=5.00, Middle=5.00, Treble=6.00, Volume=8.00"
+  },
+  {
+   "status": "pass",
+   "name": "D3 amp 2 (세게 찌그러진 리드)",
+   "evidence": "Amp Type=Lead, Input Gain=7.50, Bass=4.00, Middle=6.50, Treble=5.00, Presence=6.00, Volume=6.00"
+  },
+  {
+   "status": "pass",
+   "name": "D3 amp 3 (신스 베이스에 질감 더하기)",
+   "evidence": "Amp Type=Bass, Input Gain=5.00, Volume=6.00, Dry/Wet=35.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 audio-effect-rack",
+   "evidence": "insert_device: name='Audio Effect Rack' class_name=AudioEffectGroupDevice class_display_name='Audio Effect Rack' guide=audio-effect-rack"
+  },
+  {
+   "status": "pass",
+   "name": "D2 audio-effect-rack",
+   "evidence": "18 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "R audio-effect-rack 1 (병렬 압축)",
+   "evidence": "7 ops: insert_device, insert_chain, insert_device, insert_chain, insert_device, set_device, set_chain"
+  },
+  {
+   "status": "pass",
+   "name": "R audio-effect-rack 1 (병렬 압축): read back",
+   "evidence": "2 chains [\"Dry: ['Utility']\", \"Comp: ['Compressor']\"]; chain_guides ['utility', 'compressor']"
+  },
+  {
+   "status": "pass",
+   "name": "R audio-effect-rack 2 (있던 이펙트를 체인으로 옮기기)",
+   "evidence": "3 ops: insert_device, insert_chain, move_device"
+  },
+  {
+   "status": "pass",
+   "name": "R audio-effect-rack 2 (있던 이펙트를 체인으로 옮기기): read back",
+   "evidence": "1 chains [\"FX: ['Utility']\"]; chain_guides ['utility']"
+  },
+  {
+   "status": "pass",
+   "name": "D1 auto-filter",
+   "evidence": "insert_device: name='Auto Filter' class_name=AutoFilter2 class_display_name='Auto Filter' guide=auto-filter"
+  },
+  {
+   "status": "pass",
+   "name": "D2 auto-filter",
+   "evidence": "45 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 auto-filter 1 (고역 덮기)",
+   "evidence": "Filter Type=Low-pass, Filter Slope=12dB, Frequency=4.00 kHz, Resonance=10 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 auto-filter 2 (박자에 맞춘 스윕)",
+   "evidence": "Filter Type=Low-pass, Frequency=800 Hz, Resonance=30 %, LFO Mode=Synced, LFO Synced=2, LFO Wave=Sine, LFO Amount=40 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 auto-filter 3 (오토 와우)",
+   "evidence": "Filter Type=Band-pass, Filter Slope=12dB, Frequency=400 Hz, Resonance=45 %, Env Amount=50 %, Env Attack=5.00 ms, Env Release=200 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 auto-filter 4 (DJ 필터로 저역 빼기)",
+   "evidence": "Filter Type=DJ, Control=50 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 auto-pan-tremolo",
+   "evidence": "insert_device: name='Auto Pan-Tremolo' class_name=AutoPan2 class_display_name='Auto Pan-Tremolo' guide=auto-pan-tremolo"
+  },
+  {
+   "status": "pass",
+   "name": "D2 auto-pan-tremolo",
+   "evidence": "20 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 auto-pan-tremolo 1 (천천히 좌우로 움직이기)",
+   "evidence": "Mode=Panning, LFO Wave=Sine, LFO Mode=Synced, LFO Synced=1, LFO Stereo Mode=Phase, LFO Phase=180°, LFO Amount=60 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 auto-pan-tremolo 2 (일렉트릭 피아노 트레몰로)",
+   "evidence": "Mode=Tremolo, LFO Wave=Sine, LFO Mode=Rate, LFO Freq=5.00 Hz, LFO Amount=45 %, Harmonic=On, Vintage=On"
+  },
+  {
+   "status": "pass",
+   "name": "D3 auto-pan-tremolo 3 (16분음표 게이트)",
+   "evidence": "Mode=Tremolo, LFO Wave=Square, LFO Mode=Synced, LFO Synced=1/16, LFO Phase=0.0°, LFO Amount=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 auto-pan-tremolo 4 (사이드체인 없는 펌핑)",
+   "evidence": "Mode=Tremolo, LFO Wave=Saw Down, LFO Invert=On, LFO Mode=Synced, LFO Synced=1/4, LFO Phase=0.0°, LFO Amount=70 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 auto-shift",
+   "evidence": "insert_device: name='Auto Shift' class_name=AutoShift class_display_name='Auto Shift' guide=auto-shift"
+  },
+  {
+   "status": "pass",
+   "name": "D2 auto-shift",
+   "evidence": "44 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 auto-shift 1 (자연스러운 보컬 보정)",
+   "evidence": "Quantizer On=On, Root=A, Scale=Minor, Strength=60 %, Smooth On=On, Smooth Time=100 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 auto-shift 2 (딱딱한 오토튠)",
+   "evidence": "Quantizer On=On, Root=A, Scale=Minor, Strength=100 %, Smooth On=Off"
+  },
+  {
+   "status": "pass",
+   "name": "D3 auto-shift 3 (굵은 목소리)",
+   "evidence": "Pitch St.=-12 st, Formant Shift=-20 %, Dry/Wet=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 auto-shift 4 (3도 위 하모니)",
+   "evidence": "Quantizer On=On, Root=C, Scale=Major, Pitch Scale Deg.=2 sd, Formant Follow=50 %, Dry/Wet=50 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 beat-repeat",
+   "evidence": "insert_device: name='Beat Repeat' class_name=BeatRepeat class_display_name='Beat Repeat' guide=beat-repeat"
+  },
+  {
+   "status": "pass",
+   "name": "D2 beat-repeat",
+   "evidence": "18 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 beat-repeat 1 (마디 끝 드럼 롤)",
+   "evidence": "Interval=1 Bar, Offset=12/16, Chance=100 %, Gate=4/16, Grid=1/32, Mix Type=Ins, Decay=20.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 beat-repeat 2 (가끔 나오는 글리치)",
+   "evidence": "Interval=1/2, Offset=0, Chance=35.0 %, Gate=4/16, Grid=1/16, Variation=5, Variation Type=Auto, Block Triplets=On, Mix Type=Ins"
+  },
+  {
+   "status": "pass",
+   "name": "D3 beat-repeat 3 (리턴에 두는 낮아지는 반복)",
+   "evidence": "Mix Type=Gate, Interval=1 Bar, Gate=8/16, Grid=1/16, Pitch=-3 st, Pitch Decay=30.0 %, Decay=40.0 %, Filter On=On, Filter Freq=1.50 kHz, Filter Width=5.00"
+  },
+  {
+   "status": "pass",
+   "name": "D1 cabinet",
+   "evidence": "insert_device: name='Cabinet' class_name=Cabinet class_display_name='Cabinet' guide=cabinet"
+  },
+  {
+   "status": "pass",
+   "name": "D2 cabinet",
+   "evidence": "6 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 cabinet 1 (가까이에서 받은 록 기타)",
+   "evidence": "Cabinet Type=4x12, Microphone Type=Dynamic, Microphone Position=Near Off-Axis, Dry/Wet=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 cabinet 2 (방 울림이 있는 맑은 소리)",
+   "evidence": "Cabinet Type=2x12, Microphone Type=Condenser, Microphone Position=Far"
+  },
+  {
+   "status": "pass",
+   "name": "D3 cabinet 3 (베이스)",
+   "evidence": "Cabinet Type=4x10 Bass, Microphone Type=Dynamic, Microphone Position=Near On-Axis, Dry/Wet=60.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 channel-eq",
+   "evidence": "insert_device: name='Channel EQ' class_name=ChannelEq class_display_name='Channel EQ' guide=channel-eq"
+  },
+  {
+   "status": "pass",
+   "name": "D2 channel-eq",
+   "evidence": "7 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 channel-eq 1 (탁한 소리 덜기)",
+   "evidence": "Highpass On=On, Mid Freq=300 Hz, Mid Gain=-3.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 channel-eq 2 (밝게)",
+   "evidence": "High Gain=3.0 dB, Output=-1.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 channel-eq 3 (어둡게 뒤로 보내기)",
+   "evidence": "High Gain=-9.0 dB, Mid Freq=3.00 kHz, Mid Gain=-2.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D1 chorus-ensemble",
+   "evidence": "insert_device: name='Chorus-Ensemble' class_name=Chorus2 class_display_name='Chorus-Ensemble' guide=chorus-ensemble"
+  },
+  {
+   "status": "pass",
+   "name": "D2 chorus-ensemble",
+   "evidence": "16 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 chorus-ensemble 1 (은은한 코러스)",
+   "evidence": "Mode=Chorus, Rate=0.60 Hz, Amount=35 %, Delay Time=20 ms, Dry/Wet=35 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 chorus-ensemble 2 (넓은 앙상블 패드)",
+   "evidence": "Mode=Ensemble, Rate=0.40 Hz, Amount=70 %, Width=150 %, Warmth=10 %, Dry/Wet=50 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 chorus-ensemble 3 (베이스 코러스)",
+   "evidence": "Mode=Chorus, HP On=On, HP Freq=200 Hz, Delay Time=10 ms, Amount=30 %, Dry/Wet=30 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 chorus-ensemble 4 (테이프처럼 흔들리는 음정)",
+   "evidence": "Mode=Vibrato, Rate=0.50 Hz, Amount=25 %, Shape=0.0 %, Offset=0.0°"
+  },
+  {
+   "status": "pass",
+   "name": "D1 compressor",
+   "evidence": "insert_device: name='Compressor' class_name=Compressor2 class_display_name='Compressor' guide=compressor"
+  },
+  {
+   "status": "pass",
+   "name": "D2 compressor",
+   "evidence": "23 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 compressor 1 (드럼 펀치)",
+   "evidence": "Model=Peak, Threshold=-18.0 dB, Ratio=4.00 : 1, Attack=20.0 ms, Release=80.0 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 compressor 2 (베이스·보컬 고르게)",
+   "evidence": "Model=RMS, Threshold=-20.0 dB, Ratio=3.00 : 1, Attack=15.0 ms, Release=150 ms, Knee=10 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 compressor 3 (킥 사이드체인)",
+   "evidence": "S/C On=On, S/C Mix=100 %, Makeup=Off, Threshold=-24.0 dB, Ratio=4.00 : 1, Attack=1.00 ms, Release=150 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 compressor 4 (타격 키우기)",
+   "evidence": "Model=Expand, Expansion Ratio=1 : 1.50, Threshold=-18.0 dB, Attack=1.00 ms, Release=60.0 ms, Output=-3.00 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D1 corpus",
+   "evidence": "insert_device: name='Corpus' class_name=Corpus class_display_name='Corpus' guide=corpus"
+  },
+  {
+   "status": "pass",
+   "name": "D2 corpus",
+   "evidence": "39 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 corpus 1 (드럼에 막 울림 더하기)",
+   "evidence": "Resonance Type=Membrane, Tune=110.00, Decay=300 ms, Material=-30 %, Dry Wet=30 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 corpus 2 (금속 타악기)",
+   "evidence": "Resonance Type=Plate, Tune=523.25, Decay=2.00 s, Material=70 %, Inharmonics=30 %, Width=100 %, Dry Wet=50 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 corpus 3 (MIDI 음을 따라 울리는 현)",
+   "evidence": "Resonance Type=String, MIDI Frequency=On, MIDI Mode=Last, Decay=3.00 s, Note Off=On, Off Decay=60 %, Dry Wet=70 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 delay",
+   "evidence": "insert_device: name='Delay' class_name=Delay class_display_name='Delay' guide=delay"
+  },
+  {
+   "status": "pass",
+   "name": "D2 delay",
+   "evidence": "27 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 delay 1 (점8분 핑퐁)",
+   "evidence": "Link=On, L Sync=On, R Sync=On, L 16th=3, Ping Pong=On, Feedback=40 %, Filter On=On, Filter Freq=1.20 kHz, Filter Width=6.00 , Dry/Wet=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 delay 2 (슬랩백)",
+   "evidence": "Link=On, L Sync=Off, R Sync=Off, L Time=110 ms, Feedback=5.0 %, Ping Pong=Off, Dry/Wet=20 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 delay 3 (좌우가 다른 메아리)",
+   "evidence": "Link=Off, L Sync=On, R Sync=On, L 16th=3, R 16th=4, Feedback=35 %, Dry/Wet=20 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 delay 4 (짧은 딜레이로 만드는 코러스)",
+   "evidence": "Link=Off, L Sync=Off, R Sync=Off, L Time=14.0 ms, R Time=22.0 ms, Feedback=0.0 %, Filter On=Off, Smoothing=Repitch, LFO Mode=Rate, LFO Freq=0.60 Hz, LFO Wave=Sine, LFO > Delay=40 %, Dry/Wet=50 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 drum-buss",
+   "evidence": "insert_device: name='Drum Buss' class_name=DrumBuss class_display_name='Drum Buss' guide=drum-buss"
+  },
+  {
+   "status": "pass",
+   "name": "D2 drum-buss",
+   "evidence": "14 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 drum-buss 1 (드럼 묶음에 힘 주기)",
+   "evidence": "Compressor On=On, Drive=25 %, Drive Type=Soft, Transients=0.20, Output=-3.00 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 drum-buss 2 (타이트하게)",
+   "evidence": "Drive=10 %, Transients=-0.40, Boom Decay=40 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 drum-buss 3 (킥에 무게 더하기)",
+   "evidence": "Boom Amt=25 %, Boom Freq=50.0 Hz, Boom Decay=50 %, Output=-2.00 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 drum-buss 4 (거칠게 찌그러뜨려 섞기)",
+   "evidence": "Drive=60 %, Drive Type=Hard, Crunch=40 %, Damping Freq=6.00 kHz, Dry/Wet=50 %, Output=-4.00 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D1 dynamic-tube",
+   "evidence": "insert_device: name='Dynamic Tube' class_name=Tube class_display_name='Dynamic Tube' guide=dynamic-tube"
+  },
+  {
+   "status": "pass",
+   "name": "D2 dynamic-tube",
+   "evidence": "10 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 dynamic-tube 1 (따뜻하게 살짝)",
+   "evidence": "Tube Type=A, Drive=4.00 dB, Bias=25 %, Output=-2.00 dB, Dry/Wet=50.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 dynamic-tube 2 (세게 칠수록 거친 베이스)",
+   "evidence": "Tube Type=B, Drive=5.00 dB, Bias=20 %, Envelope=100 %, Attack=5.00 ms, Release=120 ms, Output=-4.00 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 dynamic-tube 3 (타격은 깨끗하고 꼬리는 거친 드럼)",
+   "evidence": "Tube Type=C, Bias=50 %, Envelope=-100 %, Attack=2.00 ms, Release=80.0 ms, Output=-3.00 dB, Dry/Wet=60.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 echo",
+   "evidence": "insert_device: name='Echo' class_name=Echo class_display_name='Echo' guide=echo"
+  },
+  {
+   "status": "pass",
+   "name": "D2 echo",
+   "evidence": "53 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 echo 1 (리턴에 두는 점8분 핑퐁)",
+   "evidence": "Link=On, L Sync=On, L Sync Mode=Dotted, L Synced=1/8, Channel Mode=Ping Pong, Feedback=40 %, HP Freq=250 Hz, LP Freq=4.00 kHz, Dry Wet=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 echo 2 (테이프 에코)",
+   "evidence": "Link=On, L Sync Mode=Synced, L Synced=1/4, Feedback=55 %, Repitch=On, HP Freq=150 Hz, LP Freq=2.50 kHz, Wobble On=On, Wobble Amt=25 %, Noise On=On, Noise Amt=10 %, Dry Wet=25 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 echo 3 (원음을 비켜 주는 보컬 딜레이)",
+   "evidence": "Duck On=On, Duck Thr=-30 dB, Duck Release=250 ms, Feedback=35 %, HP Freq=300 Hz, LP Freq=5.00 kHz, Dry Wet=30 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 echo 4 (번져 가는 더브)",
+   "evidence": "L Sync Mode=Dotted, L Synced=1/8, Feedback=75 %, Reverb Level=35 %, Reverb Decay=60 %, Reverb Loc=Feedback, HP Freq=200 Hz, LP Freq=2.00 kHz, Dry Wet=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 envelope-follower",
+   "evidence": "load_browser_item: name='Envelope Follower' class_name=MxDeviceAudioEffect class_display_name='Max Audio Effect' guide=envelope-follower"
+  },
+  {
+   "status": "pass",
+   "name": "D2 envelope-follower",
+   "evidence": "9 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 envelope-follower 1 (오토 와)",
+   "evidence": "Gain=6.0 dB, Rise=10.0 %, Fall=40.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 envelope-follower 2 (다른 트랙을 따라 움직이기)",
+   "evidence": "External SC=val2, Mix=100 %, Rise=5.00 %, Fall=30.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 envelope-follower 3 (1/8 늦게 따라가기)",
+   "evidence": "Delay Mode=Sync, Delay=1/8, Fall=25.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 eq-eight",
+   "evidence": "insert_device: name='EQ Eight' class_name=Eq8 class_display_name='EQ Eight' guide=eq-eight"
+  },
+  {
+   "status": "pass",
+   "name": "D2 eq-eight",
+   "evidence": "84 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 eq-eight 1 (로우컷)",
+   "evidence": "1 Filter On A=On, 1 Filter Type A=High Pass 12dB, 1 Frequency A=100 Hz, 1 Q A=0.71"
+  },
+  {
+   "status": "pass",
+   "name": "D3 eq-eight 2 (탁한 소리 덜고 공기감 더하기)",
+   "evidence": "2 Filter On A=On, 2 Filter Type A=Bell, 2 Frequency A=300 Hz, 2 Gain A=-3.00 dB, 2 Q A=1.20, 4 Filter On A=On, 4 Filter Type A=High Shelf, 4 Frequency A=10.0 kHz, 4 Gain A=2.00 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 eq-eight 3 (거슬리는 음 하나 파내기)",
+   "evidence": "5 Filter On A=On, 5 Filter Type A=Notch, 5 Frequency A=2.50 kHz, 5 Q A=8.00"
+  },
+  {
+   "status": "pass",
+   "name": "D3 eq-eight 4 (사이드의 저역 비우기)",
+   "evidence": "1 Filter On B=On, 1 Filter Type B=High Pass 12dB, 1 Frequency B=150 Hz"
+  },
+  {
+   "status": "pass",
+   "name": "D1 eq-three",
+   "evidence": "insert_device: name='EQ Three' class_name=FilterEQ3 class_display_name='EQ Three' guide=eq-three"
+  },
+  {
+   "status": "pass",
+   "name": "D2 eq-three",
+   "evidence": "10 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 eq-three 1 (저역 빼기)",
+   "evidence": "LowOn=Off, FreqLo=200 Hz"
+  },
+  {
+   "status": "pass",
+   "name": "D3 eq-three 2 (전화기 소리)",
+   "evidence": "GainLo=-inf dB, GainHi=-inf dB, FreqLo=500 Hz, FreqHi=3.00 kHz, Slope=48"
+  },
+  {
+   "status": "pass",
+   "name": "D3 eq-three 3 (가볍게 밸런스 잡기)",
+   "evidence": "Slope=24, GainLo=-2.00 dB, GainHi=1.50 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D1 erosion",
+   "evidence": "insert_device: name='Erosion' class_name=Erosion2 class_display_name='Erosion' guide=erosion"
+  },
+  {
+   "status": "pass",
+   "name": "D2 erosion",
+   "evidence": "6 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 erosion 1 (하이햇에 모래 섞기)",
+   "evidence": "Noise Blend=100 %, Frequency=8.00 kHz, Filter Width=1.00 , Amount=25 %, Stereo Width=50 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 erosion 2 (신스에 금속성 일그러짐)",
+   "evidence": "Noise Blend=0.0 %, Frequency=1.50 kHz, Amount=50 %, Stereo Width=0.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 external-audio-effect",
+   "evidence": "insert_device: name='Ext. Audio Effect' class_name=ProxyAudioEffectDevice class_display_name='External Audio Effect' guide=external-audio-effect"
+  },
+  {
+   "status": "pass",
+   "name": "D2 external-audio-effect",
+   "evidence": "4 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "R external-audio-effect 1 (트랙에 인서트로 걸기)",
+   "evidence": "2 ops: insert_device, set_device"
+  },
+  {
+   "status": "pass",
+   "name": "R external-audio-effect 2 (외장 리버브를 리턴에 두기)",
+   "evidence": "3 ops: create_track, insert_device, set_device"
+  },
+  {
+   "status": "pass",
+   "name": "D1 filter-delay",
+   "evidence": "insert_device: name='Filter Delay' class_name=FilterDelay class_display_name='Filter Delay' guide=filter-delay"
+  },
+  {
+   "status": "pass",
+   "name": "D2 filter-delay",
+   "evidence": "35 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 filter-delay 1 (리턴에 두는 세 갈래 메아리)",
+   "evidence": "Dry=-inf dB, 1 Beat Delay=3, 1 Filter Freq=900 Hz, 1 Feedback=30 %, 1 Volume=0.0 dB, 2 Beat Delay=4, 2 Filter Freq=350 Hz, 2 Feedback=35 %, 2 Volume=-6.0 dB, 3 Beat Delay=6, 3 Filter Freq=3.00 kHz, 3 Feedback=30 %, 3 Volume=0.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 filter-delay 2 (짧은 시간으로 넓히기)",
+   "evidence": "Dry=0.0 dB, 2 Input On=Off, 1 Delay Mode=Off, 1 Time Delay=17.0 ms, 1 Filter Width=9.00, 1 Feedback=0.0 %, 1 Volume=-8.0 dB, 3 Delay Mode=Off, 3 Time Delay=26.0 ms, 3 Filter Width=9.00, 3 Feedback=0.0 %, 3 Volume=-8.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 filter-delay 3 (전화기 같은 메아리 하나)",
+   "evidence": "1 Input On=Off, 3 Input On=Off, 2 Beat Delay=4, 2 Filter Freq=1.60 kHz, 2 Filter Width=1.50, 2 Feedback=45 %, 2 Volume=0.0 dB, Dry=0.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D1 gate",
+   "evidence": "insert_device: name='Gate' class_name=Gate class_display_name='Gate' guide=gate"
+  },
+  {
+   "status": "pass",
+   "name": "D2 gate",
+   "evidence": "18 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 gate 1 (잡음 없애기)",
+   "evidence": "Threshold=-40.0 dB, Return=6.00 dB, Floor=-20.0 dB, Attack=1.00 ms, Hold=50.0 ms, Release=150 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 gate 2 (드럼 짧게 끊기)",
+   "evidence": "Threshold=-24.0 dB, Return=3.00 dB, Floor=-inf dB, Attack=0.10 ms, Hold=60.0 ms, Release=40.0 ms, LookAhead=1.5 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 gate 3 (드럼 리듬으로 패드 끊기)",
+   "evidence": "S/C On=On, S/C Mix=100 %, Threshold=-24.0 dB, Floor=-inf dB, Attack=2.00 ms, Hold=40.0 ms, Release=100 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D1 glue-compressor",
+   "evidence": "insert_device: name='Glue Compressor' class_name=GlueCompressor class_display_name='Glue Compressor' guide=glue-compressor"
+  },
+  {
+   "status": "pass",
+   "name": "D2 glue-compressor",
+   "evidence": "17 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 glue-compressor 1 (버스 묶기)",
+   "evidence": "Threshold=-12.0 dB, Ratio=2, Attack=30, Release=A, Output=1.00 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 glue-compressor 2 (드럼 세게 눌러 섞기)",
+   "evidence": "Threshold=-28.0 dB, Ratio=10, Attack=.1, Release=.1, Output=6.00 dB, Dry/Wet=35 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 glue-compressor 3 (킥에 덜 반응하게)",
+   "evidence": "S/C EQ On=On, S/C EQ Type=High pass, S/C EQ Freq=120 Hz, Threshold=-14.0 dB, Ratio=4, Attack=3, Release=A"
+  },
+  {
+   "status": "pass",
+   "name": "D1 grain-delay",
+   "evidence": "insert_device: name='Grain Delay' class_name=GrainDelay class_display_name='Grain Delay' guide=grain-delay"
+  },
+  {
+   "status": "pass",
+   "name": "D2 grain-delay",
+   "evidence": "11 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 grain-delay 1 (옥타브 아래 그림자)",
+   "evidence": "Pitch=-12.0, Frequency=20.0 Hz, Spray=10.0 ms, Random=0.00, Delay Mode=Off, Time Delay=30.0 ms, Feedback=0.0 %, DryWet=30 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 grain-delay 2 (번지는 패드)",
+   "evidence": "Spray=120 ms, Frequency=8.00 Hz, Pitch=0.00, Random=1.03, Delay Mode=On, Beat Delay=4, Feedback=45 %, DryWet=40 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 hybrid-reverb",
+   "evidence": "insert_device: name='Hybrid Reverb' class_name=Hybrid class_display_name='Hybrid Reverb' guide=hybrid-reverb"
+  },
+  {
+   "status": "pass",
+   "name": "D2 hybrid-reverb",
+   "evidence": "54 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 hybrid-reverb 1 (리턴에 두는 부드러운 홀)",
+   "evidence": "Routing=Algorithm, Algo Type=Dark Hall, Decay=2.50 s, Predelay=20.0 ms, Damping=55 %, EQ On=On, EQ Lo Type=Cut, EQ Lo Freq=200 Hz, Dry/Wet=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 hybrid-reverb 2 (실제 공간에 긴 꼬리 잇기)",
+   "evidence": "Routing=Serial, Blend=50/50, Algo Type=Quartz, Decay=4.00 s, Qz Distance=40 %, Bass Mono=On, Dry/Wet=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 hybrid-reverb 3 (반짝이는 패드)",
+   "evidence": "Routing=Algorithm, Algo Type=Shimmer, Sh Shimmer=50 %, Sh Pitch Shift=12.00 st, Decay=8.00 s, Size=70 %, Damping=50 %, EQ Lo Freq=250 Hz, Width=130 %, Dry/Wet=40 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 hybrid-reverb 4 (박자에 맞춰 일렁이는 울림)",
+   "evidence": "Routing=Algorithm, Algo Type=Tides, Ti Tide=70 %, Ti Rate=1/4, Ti Waveform=50 %, Ti Phase=180°, Decay=6.00 s, Dry/Wet=35 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 lfo",
+   "evidence": "load_browser_item: name='LFO' class_name=MxDeviceAudioEffect class_display_name='Max Audio Effect' guide=lfo"
+  },
+  {
+   "status": "pass",
+   "name": "D2 lfo",
+   "evidence": "15 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 lfo 1 (박자에 맞춘 움직임)",
+   "evidence": "Time Mode=Sync, Rate=1/4, Shape=Sine, Depth=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 lfo 2 (아주 느린 흔들림)",
+   "evidence": "Time Mode=Free, Rate=0.10 Hz, Shape=Triangle, Smooth=20 %, Depth=60.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 lfo 3 (무작위 계단)",
+   "evidence": "Time Mode=Sync, Rate=1/16, Shape=Random, Smooth=10 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 lfo 4 (여덟 계단으로 오르기)",
+   "evidence": "Time Mode=Sync, Rate=1, Shape=Up, Steps=8"
+  },
+  {
+   "status": "pass",
+   "name": "D1 limiter",
+   "evidence": "insert_device: name='Limiter' class_name=Limiter class_display_name='Limiter' guide=limiter"
+  },
+  {
+   "status": "pass",
+   "name": "D2 limiter",
+   "evidence": "13 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 limiter 1 (Main 안전장치)",
+   "evidence": "Maximize On=Off, Input Gain=-0.0 dB, Ceiling=-1.0 dB, Auto=On, Lookahead=3 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 limiter 2 (음량 올리기)",
+   "evidence": "Maximize On=Off, Input Gain=4.0 dB, Ceiling=-1.0 dB, Mode=True Peak, Auto=On, Lookahead=3 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 limiter 3 (Maximize로 올리기)",
+   "evidence": "Maximize On=On, Threshold=-5.0 dB, Output=-1.0 dB, Release=100 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D1 looper",
+   "evidence": "insert_device: name='Looper' class_name=Looper class_display_name='Looper' guide=looper"
+  },
+  {
+   "status": "pass",
+   "name": "D2 looper",
+   "evidence": "9 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 looper 1 (만든 곡에 맞춰 녹음할 준비)",
+   "evidence": "Tempo Control=Follow song tempo, Song Control=None, Quantization=1 Bar, Monitor=Always, Feedback=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 looper 2 (서서히 사라지는 층)",
+   "evidence": "Feedback=70 %, State=Overdub"
+  },
+  {
+   "status": "pass",
+   "name": "D3 looper 3 (느리게 거꾸로)",
+   "evidence": "State=Play, Speed=-12.0, Reverse=On"
+  },
+  {
+   "status": "pass",
+   "name": "D1 multiband-dynamics",
+   "evidence": "insert_device: name='Multiband Dynamics' class_name=MultibandDynamics class_display_name='Multiband Dynamics' guide=multiband-dynamics"
+  },
+  {
+   "status": "pass",
+   "name": "D2 multiband-dynamics",
+   "evidence": "38 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 multiband-dynamics 1 (세 대역 가볍게 누르기)",
+   "evidence": "Above Threshold (Low)=-24.0 dB, Above Threshold (Mid)=-24.0 dB, Above Threshold (High)=-28.0 dB, Above Ratio (Low)=1 : 2.00, Above Ratio (Mid)=1 : 2.00, Above Ratio (High)=1 : 2.00, Amount=70 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 multiband-dynamics 2 (치찰음 줄이기)",
+   "evidence": "Band Activator (Low)=Off, Band Activator (Mid)=Off, Band Activator (High)=On, Mid-High Crossover=5.00 kHz, Above Threshold (High)=-30.0 dB, Above Ratio (High)=1 : 3.03, Attack Time (High)=1.00 ms, Release Time (High)=50.0 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 multiband-dynamics 3 (위아래로 눌러 밀도 높이기)",
+   "evidence": "Above Threshold (Low)=-30.0 dB, Above Threshold (Mid)=-30.0 dB, Above Threshold (High)=-32.0 dB, Above Ratio (Low)=1 : 5.00, Above Ratio (Mid)=1 : 5.00, Above Ratio (High)=1 : 5.00, Below Threshold (Low)=-42.0 dB, Below Threshold (Mid)=-42.0 dB, Below Threshold (High)=-42.0 dB, Below Ratio (Low)=1 : 2.00, Below Ratio (Mid)=1 : 2.00, Below Ratio (High)=1 : 2.00, Amount=30 %, Output=-3.00 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 multiband-dynamics 4 (눌린 소리에 타격 되살리기)",
+   "evidence": "Input Gain (Low)=-6.00 dB, Input Gain (Mid)=-6.00 dB, Input Gain (High)=-6.00 dB, Above Threshold (Low)=-24.0 dB, Above Threshold (Mid)=-24.0 dB, Above Threshold (High)=-24.0 dB, Above Ratio (Low)=1 : 0.87, Above Ratio (Mid)=1 : 0.87, Above Ratio (High)=1 : 0.87, Attack Time (Mid)=1.00 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D1 overdrive",
+   "evidence": "insert_device: name='Overdrive' class_name=Overdrive class_display_name='Overdrive' guide=overdrive"
+  },
+  {
+   "status": "pass",
+   "name": "D2 overdrive",
+   "evidence": "7 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 overdrive 1 (베이스 앞으로 꺼내기)",
+   "evidence": "Filter Freq=900 Hz, Filter Width=4.00, Drive=40 %, Tone=45 %, Preserve Dynamics=50 %, Dry/Wet=35 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 overdrive 2 (신스 리드를 세게)",
+   "evidence": "Filter Freq=1.50 kHz, Filter Width=8.00, Drive=75 %, Tone=60 %, Preserve Dynamics=20 %, Dry/Wet=80 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 overdrive 3 (드럼 리턴)",
+   "evidence": "Filter Freq=2.00 kHz, Filter Width=6.00, Drive=55 %, Tone=50 %, Preserve Dynamics=70 %, Dry/Wet=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 pedal",
+   "evidence": "insert_device: name='Pedal' class_name=Pedal class_display_name='Pedal' guide=pedal"
+  },
+  {
+   "status": "pass",
+   "name": "D2 pedal",
+   "evidence": "10 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 pedal 1 (단단한 킥)",
+   "evidence": "Type=Distortion, Drive=30 %, Sub=On, Mid Freq=High, Mid=30 %, Treble=-20 %, Output=-6.00 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 pedal 2 (서브 베이스 데우기)",
+   "evidence": "Type=Overdrive, Drive=20 %, Sub=On, Bass=15 %, Mid Freq=Low, Mid=15 %, Output=-4.00 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 pedal 3 (드럼 묶음에 거친 고역 섞기)",
+   "evidence": "Type=Fuzz, Drive=50 %, Sub=Off, Bass=-100 %, Mid=-80 %, Treble=80 %, Output=-14.0 dB, Dry/Wet=20 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 phaser-flanger",
+   "evidence": "insert_device: name='Phaser-Flanger' class_name=PhaserNew class_display_name='Phaser-Flanger' guide=phaser-flanger"
+  },
+  {
+   "status": "pass",
+   "name": "D2 phaser-flanger",
+   "evidence": "31 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 phaser-flanger 1 (느린 페이저)",
+   "evidence": "Mode=Phaser, Notches=4 , Center Freq=800 Hz, Spread=40 %, LFO 1 Freq=0.20 Hz, LFO Amount=60 %, Feedback=20 %, Dry/Wet=50 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 phaser-flanger 2 (제트기 플랜저)",
+   "evidence": "Mode=Flanger, Flanger Time=3.00 ms, LFO 1 Sync=On, LFO 1 Synced=4, LFO Amount=80 %, Feedback=60 %, Output=-3.0 dB, Dry/Wet=50 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 phaser-flanger 3 (보컬 더블링)",
+   "evidence": "Mode=Doubler, Doubler Time=35.0 ms, LFO 1 Freq=0.30 Hz, LFO Amount=20 %, LFO Phase=180°, Feedback=0.0 %, Safe Freq=150 Hz, Dry/Wet=35 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 redux",
+   "evidence": "insert_device: name='Redux' class_name=Redux2 class_display_name='Redux' guide=redux"
+  },
+  {
+   "status": "pass",
+   "name": "D2 redux",
+   "evidence": "10 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 redux 1 (로파이 드럼 약하게)",
+   "evidence": "Sample Rate=15.0 kHz, Bit Depth=12 , Post-Filter On=On, Post-Filter=0.00 , Dry/Wet=70 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 redux 2 (8비트 게임기 느낌)",
+   "evidence": "Sample Rate=8.00 kHz, Bit Depth=5 , Quantizer Shape=30 %, Jitter=0.0 %, Dry/Wet=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 redux 3 (좌우로 퍼지는 잡음)",
+   "evidence": "Sample Rate=6.00 kHz, Jitter=25 %, Pre-Filter On=Off, Post-Filter On=On, Post-Filter=1.00 , Dry/Wet=40 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 resonators",
+   "evidence": "insert_device: name='Resonators' class_name=Resonator class_display_name='Resonators' guide=resonators"
+  },
+  {
+   "status": "pass",
+   "name": "D2 resonators",
+   "evidence": "37 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 resonators 1 (A 마이너 화음)",
+   "evidence": "Mode=Mode A, I Note=A1, II Pitch=+7 st, III Pitch=+12 st, IV Pitch=+15 st, V Pitch=+19 st, Decay=60.0, Dry/Wet=35 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 resonators 2 (한 음으로 조율하기)",
+   "evidence": "I Note=C2, II Pitch=+12 st, III Pitch=+12 st, II Tune=-6, III Tune=6, IV On=Off, V On=Off, Decay=40.0, Dry/Wet=30 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 resonators 3 (낮고 긴 드론)",
+   "evidence": "Mode=Mode B, Filter Type=low pass, Frequency=400 Hz, I Note=A0, II Pitch=+7 st, III Pitch=+12 st, IV Pitch=0 st, V Pitch=+19 st, Decay=90.0, Color=50.0, Output=-6.00 dB, Dry/Wet=60 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 reverb",
+   "evidence": "insert_device: name='Reverb' class_name=Reverb class_display_name='Reverb' guide=reverb"
+  },
+  {
+   "status": "pass",
+   "name": "D2 reverb",
+   "evidence": "33 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 reverb 1 (리턴에 두는 기본 울림)",
+   "evidence": "Decay Time=2.50 s, Predelay=20.0 ms, In Lo Cut On=On, In Hi Cut On=On, Input Freq=1.50 kHz, Input Width=5.00 , Density=High, Dry/Wet=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 reverb 2 (작은 방)",
+   "evidence": "Decay Time=500 ms, Predelay=3.00 ms, Room Size=20.00 , Reflect Level=2.0 dB, Diffuse Level=-6.0 dB, Dry/Wet=15 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 reverb 3 (어둡고 긴 패드 울림)",
+   "evidence": "Decay Time=7.00 s, Predelay=30.0 ms, Diff. Hi On=On, Diff. Hi Freq=2.50 kHz, HiShelf Gain=0.50 , Diff. Lo On=On, Diff. Lo Freq=200 Hz, Chorus On=On, Chorus Amount=0.50 , Chorus Rate=0.30 Hz, Stereo Image=120.00 , Density=High, Dry/Wet=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 reverb 4 (울림 붙잡기)",
+   "evidence": "Freeze On=On, Flat On=On, Cut On=On"
+  },
+  {
+   "status": "pass",
+   "name": "D1 roar",
+   "evidence": "insert_device: name='Roar' class_name=Roar class_display_name='Roar' guide=roar"
+  },
+  {
+   "status": "pass",
+   "name": "D2 roar",
+   "evidence": "91 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 roar 1 (따뜻한 포화)",
+   "evidence": "Shaper 1 Type=Tube Preamp, Shaper 1 Amt=30 %, Drive=3.0 dB, Output=-3.0 dB, Dry/Wet=70 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 roar 2 (저역이 뭉치지 않는 드럼 왜곡)",
+   "evidence": "Shaper 1 Type=Half Wave Rectifier, Shaper 1 Amt=40 %, Tone Amt=40 %, Tone Freq=180 Hz, Color On=On, Comp Amt=40 %, Output=-4.0 dB, Dry/Wet=60 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 roar 3 (음정이 있는 피드백)",
+   "evidence": "Shaper 1 Type=Soft Sine, Shaper 1 Amt=35 %, FB Time Mode=Note, FB Note=C1, Feedback=30 %, FB Freq=800 Hz, Fb Gate On=On, Output=-9.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 roar 4 (박자에 맞는 거친 메아리)",
+   "evidence": "Shaper 1 Type=Diode Clipper, Shaper 1 Amt=40 %, FB Time Mode=Synced, FB Synced=1 / 8, Feedback=35 %, FB Freq=1.50 kHz, Flt 1 Freq=6.00 kHz, Output=-8.0 dB, Dry/Wet=50 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 saturator",
+   "evidence": "insert_device: name='Saturator' class_name=Saturator class_display_name='Saturator' guide=saturator"
+  },
+  {
+   "status": "pass",
+   "name": "D2 saturator",
+   "evidence": "19 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 saturator 1 (따뜻하게 살짝)",
+   "evidence": "Type=Soft Sine, Drive=5.0 dB, Output=-3.0 dB, Dry/Wet=70 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 saturator 2 (808 킥·베이스 두껍게)",
+   "evidence": "Type=Bass Shaper, Threshold=-30 dB, Drive=12 dB, Output=-9.0 dB, Post Clip Mode=Soft Clip"
+  },
+  {
+   "status": "pass",
+   "name": "D3 saturator 3 (드럼 피크 자르기)",
+   "evidence": "Type=Analog Clip, Drive=4.0 dB, Color On=On, Color Amt Low=-40 %, Post Clip Mode=Soft Clip, Output=-1.0 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 saturator 4 (금속성 신스)",
+   "evidence": "Type=Waveshaper, Drive=6.0 dB, WS Drive=100 %, WS Curve=30 %, WS Depth=40 %, WS Period=35 %, Output=-8.0 dB, Dry/Wet=50 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 shaper",
+   "evidence": "load_browser_item: name='Shaper' class_name=MxDeviceAudioEffect class_display_name='Max Audio Effect' guide=shaper"
+  },
+  {
+   "status": "pass",
+   "name": "D2 shaper",
+   "evidence": "15 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 shaper 1 (마디마다 되풀이)",
+   "evidence": "Trigger Mode=Loop, Time Mode=Sync, Rate=1, Depth=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 shaper 2 (1/4마다 눌리는 펌핑)",
+   "evidence": "Trigger Mode=Loop, Time Mode=Sync, Rate=1/4, Smooth=5 %, Depth=80.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 shaper 3 (자동화로 훑기)",
+   "evidence": "Trigger Mode=Manual, Manual=0.00 %, Smooth=10 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 shifter",
+   "evidence": "insert_device: name='Shifter' class_name=Shifter class_display_name='Shifter' guide=shifter"
+  },
+  {
+   "status": "pass",
+   "name": "D2 shifter",
+   "evidence": "36 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 shifter 1 (한 옥타브 아래 겹치기)",
+   "evidence": "Mode=Pitch, Pitch Coarse=-12 st, Pitch Window=120 ms, Dry/Wet=40 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 shifter 2 (좌우로 벌리는 디튠)",
+   "evidence": "Mode=Pitch, Pitch Coarse=0 st, Pitch Fine=8 ct, Wide=On, Dry/Wet=50 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 shifter 3 (천천히 도는 페이징)",
+   "evidence": "Mode=Freq, FShift Coarse=-0.00 Hz, Mod Fine=0.50 Hz, Dry/Wet=50 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 shifter 4 (높은 메아리)",
+   "evidence": "Mode=Pitch, Pitch Coarse=12 st, Delay On=On, Delay Sync=On, Delay Synced=1/8, Delay Feedback=45 %, Tone=6.00 kHz, Dry/Wet=30 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 spectral-resonator",
+   "evidence": "insert_device: name='Spectral Resonator' class_name=Transmute class_display_name='Spectral Resonator' guide=spectral-resonator"
+  },
+  {
+   "status": "pass",
+   "name": "D2 spectral-resonator",
+   "evidence": "20 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 spectral-resonator 1 (드럼에 음정 붙이기)",
+   "evidence": "Freq. Hz=110 Hz, Decay=400 ms, High Damp=20 %, Harmonics=64 , Dry Wet=35 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 spectral-resonator 2 (리버브 같은 울림)",
+   "evidence": "Freq. Hz=40.0 Hz, Unison=8 , Unison Amount=50 %, Mod Rate=5.0 %, Pitch Mod=0.10 st, Decay=3.00 s, High Damp=30 %, Dry Wet=40 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 spectral-resonator 3 (금속 같은 소리)",
+   "evidence": "Freq. Hz=220 Hz, Stretch=40 %, Decay=1.50 s, Low Damp=20 %, Dry Wet=50 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 spectral-time",
+   "evidence": "insert_device: name='Spectral Time' class_name=Spectral class_display_name='Spectral Time' guide=spectral-time"
+  },
+  {
+   "status": "pass",
+   "name": "D2 spectral-time",
+   "evidence": "27 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 spectral-time 1 (지금 소리 얼리기)",
+   "evidence": "On=On, Mode=Manual, Fade In=200 ms, Fade Out=800 ms, Frozen=On, Delay On=Off, Dry Wet=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 spectral-time 2 (박자마다 다시 얼리기)",
+   "evidence": "On=On, Mode=Retrigger, Retrigger Mode=Sync, Unit=ModulationBeat, Sync Interval=1/4, Fade Type=Crossfade, XFade %=20 %, Frozen=On, Dry Wet=70 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 spectral-time 3 (번지는 메아리)",
+   "evidence": "On=Off, Delay On=On, Delay Mode=Time, Delay Time=350 ms, Delay Feedback=45 %, Delay Tilt=150 ms, Delay Spray=80.0 ms, Delay Stereo Spread=60 %, Delay Mix=100 %, Dry Wet=35 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 spectrum",
+   "evidence": "insert_device: name='Spectrum' class_name=SpectrumAnalyzer class_display_name='Spectrum' guide=spectrum"
+  },
+  {
+   "status": "pass",
+   "name": "D2 spectrum",
+   "evidence": "1 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D1 tuner",
+   "evidence": "insert_device: name='Tuner' class_name=Tuner class_display_name='Tuner' guide=tuner"
+  },
+  {
+   "status": "pass",
+   "name": "D2 tuner",
+   "evidence": "1 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D1 utility",
+   "evidence": "insert_device: name='Utility' class_name=StereoGain class_display_name='Utility' guide=utility"
+  },
+  {
+   "status": "pass",
+   "name": "D2 utility",
+   "evidence": "12 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 utility 1 (저역 모노)",
+   "evidence": "Bass Mono=On, Bass Freq=120 Hz"
+  },
+  {
+   "status": "pass",
+   "name": "D3 utility 2 (음량만 낮추기)",
+   "evidence": "Output=-6.00 dB"
+  },
+  {
+   "status": "pass",
+   "name": "D3 utility 3 (패드 넓히기)",
+   "evidence": "Stereo Width=130 %, Bass Mono=On, Bass Freq=150 Hz"
+  },
+  {
+   "status": "pass",
+   "name": "D3 utility 4 (모노로 점검하기)",
+   "evidence": "Mono=On"
+  },
+  {
+   "status": "pass",
+   "name": "D1 vinyl-distortion",
+   "evidence": "insert_device: name='Vinyl Distortion' class_name=Vinyl class_display_name='Vinyl Distortion' guide=vinyl-distortion"
+  },
+  {
+   "status": "pass",
+   "name": "D2 vinyl-distortion",
+   "evidence": "14 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 vinyl-distortion 1 (잡음만 얇게)",
+   "evidence": "Crackle Volume=0.20, Crackle Density=12.0"
+  },
+  {
+   "status": "pass",
+   "name": "D3 vinyl-distortion 2 (로파이 키·샘플)",
+   "evidence": "Tracing On=On, Tracing Drive=0.40, Tracing Freq.=700 Hz, Pinch Drive=0.15, Pinch Freq.=5.00 kHz, Pinch Soft On=Soft, Crackle Volume=0.15, Crackle Density=10.0"
+  },
+  {
+   "status": "pass",
+   "name": "D3 vinyl-distortion 3 (닳은 레코드판)",
+   "evidence": "Tracing Drive=0.70, Pinch Drive=0.50, Pinch Soft On=Hard, Pinch Mono On=Stereo, Global Drive=0.90, Crackle Volume=0.30, Crackle Density=30.0"
+  },
+  {
+   "status": "pass",
+   "name": "D1 vocoder",
+   "evidence": "insert_device: name='Vocoder' class_name=Vocoder class_display_name='Vocoder' guide=vocoder"
+  },
+  {
+   "status": "pass",
+   "name": "D2 vocoder",
+   "evidence": "24 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 vocoder 1 (노래하는 신스와 로봇 목소리)",
+   "evidence": "Envelope Depth=100 %, Enhance=On, Unvoiced Level=-15 dB, Unvoiced Sensitivity=50.0 %, Attack Time=2.00 ms, Release Time=80.0 ms, Dry/Wet=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 vocoder 2 (목소리 굵기 바꾸기)",
+   "evidence": "Envelope Depth=100 %, Enhance=On, Formant Shift=-4.00"
+  },
+  {
+   "status": "pass",
+   "name": "D3 vocoder 3 (목소리를 따라가는 오실레이터)",
+   "evidence": "Oscillator Waveform=Pulse25, Oscillator Pitch=-12.0, Lower Pitch Detection=80.0 Hz, Upper Pitch Detection=500 Hz, Unvoiced Level=-20 dB, Enhance=On"
+  },
+  {
+   "status": "pass",
+   "name": "D1 arpeggiator",
+   "evidence": "insert_device: name='Arpeggiator' class_name=MidiArpeggiator class_display_name='Arpeggiator' guide=arpeggiator"
+  },
+  {
+   "status": "pass",
+   "name": "D2 arpeggiator",
+   "evidence": "21 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 arpeggiator 1 (두 옥타브 16분음표)",
+   "evidence": "Style=Up, Sync On=On, Synced Rate=1/16, Gate=60 %, Transp. Steps=1, Transp. Dist.=+12 st"
+  },
+  {
+   "status": "pass",
+   "name": "D3 arpeggiator 2 (한 번 긁고 멈추기)",
+   "evidence": "Style=Up, Sync On=Off, Free Rate=30.0 ms, Repeats=1, Retrigger Mode=Note, Gate=200 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 arpeggiator 3 (사라지는 패턴)",
+   "evidence": "Style=Random Once, Synced Rate=1/16, Retrigger Mode=Beat, Ret. Interval=1, Velocity On=On, Velocity Decay=2.00 s, Velocity Target=0, Vel. Retrigger=On"
+  },
+  {
+   "status": "pass",
+   "name": "D1 cc-control",
+   "evidence": "insert_device: name='CC Control' class_name=MidiCcControl class_display_name='CC Control' guide=cc-control"
+  },
+  {
+   "status": "pass",
+   "name": "D2 cc-control",
+   "evidence": "17 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 cc-control 1 (비브라토 올리기)",
+   "evidence": "Mod Wheel=64"
+  },
+  {
+   "status": "pass",
+   "name": "D3 cc-control 2 (서스테인 밟기)",
+   "evidence": "Custom A=On"
+  },
+  {
+   "status": "pass",
+   "name": "D3 cc-control 3 (외장 신스의 값 둘)",
+   "evidence": "Custom B=90, Custom C=30"
+  },
+  {
+   "status": "pass",
+   "name": "D1 chord",
+   "evidence": "insert_device: name='Chord' class_name=MidiChord class_display_name='Chord' guide=chord"
+  },
+  {
+   "status": "pass",
+   "name": "D2 chord",
+   "evidence": "29 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 chord 1 (단7화음)",
+   "evidence": "Shift1=+3 st, Shift2=+7 st, Shift3=+10 st, Velocity1=80 %, Velocity2=80 %, Velocity3=70 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 chord 2 (스케일을 따르는 3화음)",
+   "evidence": "Use Current Scale=On, Shift1 Scale Degrees=+2 sd, Shift2 Scale Degrees=+4 sd"
+  },
+  {
+   "status": "pass",
+   "name": "D3 chord 3 (긁는 장화음)",
+   "evidence": "Shift1=+4 st, Shift2=+7 st, Shift3=+12 st, Strum=20.0 ms, Strum Crescendo=-20 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 chord 4 (가끔 나오는 옥타브)",
+   "evidence": "Shift1=+12 st, Velocity1=60 %, Chance1=35 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 envelope-midi",
+   "evidence": "load_browser_item: name='Envelope MIDI' class_name=MxDeviceMidiEffect class_display_name='Max MIDI Effect' guide=envelope-midi"
+  },
+  {
+   "status": "pass",
+   "name": "D2 envelope-midi",
+   "evidence": "16 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 envelope-midi 1 (노트마다 열리는 필터)",
+   "evidence": "Loop Mode=Free, Attack=5.00 ms, Decay=400 ms, Sustain=-18 dB, Release=300 ms, Amount=70.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 envelope-midi 2 (천천히 부푸는 움직임)",
+   "evidence": "Loop Mode=Free, Attack=2.00 s, Decay=1.00 s, Sustain=-3.0 dB, Release=1.50 s, Velocity=Off"
+  },
+  {
+   "status": "pass",
+   "name": "D3 envelope-midi 3 (박자마다 다시 돌기)",
+   "evidence": "Loop Mode=Sync, Sync Rate=1/8, Attack=2.00 ms, Decay=120 ms, Sustain Mode=Off"
+  },
+  {
+   "status": "pass",
+   "name": "D3 envelope-midi 4 (메아리처럼 잦아들기)",
+   "evidence": "Loop Mode=Echo, Echo Time=250 ms, Env Feedback=50.0 %, Decay=150 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D1 expression-control",
+   "evidence": "load_browser_item: name='Expression Control' class_name=MxDeviceMidiEffect class_display_name='Max MIDI Effect' guide=expression-control"
+  },
+  {
+   "status": "pass",
+   "name": "D2 expression-control",
+   "evidence": "86 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 expression-control 1 (모듈레이션 휠을 부드럽게)",
+   "evidence": "Source 1=Modwheel, Curve Type=Straight, Rise=50 ms, Fall=150 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 expression-control 2 (노트마다 조금씩 다르게)",
+   "evidence": "Source 4=Random, Random Amt=20 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 expression-control 3 (열여섯 번에 걸쳐 열기)",
+   "evidence": "Source 5=Increment, Steps=16, Rise=80 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D3 expression-control 4 (압력에 S자 곡선)",
+   "evidence": "Source 2=Pressure, Curve Type=S-Curve, Link=Off, Curve A=0.40, Curve B=-0.40"
+  },
+  {
+   "status": "pass",
+   "name": "D1 midi-effect-rack",
+   "evidence": "insert_device: name='MIDI Effect Rack' class_name=MidiEffectGroupDevice class_display_name='MIDI Effect Rack' guide=midi-effect-rack"
+  },
+  {
+   "status": "pass",
+   "name": "D2 midi-effect-rack",
+   "evidence": "18 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "R midi-effect-rack 1 (한 옥타브 위를 겹치기)",
+   "evidence": "6 ops: insert_device, insert_chain, insert_device, insert_chain, insert_device, set_device"
+  },
+  {
+   "status": "pass",
+   "name": "R midi-effect-rack 1 (한 옥타브 위를 겹치기): read back",
+   "evidence": "2 chains [\"Original: ['Pitch']\", \"Octave: ['Pitch']\"]; chain_guides ['pitch', 'pitch']"
+  },
+  {
+   "status": "pass",
+   "name": "R midi-effect-rack 2 (누른 코드와 아르페지오를 함께 내기)",
+   "evidence": "5 ops: insert_device, insert_chain, insert_device, insert_chain, insert_device"
+  },
+  {
+   "status": "pass",
+   "name": "R midi-effect-rack 2 (누른 코드와 아르페지오를 함께 내기): read back",
+   "evidence": "2 chains [\"Chord: ['Pitch']\", \"Arp: ['Arpeggiator']\"]; chain_guides ['pitch', 'arpeggiator']"
+  },
+  {
+   "status": "pass",
+   "name": "D1 midi-monitor",
+   "evidence": "load_browser_item: name='MIDI Monitor' class_name=MxDeviceMidiEffect class_display_name='Max MIDI Effect' guide=midi-monitor"
+  },
+  {
+   "status": "pass",
+   "name": "D2 midi-monitor",
+   "evidence": "1 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D1 mpe-control",
+   "evidence": "load_browser_item: name='MPE Control' class_name=MxDeviceMidiEffect class_display_name='Max MIDI Effect' guide=mpe-control"
+  },
+  {
+   "status": "pass",
+   "name": "D2 mpe-control",
+   "evidence": "30 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 mpe-control 1 (압력의 폭 줄이기)",
+   "evidence": "Press On=On, Press Curve=Straight, Press Max=90"
+  },
+  {
+   "status": "pass",
+   "name": "D3 mpe-control 2 (슬라이드 끄기)",
+   "evidence": "Slide On=Off"
+  },
+  {
+   "status": "pass",
+   "name": "D3 mpe-control 3 (압력에 S자 곡선)",
+   "evidence": "Press Curve=S Shaped, Press Link=On, Press X=80, Press Y=50"
+  },
+  {
+   "status": "pass",
+   "name": "D1 note-echo",
+   "evidence": "load_browser_item: name='Note Echo' class_name=MxDeviceMidiEffect class_display_name='Max MIDI Effect' guide=note-echo"
+  },
+  {
+   "status": "pass",
+   "name": "D2 note-echo",
+   "evidence": "13 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 note-echo 1 (점8분 메아리)",
+   "evidence": "Delay Mode=Sync, Beat Division=3, Delay=70.0 %, Fback=45.0 %, Thru/Mute=Thru"
+  },
+  {
+   "status": "pass",
+   "name": "D3 note-echo 2 (옥타브로 올라가는 메아리)",
+   "evidence": "Delay Mode=Sync, Beat Division=2, Pitch=+12 st, Delay=70.0 %, Fback=25.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 note-echo 3 (짧은 플램)",
+   "evidence": "Delay Mode=Time, Ms Delay=30.0 ms, Delay=50.0 %, Fback=0.00 %"
+  },
+  {
+   "status": "pass",
+   "name": "D1 note-length",
+   "evidence": "insert_device: name='Note Length' class_name=MidiNoteLength class_display_name='Note Length' guide=note-length"
+  },
+  {
+   "status": "pass",
+   "name": "D2 note-length",
+   "evidence": "10 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 note-length 1 (짧게 끊기)",
+   "evidence": "Sync On=Off, Time Length=60.0 ms, Gate=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 note-length 2 (박자에 맞춘 길이)",
+   "evidence": "Sync On=On, Synced Length=1/4, Gate=50 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 note-length 3 (다음 음까지 잇기)",
+   "evidence": "Latch=On"
+  },
+  {
+   "status": "pass",
+   "name": "D1 pitch",
+   "evidence": "insert_device: name='Pitch' class_name=MidiPitcher class_display_name='Pitch' guide=pitch"
+  },
+  {
+   "status": "pass",
+   "name": "D2 pitch",
+   "evidence": "9 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 pitch 1 (한 옥타브 내리기)",
+   "evidence": "Pitch=-12 st"
+  },
+  {
+   "status": "pass",
+   "name": "D3 pitch 2 (베이스 음역에 모으기)",
+   "evidence": "Mode=Fold, Lowest=C1, Range=+12 st"
+  },
+  {
+   "status": "pass",
+   "name": "D3 pitch 3 (스케일의 3도 위)",
+   "evidence": "Use Current Scale=On, Pitch Scale Degrees=+2 sd"
+  },
+  {
+   "status": "pass",
+   "name": "D1 random",
+   "evidence": "insert_device: name='Random' class_name=MidiRandom class_display_name='Random' guide=random"
+  },
+  {
+   "status": "pass",
+   "name": "D2 random",
+   "evidence": "7 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 random 1 (옥타브 튀기)",
+   "evidence": "Chance=25 %, Choices=1, Interval=12, Sign=Add, Mode=Rnd"
+  },
+  {
+   "status": "pass",
+   "name": "D3 random 2 (스케일 안에서 흔들기)",
+   "evidence": "Chance=50 %, Choices=7, Interval=1, Sign=Bi, Use Current Scale=On"
+  },
+  {
+   "status": "pass",
+   "name": "D3 random 3 (두 음을 번갈아)",
+   "evidence": "Chance=100 %, Choices=2, Interval=2, Sign=Add, Mode=Alt"
+  },
+  {
+   "status": "pass",
+   "name": "D1 scale",
+   "evidence": "insert_device: name='Scale' class_name=MidiScale class_display_name='Scale' guide=scale"
+  },
+  {
+   "status": "pass",
+   "name": "D2 scale",
+   "evidence": "20 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 scale 1 (A 마이너로 맞추기)",
+   "evidence": "Base=A, InternalScale=Minor"
+  },
+  {
+   "status": "pass",
+   "name": "D3 scale 2 (D 마이너 펜타토닉)",
+   "evidence": "Base=D, InternalScale=Minor Pentatonic"
+  },
+  {
+   "status": "pass",
+   "name": "D3 scale 3 (세트의 스케일 따르기)",
+   "evidence": "Use Current Scale=On"
+  },
+  {
+   "status": "pass",
+   "name": "D1 shaper-midi",
+   "evidence": "load_browser_item: name='Shaper MIDI' class_name=MxDeviceMidiEffect class_display_name='Max MIDI Effect' guide=shaper-midi"
+  },
+  {
+   "status": "pass",
+   "name": "D2 shaper-midi",
+   "evidence": "16 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 shaper-midi 1 (노트마다 한 번)",
+   "evidence": "Time Mode=Sync, Rate=1/4, Loop=Off, Velocity=50 %, Depth=100 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 shaper-midi 2 (누르는 동안 되풀이)",
+   "evidence": "Time Mode=Sync, Rate=1/8, Loop=On, Smooth=10 %, Depth=70.0 %"
+  },
+  {
+   "status": "pass",
+   "name": "D3 shaper-midi 3 (메아리 붙이기)",
+   "evidence": "Time Mode=Time, Rate=400 ms, Echo Amount=45.0 %, Echo Time=300 ms"
+  },
+  {
+   "status": "pass",
+   "name": "D1 velocity",
+   "evidence": "insert_device: name='Velocity' class_name=MidiVelocity class_display_name='Velocity' guide=velocity"
+  },
+  {
+   "status": "pass",
+   "name": "D2 velocity",
+   "evidence": "10 parameters"
+  },
+  {
+   "status": "pass",
+   "name": "D3 velocity 1 (사람이 친 것처럼)",
+   "evidence": "Random=12, Out Low=40, Out Hi=115"
+  },
+  {
+   "status": "pass",
+   "name": "D3 velocity 2 (모두 같은 세기)",
+   "evidence": "Mode=Fixed, Operation=Velocity, Out Hi=100"
+  },
+  {
+   "status": "pass",
+   "name": "D3 velocity 3 (세기 차이 좁히기)",
+   "evidence": "Compand=-0.40, Out Low=50, Out Hi=110"
+  },
+  {
+   "status": "pass",
+   "name": "D3 velocity 4 (여린 노트 없애기)",
+   "evidence": "Mode=Gate, Lowest=30, Range=127"
+  },
+  {
+   "status": "info",
+   "name": "P properties of drum-rack",
+   "evidence": "found ['has_macro_mappings', 'macros_mapped', 'selected_variation_index', 'variation_count', 'visible_macro_count']; not found []; all: View can_compare_ab can_have_chains can_have_drum_pads can_show_chains chains class_display_name class_name drum_pads has_drum_pads has_macro_mappings is_active is_showing_chains latency_in_ms latency_in_samples macros_mapped name parameters return_chains selected_variation_index type variation_count view visible_drum_pads visible_macro_count"
+  },
+  {
+   "status": "info",
+   "name": "P properties of drum-sampler",
+   "evidence": "found ['gain']; not found []; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name gain is_active is_using_compare_preset_b latency_in_ms latency_in_samples name parameters type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of external-instrument",
+   "evidence": "found []; not found ['*routing*']; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name is_active is_using_compare_preset_b latency_in_ms latency_in_samples name parameters type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of instrument-rack",
+   "evidence": "found ['has_macro_mappings', 'macros_mapped', 'selected_variation_index', 'variation_count', 'visible_macro_count']; not found []; all: View can_compare_ab can_have_chains can_have_drum_pads can_show_chains chain_selector chains class_display_name class_name has_macro_mappings is_active is_showing_chains latency_in_ms latency_in_samples macros_mapped name parameters return_chains selected_variation_index type variation_count view visible_macro_count"
+  },
+  {
+   "status": "info",
+   "name": "P properties of audio-effect-rack",
+   "evidence": "found ['has_macro_mappings', 'macros_mapped', 'selected_variation_index', 'variation_count', 'visible_macro_count']; not found []; all: View can_compare_ab can_have_chains can_have_drum_pads can_show_chains chain_selector chains class_display_name class_name has_macro_mappings is_active is_showing_chains latency_in_ms latency_in_samples macros_mapped name parameters return_chains selected_variation_index type variation_count view visible_macro_count"
+  },
+  {
+   "status": "info",
+   "name": "P properties of auto-filter",
+   "evidence": "found []; not found ['*routing*']; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name is_active is_using_compare_preset_b latency_in_ms latency_in_samples name parameters type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of compressor",
+   "evidence": "found ['available_input_routing_channels', 'available_input_routing_types', 'input_routing_channel', 'input_routing_type']; not found []; all: View available_input_routing_channels available_input_routing_types can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name input_routing_channel input_routing_type is_active is_using_compare_preset_b latency_in_ms latency_in_samples name parameters type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of corpus",
+   "evidence": "found []; not found ['*routing*']; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name is_active is_using_compare_preset_b latency_in_ms latency_in_samples name parameters type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of eq-eight",
+   "evidence": "found ['global_mode', 'oversample']; not found []; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name edit_mode global_mode is_active is_using_compare_preset_b latency_in_ms latency_in_samples name oversample parameters type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of external-audio-effect",
+   "evidence": "found []; not found ['*routing*']; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name is_active is_using_compare_preset_b latency_in_ms latency_in_samples name parameters type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of gate",
+   "evidence": "found []; not found ['*routing*']; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name is_active is_using_compare_preset_b latency_in_ms latency_in_samples name parameters type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of glue-compressor",
+   "evidence": "found []; not found ['*routing*']; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name is_active is_using_compare_preset_b latency_in_ms latency_in_samples name parameters type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of hybrid-reverb",
+   "evidence": "found ['ir_category_index']; not found []; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name ir_attack_time ir_category_index ir_category_list ir_decay_time ir_file_index ir_file_list ir_size_factor ir_time_shaping_on is_active is_using_compare_preset_b latency_in_ms latency_in_samples name parameters type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of looper",
+   "evidence": "found ['loop_length', 'record_length_index']; not found []; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name is_active is_using_compare_preset_b latency_in_ms latency_in_samples loop_length name overdub_after_record parameters record_length_index record_length_list tempo type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of multiband-dynamics",
+   "evidence": "found []; not found ['*routing*']; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name is_active is_using_compare_preset_b latency_in_ms latency_in_samples name parameters type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of roar",
+   "evidence": "found ['env_listen', 'routing_mode_index', 'routing_mode_list']; not found []; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name env_listen is_active is_using_compare_preset_b latency_in_ms latency_in_samples name parameters routing_mode_index routing_mode_list type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of shifter",
+   "evidence": "found ['pitch_bend_range', 'pitch_mode_index']; not found []; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name is_active is_using_compare_preset_b latency_in_ms latency_in_samples name parameters pitch_bend_range pitch_mode_index pitch_mode_list type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of spectral-resonator",
+   "evidence": "found ['frequency_dial_mode', 'midi_gate', 'mod_mode', 'mono_poly', 'pitch_mode']; not found []; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name frequency_dial_mode frequency_dial_mode_list is_active is_using_compare_preset_b latency_in_ms latency_in_samples midi_gate midi_gate_list mod_mode mod_mode_list mono_poly mono_poly_list name parameters pitch_bend_range pitch_mode pitch_mode_list polyphony type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of vocoder",
+   "evidence": "found []; not found ['*routing*']; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name is_active is_using_compare_preset_b latency_in_ms latency_in_samples name parameters type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of cc-control",
+   "evidence": "found []; not found ['*cc*', '*control*']; all: View can_compare_ab can_have_chains can_have_drum_pads class_display_name class_name custom_bool_target custom_bool_target_list custom_float_target_0 custom_float_target_0_list custom_float_target_1 custom_float_target_10 custom_float_target_10_list custom_float_target_11 custom_float_target_11_list custom_float_target_1_list custom_float_target_2 custom_float_target_2_list custom_float_target_3 custom_float_target_3_list custom_float_target_4 custom_float_target_4_list custom_float_target_5 custom_float_target_5_list custom_float_target_6 custom_float_target_6_list custom_float_target_7 custom_float_target_7_list custom_float_target_8 custom_float_target_8_list custom_float_target_9 custom_float_target_9_list is_active is_using_compare_preset_b latency_in_ms latency_in_samples name parameters type view"
+  },
+  {
+   "status": "info",
+   "name": "P properties of midi-effect-rack",
+   "evidence": "found ['has_macro_mappings', 'macros_mapped', 'selected_variation_index', 'variation_count', 'visible_macro_count']; not found []; all: View can_compare_ab can_have_chains can_have_drum_pads can_show_chains chain_selector chains class_display_name class_name has_macro_mappings is_active is_showing_chains latency_in_ms latency_in_samples macros_mapped name parameters return_chains selected_variation_index type variation_count view visible_macro_count"
+  },
+  {
+   "status": "info",
+   "name": "P glue-compressor Attack",
+   "evidence": "0 -> 4 Attack = 0.0 (.01); 1 -> 4 Attack = 1.0 (.1); 2 -> 4 Attack = 2.0 (.3); 3 -> 4 Attack = 3.0 (1); 4 -> 4 Attack = 4.0 (3); 5 -> 4 Attack = 5.0 (10); 6 -> 4 Attack = 6.0 (30)"
+  },
+  {
+   "status": "info",
+   "name": "P glue-compressor Release",
+   "evidence": "0 -> 6 Release = 0.0 (.1); 1 -> 6 Release = 1.0 (.2); 2 -> 6 Release = 2.0 (.4); 3 -> 6 Release = 3.0 (.6); 4 -> 6 Release = 4.0 (.8); 5 -> 6 Release = 5.0 (1.2); 6 -> 6 Release = 6.0 (A)"
+  },
+  {
+   "status": "info",
+   "name": "P hybrid-reverb Ti Rate",
+   "evidence": "13 -> 21 Ti Rate = 13.0 (1/8); 16 -> 21 Ti Rate = 16.0 (1/4); 19 -> 21 Ti Rate = 19.0 (1/2)"
+  },
+  {
+   "status": "info",
+   "name": "P hybrid-reverb Vintage",
+   "evidence": "0 -> 50 Vintage = 0.0 (Off); 1 -> 50 Vintage = 1.0 (Subtle); 2 -> 50 Vintage = 2.0 (Old); 3 -> 50 Vintage = 3.0 (Older); 4 -> 50 Vintage = 4.0 (Extreme)"
+  },
+  {
+   "status": "info",
+   "name": "P spectral-time Sync Interval",
+   "evidence": "9 -> 4 Sync Interval = 9.0 (1/4)"
+  },
+  {
+   "status": "info",
+   "name": "P lfo Rate",
+   "evidence": "{\"text\": \"1/4\"} -> 2 Rate = 5.9634 (0.25 Hz)"
+  },
+  {
+   "status": "info",
+   "name": "P auto-shift Root",
+   "evidence": "{\"item\": \"C#\"} -> refused: Error executing tool set_device: [-32602] 'Root': ambiguous item 'C#': C, C♯; {\"item\": \"C♯\"} -> 18 Root = 1.0 (C♯)"
+  },
+  {
+   "status": "info",
+   "name": "P arpeggiator Synced Rate",
+   "evidence": "{\"text\": \"1/16\"} -> 5 Synced Rate = 6.0 (1/16)"
+  },
+  {
+   "status": "info",
+   "name": "P phaser-flanger LFO Stereo Mode items",
+   "evidence": "['Off', 'On'], at first 'Off'"
+  },
+  {
+   "status": "info",
+   "name": "P shifter LFO Stereo Mode items",
+   "evidence": "['Phase', 'Spin'], at first 'Spin'"
+  },
+  {
+   "status": "info",
+   "name": "P roar routing when it is loaded",
+   "evidence": "{'routing_mode_index': 3, 'routing_mode_list': ['Single', 'Serial', 'Parallel', 'Multi Band', 'Mid Side', 'Feedback', 'Delay']}"
+  },
+  {
+   "status": "info",
+   "name": "P MIDI chain volume_db",
+   "evidence": "refused: Error executing tool set_chain: [-32602] chain mixer has no volume"
+  },
+  {
+   "status": "info",
+   "name": "P empty Drum Rack insert_chain",
+   "evidence": "{'path': 'live_set tracks 4 devices 0 chains 0', 'name': 'A', 'devices': []}"
+  },
+  {
+   "status": "info",
+   "name": "P Drum Rack chain properties",
+   "evidence": "choke_group(rw) color(rw) color_index(rw) devices has_audio_input has_audio_output has_midi_input has_midi_output in_note(rw) is_auto_colored(rw) mixer_device mute(rw) muted_via_solo name(rw) out_note(rw) solo(rw)"
+  },
+  {
+   "status": "info",
+   "name": "P Drum Rack chain notes",
+   "evidence": "{'in_note': 36, 'out_note': 60, 'choke_group': 0}"
+  },
+  {
+   "status": "info",
+   "name": "P Drum Rack chain: Simpler",
+   "evidence": "live_set tracks 4 devices 0 chains 0 devices 0"
+  },
+  {
+   "status": "info",
+   "name": "P Drum Rack chain: simpler_set_sample",
+   "evidence": "sample set: True"
+  },
+  {
+   "status": "info",
+   "name": "P Drum Rack second chain",
+   "evidence": "live_set tracks 4 devices 0 chains 1"
+  },
+  {
+   "status": "info",
+   "name": "P Drum Rack second chain: Drum Sampler",
+   "evidence": "refused: Error executing tool insert_device: [-32003] Device Drum Sampler not found. (device names: see catalog/devices.json): ValueError: Device Drum Sampler not found."
+  },
+  {
+   "status": "info",
+   "name": "P Drum Rack second chain notes",
+   "evidence": "{'in_note': 36, 'out_note': 60, 'choke_group': 0}"
+  },
+  {
+   "status": "info",
+   "name": "P Drum Rack pads",
+   "evidence": "[(36, 'Multi')]"
+  },
+  {
+   "status": "pass",
+   "name": "the set's tracks are as before",
+   "evidence": "6 before, 6 after"
+  }
+ ]
+}

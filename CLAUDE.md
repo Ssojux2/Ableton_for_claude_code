@@ -9,7 +9,7 @@ Claude Code가 Ableton Live 12 Suite를 제어하게 하는 프로젝트다(12.4
 - `scripts/`: 설치(`install.sh`), 확인(`probe_live.py`, `smoke_*.py`), 카탈로그 생성, Ableton 작업 세션 실행(`produce.sh`).
 - `.claude/`: 에이전트(`fable-planner`, `fable-escalation`, `session-auditor`), 스킬 7개(`skills/<name>/SKILL.md`), 설정.
 - `m4l/`: M4L 장치. AV 트랙(`docs/design/av-1.md`)과 Live 채팅 패널 `ClaudePanel/`(`docs/design/phase-5.md`, 설치·확인은 `docs/panel-setup.md`). `ClaudeMIDI/`는 장치 파라미터를 MIDI 메시지(CC, Program Change, Pitch Bend, Pressure)로 내보내는 MIDI 이펙트다(`docs/design/phase-7.md` 3.2절). `m4l/gen/build.py`가 `m4l/spec/*.py`, `js/*.js`, `params.json`으로 `.amxd`를 생성한다. 생성된 `.amxd`를 Max에서 저장하지 않는다. 설치·확인은 `docs/av-setup.md`.
-- `catalog/`: 장치 카탈로그(`devices.json`)와 브라우저 인덱스(`browser_index.json`). Live에서 생성한다.
+- `catalog/`: 장치 카탈로그(`devices.json`. 이름 목록은 Live의 브라우저에서 얻는다)와 공개용 브라우저 인덱스(`browser_index.json`. User Library는 이 프로젝트가 설치하는 장치만 있고 플러그인 목록은 없다). Live에서 생성한다. 거르지 않은 인덱스는 레포 밖 `~/.config/ableton-cc/browser_index.json`에 쓰고, 있으면 그것이 먼저 읽힌다.
 - `docs/`: 기획(`PLAN.md`), Phase별 설계(`design/`), API 확인 결과(`api-findings.md`), 에스컬레이션(`escalations/`).
 - `.claude-plugin/`, `agents/`, `hooks/`, `skills/setup/`, `README.md`(영어), `README.ko.md`, `README.ja.md`: 이 레포를 Claude Code 플러그인 `ableton-cc`로 쓰기 위한 파일(`docs/design/plugin.md`). `agents/session-auditor.md`는 `.claude/agents/session-auditor.md`의 사본이므로 직접 고치지 않는다.
 
@@ -32,6 +32,7 @@ Claude Code가 Ableton Live 12 Suite를 제어하게 하는 프로젝트다(12.4
 - LOM 호출은 Live 메인 스레드에서만 한다.
 - Live 안에서 확인해야 하는 단계(Live 재시작, Control Surface 선택, 소리 확인)는 사용자가 직접 한다. 끝냈다고 하기 전에 무엇을 확인하지 못했는지 밝힌다.
 - Live 로그는 버전마다 폴더가 다르다(`~/Library/Preferences/Ableton/Live 12.x.y/Log.txt`). 최신 경로는 `bash scripts/live_log.sh`가 알려준다. Live를 업데이트하면 Control Surface 선택을 다시 확인한다.
+- 레포는 공개다. Live의 브라우저에서 읽은 User Library 항목, 플러그인 목록, 사용자의 파일 이름을 레포의 파일(카탈로그, 문서, 테스트)과 커밋 메시지에 쓰지 않는다.
 
 ## Ableton 조작 규칙 (MCP 도구 `mcp__ableton__*`)
 
@@ -45,8 +46,8 @@ Claude Code가 Ableton Live 12 Suite를 제어하게 하는 프로젝트다(12.4
 8. 레벨을 바꾼 뒤에는 2초 기다려 `get_meters samples=10 interval_ms=300`으로 다시 재고 `avg`를 비교한다.
 9. 스킬 색인(경로는 `.claude/skills/<name>/SKILL.md`):
    - 절차: `beat-sketch`(아이디어→루프), `mix-check`(미터→조정→재측정), `arrange-song`(Session→Arrangement)
-   - 지식: `ableton-compose`(템플릿·이론), `ableton-sound-design`(레시피·`set_device` 형식), `ableton-instruments`(악기별 파라미터 문서), `ableton-mix`(게인·EQ·컴프 가이드)
-10. 악기 파라미터를 쓰기 전에 그 악기의 문서가 있는지 본다(`device_catalog`의 `guides`, 또는 장치 결과의 `guide`·`chain_guides`). 있으면 `device_catalog guide="<이름>"`으로 읽고 나서 쓴다. 악기를 싣고 바로 `set_device`를 하는 `batch`도 문서를 먼저 읽고 보낸다. 플러그인은 문서의 Configure 목록에 있는 이름이 `get_device`에 없으면 쓰지 않고 사용자에게 Configure를 부탁한다.
+   - 지식: `ableton-compose`(템플릿·이론), `ableton-sound-design`(레시피·`set_device` 형식), `ableton-instruments`(장치별 파라미터 문서: 악기, 오디오 이펙트, MIDI 이펙트), `ableton-mix`(게인·EQ·컴프 가이드)
+10. 장치(악기, 오디오 이펙트, MIDI 이펙트)의 파라미터를 쓰기 전에 그 장치의 문서가 있는지 본다(`device_catalog`의 `guides`, 또는 장치 결과의 `guide`·`chain_guides`). Live의 브라우저에 있는 내장 악기와 이펙트에는 문서가 있다. 있으면 `device_catalog guide="<이름>"`으로 읽고 나서 쓴다. 같은 세션에서 이미 읽은 장치는 다시 읽지 않는다. 장치를 싣고 바로 `set_device`를 하는 `batch`도 문서를 먼저 읽고 보낸다. 문서가 없는 장치(문서가 없는 플러그인, 사용자의 M4L 장치, 옛 장치)는 `device_catalog device="<이름>"`이나 `get_device`에 나온 이름을 쓴다. 문서의 `싣기` 줄이 `load_browser_item`인 장치(Max for Live 장치 등)는 `insert_device`로 싣지 않는다. 플러그인은 문서의 Configure 목록에 있는 이름이 `get_device`에 없으면 쓰지 않고 사용자에게 Configure를 부탁한다.
 11. Session 클립이나 씬을 실행한 트랙은 그 뒤 Arrangement를 재생하지 않는다(Live의 Back to Arrangement 버튼이 켜진 상태다. 결과의 `arrangement_overridden`이 true다). Arrangement를 들려주기 전에 `set_session_state back_to_arrangement=true`를 부르고 결과의 `arrangement_overridden`이 false인지 본다. 이 호출은 재생 중인 Session 클립을 멈춘다. 사용자가 Session을 듣고 있으면 먼저 묻는다. 화면도 바꾸려면 `view="arrangement"`를 함께 준다. `view`가 오류를 내면 `back_to_arrangement=true`만 다시 보낸다. `lom_set`으로 하지 않는다.
 
 ## 검증 명령
@@ -59,6 +60,7 @@ Claude Code가 Ableton Live 12 Suite를 제어하게 하는 프로젝트다(12.4
 - Live 연결 확인: `uv run --python 3.11 scripts/probe_live.py` → `docs/api-findings.md`, `docs/probe-results.json`
 - Live smoke(빈 세트에서): `uv run --python 3.11 scripts/smoke_live.py`, `scripts/smoke_compose.py`, `scripts/smoke_sound.py`
 - Phase 7 확인(빈 세트에서): `uv run --python 3.11 scripts/smoke_ext.py --yes`(bridge를 직접 부른다), `uv run --project mcp_server python scripts/smoke_mcp.py --yes`(MCP 도구로 부른다)
-- 카탈로그 생성(Live 열린 상태): `uv run --python 3.11 scripts/dump_device_catalog.py`, `scripts/build_browser_index.py` → `catalog/`
+- 카탈로그 생성(Live 열린 상태): `uv run --python 3.11 scripts/dump_device_catalog.py --yes` → `catalog/devices.json`. `scripts/build_browser_index.py`는 로컬 인덱스(`~/.config/ableton-cc/browser_index.json`)를 만든다. 레포의 `catalog/browser_index.json`은 `--public`으로만 만든다(개인 항목을 거른다).
+- 장치 문서 확인(빈 세트에서): `uv run --python 3.11 scripts/smoke_guides.py --yes`
 - Remote Script 코드를 바꾼 뒤에는 Live에서 새 세트를 열면 다시 읽힌다(`config.py`는 Live 재시작 필요).
 - 플러그인: `claude plugin validate .`(`--strict`는 쓰지 않는다. 루트 `CLAUDE.md` 경고 때문에 실패한다), `cd mcp_server && uv run pytest tests/test_plugin.py`

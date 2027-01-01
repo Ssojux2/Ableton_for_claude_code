@@ -3,9 +3,9 @@
 ## 식별
 - 키: `Collision`
 - 종류: live
-- 버전: Live 12.4.6(파라미터 이름과 범위는 `catalog/devices.json` 기준, 140개)
+- 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 140개)
 - 출처: Ableton Live 12 Reference Manual, "Live Instrument Reference" 32.2 Collision, https://www.ableton.com/en/live-manual/12/live-instrument-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 신호 흐름
 타악기를 흉내 내는 물리 모델이다. 말렛과 노이즈가 두드리는 소리를 만들고, 레조네이터 두 개가 그 소리를 받아 울린다. 음색은 대부분 레조네이터가 정한다. 말렛과 노이즈를 둘 다 끄거나 레조네이터를 둘 다 끄면 소리가 나지 않는다. `Structure`가 `1 > 2`면 직렬이다. 말렛과 노이즈가 레조네이터 1을 두드리고, 레조네이터 1의 출력이 모노로 합쳐져 레조네이터 2로 들어간다. 레조네이터 1은 자기 믹서로도 나간다. `1 + 2`면 병렬이다. 말렛과 노이즈의 합이 두 레조네이터에 똑같이 들어간다. 레조네이터마다 음량과 팬이 있고, 그 합이 `Volume`을 지나 나간다. 악기 전체에 거는 음량 엔벨로프와 필터는 없다. 필터와 엔벨로프는 노이즈에만 있다. LFO 두 개와 피치 벤드, 모드 휠, 압력, 슬라이드는 고른 대상을 움직인다. 처음 실으면 말렛과 레조네이터 1(Beam)만 켜져 있고, 노이즈, 레조네이터 2, LFO는 꺼져 있다.
@@ -16,7 +16,7 @@
 | 장치 출력 음량 | `Volume` | 0~1 (-inf dB~6 dB, raw 0.5가 -6 dB, 처음 -0.1 dB) | 악기 전체의 출력 |
 | 레조네이터 연결 방식 | `Structure` | 1 > 2, 1 + 2 (처음 1 > 2) | `1 > 2`는 직렬, `1 + 2`는 병렬이다 |
 | 동시 발음 수 | `Voices` | Mono, 2, 4, 6, 8, 10, 12, 14, 16 (처음 4) | 한꺼번에 울릴 수 있는 음의 수. Operator나 Drift와 달리 LOM 파라미터라서 `set_device`로 바꿀 수 있다 |
-| 울리는 음을 다시 치기 | `Retrigger` | Off/On | 켜면 이미 울리는 음을 다시 칠 때 보이스를 더 쓰지 않고 그 음을 다시 시작한다. CPU를 아낀다 |
+| 울리는 음을 다시 치기 | `Retrig On` | Off/On | 켜면 이미 울리는 음을 다시 칠 때 보이스를 더 쓰지 않고 그 음을 다시 시작한다. CPU를 아낀다 |
 | 피치 벤드 폭 | `PB Range`, `Note PB Range` | 0~24 st (처음 5 st), 0~48 st (처음 표시 48 st) | `PB Range`는 피치 벤드가 음정을 움직이는 폭, `Note PB Range`는 MPE의 음별 피치 벤드 폭으로 짐작한다 [미검증] |
 | 말렛 켜기 | `Mallet On/Off` | Off/On (처음 On) | 말렛을 켜고 끈다 |
 | 말렛 음량 | `Mallet Volume` | 0~1 (-60 dB~0 dB, 처음 -30 dB) | 말렛이 레조네이터를 두드리는 세기 |
@@ -52,16 +52,16 @@
 | 두드리는 소리 섞기 | `Res 1 Bleed`, `Res 2 Bleed` | 0~1 (0~100 %) | 말렛과 노이즈의 원래 소리를 울린 소리에 섞는다. 음정이나 Quality가 낮아 고역이 죽을 때 되살린다 |
 | 레조네이터 팬 | `Res 1 Pan`, `Res 2 Pan`, `Res 1 Pan < Key`, `Res 2 Pan < Key` | Pan -1~1 (50L~50R), Key -1~1 (-500~500 %) | 좌우 위치와, 음높이가 팬을 바꾸는 정도 |
 | 레조네이터 음량 | `Res 1 Volume`, `Res 2 Volume` | 0~1 (-inf dB~6 dB, raw 0.5가 -6 dB, 처음 -6 dB) | 매뉴얼의 Gain이다. 레조네이터 하나의 출력 |
-| LFO 켜기 | `LFO 1 On/Off`, `LFO 2 On/Off` | Off/On (처음 Off) | LFO를 켜고 끈다 |
-| LFO 파형 | `LFO 1 Shape`, `LFO 2 Shape` | Sine, Square, Triangle, SawUp, SawDown, Sample & Hold, Random Ramp | Sample & Hold는 무작위 값으로 계단처럼 뛴다. Random Ramp는 무작위 값 사이를 부드럽게 잇는다 |
+| LFO 켜기 | `LFO 1 On`, `LFO 2 On` | Off/On (처음 Off) | LFO를 켜고 끈다 |
+| LFO 파형 | `LFO 1 Wave`, `LFO 2 Wave` | Sine, Square, Triangle, SawUp, SawDown, Sample & Hold, Random Ramp | Sample & Hold는 무작위 값으로 계단처럼 뛴다. Random Ramp는 무작위 값 사이를 부드럽게 잇는다 |
 | LFO 속도 단위 | `LFO 1 Sync`, `LFO 2 Sync` | Free, Sync | Free면 Hz, Sync면 박자에 맞춘다 |
-| LFO 속도 | `LFO 1 Rate`, `LFO 2 Rate`, `LFO 1 Sync Rate`, `LFO 2 Sync Rate` | Rate 0~1 (0~10 Hz, raw 0.5가 0.3 Hz, 0.75가 1.8 Hz), Sync Rate 0~21 (8~1/64, 처음 표시 2) | Free면 Rate만, Sync면 Sync Rate만 듣는다 |
+| LFO 속도 | `LFO 1 Freq`, `LFO 2 Freq`, `LFO 1 Synced`, `LFO 2 Synced` | Freq 0~1 (0~10 Hz, raw 0.5가 0.3 Hz, 0.75가 1.8 Hz), Synced 0~21 (8~1/64, 처음 표시 2) | Free면 Freq만, Sync면 Synced만 듣는다 |
 | 음높이에 따른 LFO 속도 | `LFO 1 Rate < Key`, `LFO 2 Rate < Key` | -2~2 (-200~200 %) | 높은 음일수록 LFO가 빨라지는 정도 |
-| 음마다 LFO 다시 시작 | `LFO 1 Retrigger`, `LFO 2 Retrigger`, `LFO 1 Offset`, `LFO 2 Offset` | Off/On (처음 On), 0~360° | Retrigger를 켜면 음마다 LFO가 Offset의 위상에서 다시 시작한다 |
-| LFO 깊이 | `LFO 1 Depth`, `LFO 2 Depth`, `LFO 1 Depth < Vel`, `LFO 2 Depth < Vel` | 0~1 (0~100 %, 처음 50 %), Vel -5~5 (-100~100 %) | 매뉴얼의 Amount다. LFO 전체의 세기이고 아래 두 대상의 양에 곱해진다. Vel은 벨로시티가 깊이를 바꾸는 정도다 |
-| LFO의 대상 | `LFO 1 Dest A`, `LFO 1 Dest B`, `LFO 2 Dest A`, `LFO 2 Dest B` | 17개 항목 (처음 No Destination) | LFO마다 대상이 둘이다. 항목은 No Destination, Mallet Stiffness, Noise Freq, Noise Volume, Res 1 Pitch, Res 1 Hit, Res 1 Pan, Res 1 Pipe Opening, Res 2 Input, Res 2 Pitch, Res 2 Hit, Res 2 Pan, Res 2 Pipe Opening, Volume과 LFO 항목이다. LFO 1에는 LFO 1 Rate, LFO 2 Rate, LFO 2 Depth가, LFO 2에는 LFO 1 Rate, LFO 1 Depth, LFO 2 Rate가 있다 |
-| LFO가 대상에 가는 양 | `LFO 1 Amt A`, `LFO 1 Amt B`, `LFO 2 Amt A`, `LFO 2 Amt B` | -5~5 (-100~100 %, 처음 50 %) | 대상마다 가는 양. Depth에 곱해진다 |
-| 피치 벤드의 대상 | `PB Dest A`, `PB Amt A` | 18개 항목 (처음 No Destination), -5~5 (-100~100 %, 처음 50 %) | 피치 벤드를 보낼 대상 하나와 그 양. 항목은 LFO의 대상 목록에 LFO 1 Rate, LFO 1 Depth, LFO 2 Rate, LFO 2 Depth가 모두 있는 것이다 |
+| 음마다 LFO 다시 시작 | `LFO 1 Retrig On`, `LFO 2 Retrig On`, `LFO 1 Offset`, `LFO 2 Offset` | Off/On (처음 On), 0~360° | Retrig On을 켜면 음마다 LFO가 Offset의 위상에서 다시 시작한다 |
+| LFO 깊이 | `LFO 1 Amount`, `LFO 2 Amount`, `LFO 1 Depth < Vel`, `LFO 2 Depth < Vel` | 0~1 (0~100 %, 처음 50 %), Vel -5~5 (-100~100 %) | LFO 전체의 세기이고 아래 두 대상의 양에 곱해진다. Vel은 벨로시티가 깊이를 바꾸는 정도다 |
+| LFO의 대상 | `LFO 1 Dest A`, `LFO 1 Dest B`, `LFO 2 Dest A`, `LFO 2 Dest B` | 17개 항목 (처음 No Destination) | LFO마다 대상이 둘이다. 항목은 No Destination, Mallet Stiffness, Noise Freq, Noise Volume, Res 1 Pitch, Res 1 Hit, Res 1 Pan, Res 1 Pipe Opening, Res 2 Input, Res 2 Pitch, Res 2 Hit, Res 2 Pan, Res 2 Pipe Opening, Volume과 LFO 항목이다. LFO 1에는 LFO 1 Frequency, LFO 2 Frequency, LFO 2 Amount가, LFO 2에는 LFO 1 Frequency, LFO 1 Amount, LFO 2 Frequency가 있다 |
+| LFO가 대상에 가는 양 | `LFO 1 Amt A`, `LFO 1 Amt B`, `LFO 2 Amt A`, `LFO 2 Amt B` | -5~5 (-100~100 %, 처음 50 %) | 대상마다 가는 양. LFO의 Amount에 곱해진다 |
+| 피치 벤드의 대상 | `PB Dest A`, `PB Amt A` | 18개 항목 (처음 No Destination), -5~5 (-100~100 %, 처음 50 %) | 피치 벤드를 보낼 대상 하나와 그 양. 항목은 LFO의 대상 목록에 LFO 1 Frequency, LFO 1 Amount, LFO 2 Frequency, LFO 2 Amount가 모두 있는 것이다 |
 | 모드 휠·압력·슬라이드의 대상 | `MW Dest A`, `MW Dest B`, `Press Dest A`, `Press Dest B`, `Slide Dest A`, `Slide Dest B` | 18개 항목 (처음 No Destination) | 모드 휠, 애프터터치와 MPE 압력, MPE 슬라이드마다 대상이 둘이다. 항목은 `PB Dest A`와 같다 |
 | 모드 휠·압력·슬라이드의 양 | `MW Amt A`, `MW Amt B`, `Press Amt A`, `Press Amt B`, `Slide Amt A`, `Slide Amt B` | -5~5 (-100~100 %, 처음 50 %) | 대상마다 가는 양 |
 | 레조네이터 설정 복사 | 없음 | - | 장치 화면의 1 → 2, 2 → 1 버튼이다. `set_device`로 할 때는 `Res 1 …`의 값을 읽어 같은 이름의 `Res 2 …`에 쓴다 |
@@ -77,7 +77,23 @@
 - 음량이 넷이다. 소리가 작으면 `Volume`을 쓴다. `Res 1 Volume`은 레조네이터 하나의 출력이라서 두 레조네이터의 비율을 맞출 때 쓴다. `Mallet Volume`과 `Noise Volume`은 레조네이터를 두드리는 세기다.
 - 전체를 옮기는 Transpose가 없다. "한 옥타브 올려"는 `Res 1 Tune`과 `Res 2 Tune`을 같이 12씩 옮긴다. 디튠은 `Res 2 On/Off`를 켜고 `Res 2 Fine Tune`으로 두 레조네이터를 어긋나게 해서 만든다 [미검증]. `Res 1 Tune < Key`는 음정 옮기기가 아니다. 100 %가 보통 음계이고 0 %로 두면 모든 건반이 같은 음을 낸다.
 - 레조네이터 종류에 따라 듣지 않는 파라미터가 있다. Pipe와 Tube는 Material 대신 Radius를 쓰고 Quality, Brightness, Inharmonics, Hit, Listening L·R을 쓰지 않는다. Ratio는 Membrane과 Plate에서만, Opening은 Pipe에서만 듣는다.
-- 스위치와 대상을 먼저 본다. `Res 2 …`는 `Res 2 On/Off`를 켜야 듣는다. `Structure`도 레조네이터 2가 꺼져 있으면 바꿔도 차이가 없을 것으로 본다 [미검증]. LFO는 `LFO 1 On/Off`를 켜고 `LFO 1 Dest A`를 골라야 움직인다. 세기는 `LFO 1 Depth`와 `LFO 1 Amt A`의 곱이다. Dest의 항목 글자는 파라미터 이름과 다르다(`Res 1 Pitch`, `Res 1 Pipe Opening`, `Noise Freq`). `Retrigger`는 보이스를, `LFO 1 Retrigger`는 LFO를 다시 시작한다.
+- 스위치와 대상을 먼저 본다. `Res 2 …`는 `Res 2 On/Off`를 켜야 듣는다. `Structure`도 레조네이터 2가 꺼져 있으면 바꿔도 차이가 없을 것으로 본다 [미검증]. LFO는 `LFO 1 On`을 켜고 `LFO 1 Dest A`를 골라야 움직인다. 세기는 `LFO 1 Amount`와 `LFO 1 Amt A`의 곱이다. Dest의 항목 글자는 파라미터 이름과 다르다(`Res 1 Pitch`, `Res 1 Pipe Opening`, `Noise Freq`, `LFO 1 Frequency`). `Retrig On`은 보이스를, `LFO 1 Retrig On`은 LFO를 다시 시작한다.
+
+Live 12.4.6까지의 이름(옛 이름 → 새 이름). 옛 이름이 거부되지 않고 비슷한 이름에 들어갈 수 있다. `LFO 1 Rate`를 쓰면 `LFO 1 Rate < Key`가, `LFO 1 Depth`를 쓰면 `LFO 1 Depth < Vel`이 바뀐다 [미검증].
+
+- `Retrigger` → `Retrig On`
+- `LFO 1 On/Off` → `LFO 1 On`
+- `LFO 1 Shape` → `LFO 1 Wave`
+- `LFO 1 Retrigger` → `LFO 1 Retrig On`
+- `LFO 1 Rate` → `LFO 1 Freq`
+- `LFO 1 Sync Rate` → `LFO 1 Synced`
+- `LFO 1 Depth` → `LFO 1 Amount`
+- `LFO 2 On/Off` → `LFO 2 On`
+- `LFO 2 Shape` → `LFO 2 Wave`
+- `LFO 2 Retrigger` → `LFO 2 Retrig On`
+- `LFO 2 Rate` → `LFO 2 Freq`
+- `LFO 2 Sync Rate` → `LFO 2 Synced`
+- `LFO 2 Depth` → `LFO 2 Amount`
 
 ## 레시피
 아래 값은 매뉴얼과 파라미터 범위로 만든 것이다. 소리는 Live에서 확인하지 않았다 [미검증]. `< Vel`, `< Key`, Amt 파라미터는 raw 범위가 %와 다르므로 `text`로 쓴다.

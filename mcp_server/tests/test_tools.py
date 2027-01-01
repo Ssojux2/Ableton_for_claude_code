@@ -173,7 +173,8 @@ async def test_tool_forwards_method_and_params(name, client, fake_bridge):
         return
     assert fake_bridge.requests == [{"method": TOOLS[name].method, "params": expected}]
     if name != "batch":
-        assert result.structured_content == {"echo": TOOLS[name].method, "params": expected}
+        version = {"bridge_version": "fake"} if name == "bridge_status" else {}  # from the answer to `auth`
+        assert result.structured_content == {"echo": TOOLS[name].method, "params": expected, **version}
 
 
 async def test_list_tools_count_and_annotations(client):

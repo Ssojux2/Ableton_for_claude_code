@@ -24,7 +24,7 @@ def register(mcp: MCPServer) -> None:
 
     @tool(mcp)
     def get_track(ctx: Context, track: TrackRef) -> dict[str, Any]:
-        """Full track detail: mixer (volume/pan/sends with raw value + text), devices (with "guide" when the instrument has a guide), session and arrangement clips. arrangement_overridden = this track follows Session, not its Arrangement clips.
+        """Full track detail: mixer (volume/pan/sends with raw value + text), devices (with "guide" when the device has a guide), session and arrangement clips. arrangement_overridden = this track follows Session, not its Arrangement clips.
         track = index or path (return/master tracks via path). Times in beats.
         Read-only."""
         return guides.attach(ctx, "get_track", call(ctx, "get_track", locals()))

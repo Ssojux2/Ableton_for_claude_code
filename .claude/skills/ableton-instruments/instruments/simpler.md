@@ -3,9 +3,9 @@
 ## 식별
 - 키: `OriginalSimpler`
 - 종류: live
-- 버전: Live 12.4.6(파라미터 이름과 범위는 `catalog/devices.json` 기준, 63개)
+- 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 63개)
 - 출처: Ableton Live 12 Reference Manual, "Live Instrument Reference" 32.11 Simpler(32.11.1~32.11.8), https://www.ableton.com/en/live-manual/12/live-instrument-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 신호 흐름
 Simpler는 샘플 하나를 재생하는 악기다. 보이스는 샘플에서 정해 둔 구간을 재생한다. 그 소리는 필터를 지나고, 음량 엔벨로프와 `Volume`, 팬을 거쳐 나간다. 피치 엔벨로프는 음정을, 필터 엔벨로프는 컷오프를 움직인다. LFO는 음정, 컷오프, 음량, 팬을 움직인다. 재생 모드가 셋이다. Classic은 음높이가 있는 샘플을 건반으로 연주하는 모드이고 루프와 ADSR 엔벨로프를 쓴다. One-Shot은 드럼이나 짧은 구절을 한 번 재생하는 모노 모드다. Slicing은 샘플을 조각으로 나눠 건반마다 한 조각씩 재생한다. 재생 모드, 워프, 슬라이스 방식은 LOM 파라미터가 아니다. 샘플은 MCP 도구 `simpler_set_sample`(장치 경로와 오디오 파일의 절대 경로)로 넣는다. 샘플을 넣기 전에는 낼 소리가 없다. 처음 실으면 필터는 켜져 있지만 컷오프가 22 kHz로 열려 있다. 필터 엔벨로프, 피치 엔벨로프, LFO의 양은 모두 0이다.

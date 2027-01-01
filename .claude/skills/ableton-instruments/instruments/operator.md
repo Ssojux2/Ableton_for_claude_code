@@ -3,9 +3,9 @@
 ## 식별
 - 키: `Operator`
 - 종류: live
-- 버전: Live 12.4.6(파라미터 이름과 범위는 `catalog/devices.json` 기준, 195개)
+- 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 195개)
 - 출처: Ableton Live 12 Reference Manual, "Live Instrument Reference" 32.9 Operator(32.9.1~32.9.10), https://www.ableton.com/en/live-manual/12/live-instrument-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 신호 흐름
 오실레이터 네 개(A, B, C, D)가 소리를 만든다. 알고리즘이 각 오실레이터를 밖으로 내보낼지, 다른 오실레이터의 주파수를 흔드는 데 쓸지 정한다. 밖으로 나가는 오실레이터를 캐리어, 다른 오실레이터를 흔드는 오실레이터를 모듈레이터라고 부른다. 오실레이터마다 음량 엔벨로프가 하나씩 있다. 오실레이터의 합은 필터를 지나고, 그다음 셰이퍼를 지나 출력으로 나간다. LFO와 피치 엔벨로프는 오실레이터의 음정, 필터, 그리고 따로 고르는 두 번째 대상을 움직인다. 기본 패치는 A만 0 dB이고 B, C, D의 레벨은 -inf dB다.

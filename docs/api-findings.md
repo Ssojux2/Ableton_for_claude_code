@@ -455,3 +455,284 @@ Arrangement 클립에 엔벨로프 도구를 쓸 때(2027-01-01, coordinator가 
 | 10 | 그룹 트랙의 `Track.back_to_arranger` | 하지 않음 |
 | 11 | 옛 bridge의 `lom.get props=["focused_document_view"]` | 쓰지 않으므로 하지 않음 |
 | 12 | Claude Code가 설명을 자르는 길이 | 문서(`code.claude.com/docs/en/mcp`)에서 확인했다. v2.1.296부터 서버 `instructions`와 처음부터 실리는 도구의 설명은 4,096자, 도구 검색으로 싣는 설명은 16,384자다. 그 전에는 2,048자였다. 테스트는 설계대로 2,048자로 묶어 둔다 |
+
+## 장치 카탈로그 다시 만들기 (2027-01-01, Live 12.4.17, `docs/design/phase-7-device-guides.md` 5절)
+
+- `scripts/dump_device_catalog.py`: 장치 86개, 실패 0개. 그중 19개는 `browser.load`로 실었다(`via`가 `load_browser_item`). 확인 전후의 트랙 수는 4로 같다.
+- `Drum Sampler`는 `insert_device`로 실리지 않고 `browser.load`로 실린다. `class_name`은 `DrumCell`이고 파라미터는 40개다. 위의 Phase 3 카탈로그에서 실패한 장치다.
+- `Auto Pan`은 이름이 `Auto Pan-Tremolo`로 바뀌었다. `class_name`은 `AutoPan2`, 파라미터는 20개다.
+- `CC Control`의 `class_name`은 `MidiCcControl`, 파라미터는 17개다.
+- Live에 딸려 오는 Max for Live 장치 18개는 `class_name`이 셋뿐이다(`MxDeviceInstrument`, `MxDeviceMidiEffect`, `MxDeviceAudioEffect`). `class_display_name`도 `Max Instrument`처럼 모두 같다. 장치를 가르는 것은 `name`이다. 처음 실었을 때의 `name`은 브라우저의 이름과 같다.
+- `name`이 삽입 이름과 다른 장치가 둘 있다. `External Instrument`는 `Ext. Instrument`, `External Audio Effect`는 `Ext. Audio Effect`로 나온다.
+- 한 장치 안에 같은 이름의 파라미터가 여럿인 장치가 있다. `set_device`에 이름을 쓰면 맨 앞의 것에 들어간다. 나머지는 인덱스를 키로 쓴다.
+  - Expression Control: `Curve A`, `Curve B`, `Link`, `Max`, `Min`, `Curve Type`, `Steps`, `Mid X`, `Mid Y`, `Mod Amount`, `Random Amt`, `Range Max`, `Range Min`, `Fall`, `Rise`, `Smooth Type`
+  - Shaper MIDI: `Rate`
+  - Corpus: `Width`
+  - Envelope Follower: `Delay`
+  - LFO: `Rate`
+  - Shaper: `Rate`
+- 공개 브라우저 인덱스(`catalog/browser_index.json`)는 8547개 항목이다. 개인 항목은 들어 있지 않다.
+
+### 표시 글자 읽기 고침 (2027-01-01, 오프라인)
+
+- bridge의 `display_number`가 `.1`, `.01`처럼 점으로 시작하는 표시를 1로 읽었다. 이제 0.1, 0.01로 읽는다. 카탈로그의 표시 글자를 모두 앞뒤로 견주면 달라지는 것은 Glue Compressor의 `Attack`과 `Release`뿐이다.
+- 그래서 Glue Compressor의 `Attack`에 `{"text": ".3"}`을 쓸 수 있을 것이다. Live에서는 확인하지 않았다 [미검증]. Remote Script를 바꾸었으므로 Live에서 새 세트를 열어야 적용된다.
+- 고치지 않은 것이 둘 있다. 음 이름(`C2`)은 옥타브 숫자만 읽힌다. `50 / 50`은 분수로 읽힌다. 문서는 이 파라미터에 raw 숫자를 쓴다. 음 이름을 `text`로 쓴 레시피는 테스트가 막는다.
+
+### 장치 문서 확인 (`scripts/smoke_guides.py`)
+
+Live 12.4.17, 2027-01-01. 문서 85개의 레시피 257개와 랙·외장 장치의 절차를 돌렸다. 442 pass / 5 fail / 45 info, 452초. 세트의 트랙은 앞뒤가 같다. 전체 결과는 `docs/guide-smoke-results.json`이다. 소리는 확인하지 않았다.
+
+실패 5개와 원인.
+
+- `meld` 레시피 2와 3, `tension` 레시피 2와 3: 값은 맞는 인덱스에 들어갔지만 결과의 이름이 카탈로그와 달랐다. 종류를 고르는 파라미터가 이 파라미터들의 이름을 바꾼다. 아래의 "다른 값에 따라 이름이 바뀌는 파라미터"를 본다. 문서의 표에 인덱스를 적고 레시피를 인덱스 키로 고쳤다.
+- `external-instrument` 절차 2: `input_type`을 `Ext. In`으로 고정해 두었는데 이 컴퓨터의 목록에 그 이름이 없다. 오디오 장치 설정에 따라 다르다. 목록을 먼저 읽는 절차로 고쳤다.
+
+고친 뒤 다시 돌렸다(같은 날, coordinator가 실행): 447 pass / 0 fail / 45 info, 435초. 세트의 트랙은 앞뒤가 같다. `docs/guide-smoke-results.json`은 이 실행의 결과다.
+
+확인한 것.
+
+- Roar를 처음 실으면 `routing_mode_index`가 3(`Multi Band`)이다. 목록은 0부터 Single, Serial, Parallel, Multi Band, Mid Side, Feedback, Delay다.
+- Glue Compressor의 `Attack` raw 0~6은 .01, .1, .3, 1, 3, 10, 30이고 `Release` raw 0~6은 .1, .2, .4, .6, .8, 1.2, A다. 점으로 시작하는 `text` 쓰기는 확인하지 않았다. 그때 Live에는 고치기 전의 `display_number`가 읽혀 있었다.
+- Hybrid Reverb의 `Ti Rate` raw 13, 16, 19는 1/8, 1/4, 1/2이다. `Vintage` raw 0~4는 Off, Subtle, Old, Older, Extreme이다. Spectral Time의 `Sync Interval` raw 9는 1/4이다.
+- LFO의 `{"Rate": {"text": "1/4"}}`는 인덱스 2에 0.25 Hz로 들어간다.
+- Auto Shift의 `Root`에 `{"item": "C#"}`을 쓰면 C와 C♯ 가운데 고를 수 없어 거부된다. `{"item": "C♯"}`은 된다.
+- Arpeggiator의 `Synced Rate`에 `{"text": "1/16"}`을 쓰면 raw 6, 표시 1/16이 된다.
+- `LFO Stereo Mode`의 항목은 Phaser-Flanger에서 Off, On(처음 Off)이고 Shifter에서 Phase, Spin(처음 Spin)이다.
+- MIDI Effect Rack의 체인에 `set_chain volume_db`를 쓰면 `chain mixer has no volume`으로 거부된다.
+- 빈 Drum Rack에 `insert_chain`이 된다. 새 체인은 `in_note` 36, `out_note` 60, `choke_group` 0이다. 둘째 체인도 36이라서 한 패드에 겹치고, 그 패드의 이름은 `Multi`로 나온다. 세 속성은 `lom_describe`에 쓸 수 있는 것으로 나온다. 쓰지는 않았다.
+- Drum Rack의 체인에 Simpler를 `insert_device`로 넣을 수 있고 `simpler_set_sample`도 된다. `Drum Sampler`는 체인에도 `insert_device`로 넣을 수 없다.
+- 프리셋 킷의 체인 안 장치는 이름이 패드의 이름이다. 그래서 `chain_guides`가 비어 나온다.
+
+`lom_describe`에 나온 장치 속성. 이름이 있다는 것만 확인했다. 읽은 값은 Roar의 라우팅 모드뿐이고, `lom_set`으로 쓸 수 있는지는 확인하지 않았다 [미검증].
+
+| 장치 | 속성 |
+|---|---|
+| Compressor | `available_input_routing_types`, `available_input_routing_channels`, `input_routing_type`, `input_routing_channel` |
+| CC Control | `custom_bool_target`, `custom_float_target_0`~`custom_float_target_11`, 각각의 `_list` |
+| Drum Sampler | `gain` |
+| EQ Eight | `global_mode`, `oversample`, `edit_mode` |
+| Hybrid Reverb | `ir_category_index`, `ir_category_list`, `ir_file_index`, `ir_file_list`, `ir_attack_time`, `ir_decay_time`, `ir_size_factor`, `ir_time_shaping_on` |
+| Looper | `loop_length`, `record_length_index`, `record_length_list`, `overdub_after_record`, `tempo` |
+| Roar | `routing_mode_index`, `routing_mode_list`, `env_listen` |
+| Shifter | `pitch_bend_range`, `pitch_mode_index`, `pitch_mode_list` |
+| Spectral Resonator | `frequency_dial_mode`, `midi_gate`, `mod_mode`, `mono_poly`, `pitch_mode`, 각각의 `_list`, `pitch_bend_range`, `polyphony` |
+| 랙 넷 | `has_macro_mappings`, `macros_mapped`, `selected_variation_index`, `variation_count`, `visible_macro_count`. `chain_selector`는 Drum Rack에만 없다. `has_drum_pads`와 `visible_drum_pads`는 Drum Rack에만 있다 |
+
+Gate, Glue Compressor, Multiband Dynamics, Auto Filter, Corpus, Vocoder, External Instrument, External Audio Effect에는 입력이나 라우팅을 고르는 속성이 없다.
+
+### 다른 값에 따라 이름이 바뀌는 파라미터
+
+종류를 고르는 파라미터를 바꾸면 다른 파라미터의 이름이 바뀐다. 인덱스는 그대로다. 카탈로그에는 처음 실었을 때의 이름만 있다. 이름이 다른 인덱스로 옮겨 가기도 한다. 예를 들어 Meld의 `A Osc Shape`는 처음에 인덱스 8이고 Fold Fm에서는 인덱스 9의 이름이다. 그래서 종류를 바꾼 뒤에 카탈로그의 이름으로 쓰면 거부되거나 다른 파라미터에 들어갈 수 있다. 장치 문서는 이런 파라미터의 행에 인덱스를 적고, 레시피는 인덱스를 키로 쓴다.
+
+| 장치 | 바뀌는 것 | 인덱스 | `set_device`의 키 |
+|---|---|---|---|
+| Meld, Tension | 이름 | 그대로 | 인덱스 |
+| Sampler | 목록이 늘어난다(다음 절) | 뒤쪽이 밀린다 | 이름 |
+| 나머지 82개 | 없음 | 그대로 | 이름(같은 이름이 여러 개면 인덱스) |
+
+확인한 범위는 이렇다. 문서가 있는 장치 85개에서 항목이 2~40개인 파라미터를 하나씩 바꾸고 이름 목록을 다시 읽었다. 항목이 없는 파라미터, Max for Live 장치의 내부 상태, 두 파라미터를 함께 바꾼 조합, 항목이 47개인 Analog의 `Press Dest`와 `Slide Dest`, Sampler의 일부 스위치는 확인하지 않았다.
+
+Meld는 엔진 A만 적었다. 엔진 B는 이름의 A가 B이고 인덱스가 60 크다. 표에 없는 항목에서는 이름이 처음과 같다. 항목 이름 끝의 (♭♯)는 뺐다.
+
+`mcp_server/tests/test_instrument_guides.py`가 이 표를 읽는다. 표의 형식을 바꾸지 않는다.
+
+| 장치 | 고르는 파라미터(인덱스) | 항목 | 바뀐 이름 |
+|---|---|---|---|
+| Meld | `A Osc Type` (7) | Dual Basic Shapes | 9 `A Osc Detune` |
+| Meld | `A Osc Type` (7) | Noisy Shapes | 9 `A Osc Rough` |
+| Meld | `A Osc Type` (7) | Square Sync | 8 `A Osc Freq 1`, 9 `A Osc Freq 2` |
+| Meld | `A Osc Type` (7) | Square 5th | 8 `A Osc 5th Amt`, 9 `A Osc P Width` |
+| Meld | `A Osc Type` (7) | Sub | 8 `A Osc Tone`, 9 `A Osc Aux` |
+| Meld | `A Osc Type` (7) | Swarm Sine, Swarm Triangle, Swarm Saw, Swarm Square | 8 `A Osc Motion`, 9 `A Osc Spacing` |
+| Meld | `A Osc Type` (7) | Harmonic Fm, Simple Fm | 8 `A Osc Amount`, 9 `A Osc Ratio` |
+| Meld | `A Osc Type` (7) | Fold Fm | 8 `A Osc Amount`, 9 `A Osc Shape` |
+| Meld | `A Osc Type` (7) | Squelch | 8 `A Osc Amount`, 9 `A Osc Feedback` |
+| Meld | `A Osc Type` (7) | Chip, Rain | 8 `A Osc Tone`, 9 `A Osc Rate` |
+| Meld | `A Osc Type` (7) | Shepard's Pi | 8 `A Osc Rate`, 9 `A Osc Width` |
+| Meld | `A Osc Type` (7) | Tarp | 8 `A Osc Decay` |
+| Meld | `A Osc Type` (7) | Extratone | 8 `A Osc Pitch`, 9 `A Osc Env Amt` |
+| Meld | `A Osc Type` (7) | Noise Loop | 8 `A Osc Rate`, 9 `A Osc Fade` |
+| Meld | `A Osc Type` (7) | Filtered Noise | 8 `A Osc Freq`, 9 `A Osc Narrow` |
+| Meld | `A Osc Type` (7) | Bitgrunge | 8 `A Osc Freq`, 9 `A Osc Mult` |
+| Meld | `A Osc Type` (7) | Crackle | 8 `A Osc Density`, 9 `A Osc Intensity` |
+| Meld | `A Osc Type` (7) | Bubble | 8 `A Osc Density`, 9 `A Osc Spread` |
+| Meld | `A Osc Type` (7) | Chord | 9 `A Osc Inversion` |
+| Meld | `A Filter Type` (14) | LP 12dB MS2, HP 12dB MS2, BP 12dB OSR, LP Crunch 12dB, Filther | 17 `A Filter Drive` |
+| Meld | `A Filter Type` (14) | LP Switched Res | 17 `A Filter Lofi` |
+| Meld | `A Filter Type` (14) | Eq Peak | 16 `A Filter Boost`, 17 `A Filter Q` |
+| Meld | `A Filter Type` (14) | Eq Notch | 16 `A Filter Cut`, 17 `A Filter Q` |
+| Meld | `A Filter Type` (14) | Phaser | 16 `A Filter Feedb`, 17 `A Filter Spread` |
+| Meld | `A Filter Type` (14) | Redux | 16 `A Filter Crush`, 17 `A Filter Lofi` |
+| Meld | `A Filter Type` (14) | Vowel | 17 `A Filter Morph` |
+| Meld | `A Filter Type` (14) | Comb +, Comb - | 16 `A Filter Feedb`, 17 `A Filter Damp` |
+| Meld | `A Filter Type` (14) | Plate Resonator | 17 `A Filter Ratio` |
+| Meld | `A Filter Type` (14) | Membrane Resonator | 17 `A Filter Damp` |
+| Meld | `A LFO 1 Wave` (19) | Ramp | 26 `A LFO 1 Slope` |
+| Meld | `A LFO 1 Wave` (19) | Wander | 25 `A LFO 1 Morph`, 26 `A LFO 1 Step` |
+| Meld | `A LFO 1 Wave` (19) | Alternate | 25 `A LFO 1 L1`, 26 `A LFO 1 L2` |
+| Meld | `A LFO 1 Wave` (19) | Euclid | 25 `A LFO 1 Steps`, 26 `A LFO 1 Pulses` |
+| Meld | `A LFO 1 Wave` (19) | Pulsate | 25 `A LFO 1 Chance`, 26 `A LFO 1 Length` |
+| Meld | `A LFO 1 FX 1 Type` (27) | None | 28 `A LFO 1 FX 1 None` |
+| Meld | `A LFO 1 FX 1 Type` (27) | Offset | 28 `A LFO 1 FX 1 Offset` |
+| Meld | `A LFO 1 FX 1 Type` (27) | Gate | 28 `A LFO 1 FX 1 Time` |
+| Meld | `A LFO 1 FX 1 Type` (27) | Skew Unipolar, Skew Bipolar | 28 `A LFO 1 FX 1 Shape` |
+| Meld | `A LFO 1 FX 1 Type` (27) | Unipolarizer | 28 `A LFO 1 FX 1 Morph` |
+| Meld | `A LFO 1 FX 1 Type` (27) | Quantizer | 28 `A LFO 1 FX 1 Amount` |
+| Meld | `A LFO 1 FX 1 Type` (27) | S&H, Independent S&H | 28 `A LFO 1 FX 1 Rate` |
+| Meld | `A LFO 1 FX 1 Type` (27) | Clipper | 28 `A LFO 1 FX 1 Gain` |
+| Meld | `A LFO 1 FX 1 Type` (27) | Fade In, Fade Out | 28 `A LFO 1 FX 1 Ramp` |
+| Meld | `A LFO 1 FX 1 Type` (27) | Slew Down, Slew Up, Slew Up & Down | 28 `A LFO 1 FX 1 Slope` |
+| Meld | `A LFO 1 FX 1 Type` (27) | Trig Env | 28 `A LFO 1 FX 1 Decay` |
+| Meld | `A LFO 1 FX 1 Type` (27) | Comparator | 28 `A LFO 1 FX 1 Threshold` |
+| Meld | `A LFO 1 FX 1 Type` (27) | Scrambler | 28 `A LFO 1 FX 1 Permute` |
+| Meld | `A LFO 1 FX 2 Type` (29) | None | 30 `A LFO 1 FX 2 None` |
+| Meld | `A LFO 1 FX 2 Type` (29) | Offset | 30 `A LFO 1 FX 2 Offset` |
+| Meld | `A LFO 1 FX 2 Type` (29) | Attenuverter | 30 `A LFO 1 FX 2 Scale` |
+| Meld | `A LFO 1 FX 2 Type` (29) | Gate | 30 `A LFO 1 FX 2 Time` |
+| Meld | `A LFO 1 FX 2 Type` (29) | Skew Unipolar, Skew Bipolar | 30 `A LFO 1 FX 2 Shape` |
+| Meld | `A LFO 1 FX 2 Type` (29) | Unipolarizer | 30 `A LFO 1 FX 2 Morph` |
+| Meld | `A LFO 1 FX 2 Type` (29) | Quantizer | 30 `A LFO 1 FX 2 Amount` |
+| Meld | `A LFO 1 FX 2 Type` (29) | S&H, Independent S&H | 30 `A LFO 1 FX 2 Rate` |
+| Meld | `A LFO 1 FX 2 Type` (29) | Clipper | 30 `A LFO 1 FX 2 Gain` |
+| Meld | `A LFO 1 FX 2 Type` (29) | Slew Down, Slew Up, Slew Up & Down | 30 `A LFO 1 FX 2 Slope` |
+| Meld | `A LFO 1 FX 2 Type` (29) | Trig Env | 30 `A LFO 1 FX 2 Decay` |
+| Meld | `A LFO 1 FX 2 Type` (29) | Comparator | 30 `A LFO 1 FX 2 Threshold` |
+| Meld | `A LFO 1 FX 2 Type` (29) | Scrambler | 30 `A LFO 1 FX 2 Permute` |
+| Tension | `Exciter Type` (33) | Bow | 34 `Exc Force`, 35 `Exc Force < Key`, 36 `Exc Force < Vel`, 37 `Exc Friction`, 38 `Exc Fric < Key`, 39 `Exc Fric < Vel` |
+| Tension | `Exciter Type` (33) | Hammer, Hammer (bouncing) | 34 `Exc Mass`, 35 `Exc Mass < Key`, 36 `Exc Mass < Vel` |
+
+### 스위치를 켜면 생기는 파라미터
+
+Sampler는 처음 실으면 파라미터가 70개다. 카탈로그도 이 상태를 담고 있다.
+
+- `Osc On`을 켜면 93개가 된다. 바로 뒤에 23개가 생긴다: `O Mode`, `O Type`, `O Volume`, `O Vol < Vel`, `O Fix On`, `O Coarse`, `O Fine`, `O Fix Freq`, `O Fix Freq Mul`, `Oe Attack`, `Oe Init`, `Oe A Slope`, `Oe Decay`, `Oe Peak`, `Oe D Slope`, `Oe Sustain`, `Oe Release`, `Oe End`, `Oe R Slope`, `Oe Mode`, `Oe Loop`, `Oe Retrig`, `Oe R < Vel`.
+- 이어서 `Pe On`을 켜면 108개가 된다. 바로 뒤에 15개가 생긴다: `Pe < Env`, `Pe Attack`, `Pe Init`, `Pe A Slope`, `Pe Decay`, `Pe Peak`, `Pe D Slope`, `Pe Sustain`, `Pe Release`, `Pe End`, `Pe R Slope`, `Pe Mode`, `Pe Loop`, `Pe Retrig`, `Pe R < Vel`.
+- 생긴 자리 뒤의 인덱스는 그만큼 밀린다. `Spread`는 5에서 28이 된다. 이름은 그대로다.
+- 확인 스크립트의 기록(`dyn_names_rest.json`)에는 둘째 스위치가 `F On`으로 적혀 있다. 카탈로그의 인덱스 37로 썼기 때문이다. 그때 37번은 `Pe On`이었고, 생긴 15개도 모두 `Pe`로 시작한다.
+- 스위치를 이름으로 하나씩 켜고 끄면서 다시 확인했다(2027-01-01, coordinator가 실행). 생긴 파라미터는 스위치를 꺼도 남는다.
+  - `Shaper On`: 3개(`Shaper Type`, `Shaper Amt`, `Shaper Pre-Filter`).
+  - `L 1 On`: 8개(`L 1 Wave`, `L 1 Sync`, `L 1 Rate`, `L 1 Sync Rate`, `L 1 R < Key`, `L 1 Attack`, `L 1 Retrig`, `L 1 Offset`).
+  - `L 2 On`, `L 3 On`: 12개씩. LFO 1의 이름에 `St Mode`, `Phase`, `Spin`, `Width`가 더해진다.
+  - `Ae On`: 14개(`Ae Attack`, `Ae Init`, `Ae A Slope`, `Ae Decay`, `Ae Peak`, `Ae D Slope`, `Ae Sustain`, `Ae Release`, `Ae End`, `Ae R Slope`, `Ae Mode`, `Ae Loop`, `Ae Retrig`, `Ae R < Vel`).
+  - `F On`과 `Fe On`은 처음부터 On이고 더 생기는 것이 없다.
+  - 모두 켜면 157개다(70 + 23 + 15 + 3 + 8 + 12 + 12 + 14).
+- 생긴 파라미터의 범위와 쓰기는 확인하지 않았다.
+
+### Live 12.4.17에서 바뀐 파라미터 이름
+
+12.4.6과 12.4.17의 카탈로그를 같은 인덱스끼리 견주었다. 두 카탈로그에 모두 있는 장치에서 파라미터의 수와 순서는 같고, 장치 11개에서 이름 104개가 바뀌었다. 범위와 표시도 같다. 예외는 아래 둘이다.
+
+- Shifter의 `Lfo Spin`은 `LFO Stereo Mode`가 되면서 항목이 Off, On에서 Phase, Spin으로 바뀌었다.
+- Collision의 Dest 파라미터는 이름이 그대로이고 항목 글자가 바뀌었다. `LFO 1 Rate`는 `LFO 1 Frequency`, `LFO 1 Depth`는 `LFO 1 Amount`가 됐다. LFO 2도 같다.
+
+옛 이름을 쓰면 거부되지 않고 비슷한 이름의 다른 파라미터에 들어갈 수 있다. bridge의 이름 찾기를 카탈로그로 흉내 냈더니 104개 중 55개는 거부됐고, 36개는 맞는 파라미터에, 13개는 다른 파라미터에 들어갔다. 예를 들어 Drift의 `LFO Rate`는 `LFO Ratio`에 들어간다. `original_name`도 새 이름 쪽으로 바뀌어서 옛 이름을 찾아 주지 않는다. 거꾸로 새 이름을 12.4.6에서 쓰면 46개가 거부되고 45개가 맞게, 13개가 다르게 들어간다. Live에서는 확인하지 않았다 [미검증]. 그래서 쓴 뒤에는 결과의 `set`에 있는 `name`을 본다.
+
+`mcp_server/tests/test_instrument_guides.py`가 이 표를 읽는다. 표의 형식을 바꾸지 않는다.
+
+| 장치 | 옛 이름 | 새 이름 |
+|---|---|---|
+| Auto Filter | `LFO T Mode` | `LFO Mode` |
+| Auto Filter | `LFO Rate` | `LFO Synced` |
+| Auto Filter | `LFO S Mode` | `LFO Stereo Mode` |
+| Auto Filter | `LFO Smoothing` | `LFO Smooth` |
+| Auto Shift | `LFO Fade-In` | `LFO Attack` |
+| Auto Shift | `LFO Rate` | `LFO Freq` |
+| Collision | `Retrigger` | `Retrig On` |
+| Collision | `LFO 1 On/Off` | `LFO 1 On` |
+| Collision | `LFO 1 Shape` | `LFO 1 Wave` |
+| Collision | `LFO 1 Retrigger` | `LFO 1 Retrig On` |
+| Collision | `LFO 1 Rate` | `LFO 1 Freq` |
+| Collision | `LFO 1 Sync Rate` | `LFO 1 Synced` |
+| Collision | `LFO 1 Depth` | `LFO 1 Amount` |
+| Collision | `LFO 2 On/Off` | `LFO 2 On` |
+| Collision | `LFO 2 Shape` | `LFO 2 Wave` |
+| Collision | `LFO 2 Retrigger` | `LFO 2 Retrig On` |
+| Collision | `LFO 2 Rate` | `LFO 2 Freq` |
+| Collision | `LFO 2 Sync Rate` | `LFO 2 Synced` |
+| Collision | `LFO 2 Depth` | `LFO 2 Amount` |
+| Corpus | `LFO On/Off` | `LFO On` |
+| Corpus | `LFO Shape` | `LFO Wave` |
+| Corpus | `LFO Rate` | `LFO Freq` |
+| Corpus | `LFO Sync Rate` | `LFO Synced` |
+| Corpus | `Spin` | `LFO Spin` |
+| Corpus | `Phase` | `LFO Phase` |
+| Corpus | `Offset` | `LFO Offset` |
+| Drift | `LFO Time Mode` | `LFO Mode` |
+| Drift | `LFO Rate` | `LFO Freq` |
+| Drift | `LFO Amt` | `LFO Amount` |
+| Drift | `Cyc Env Time Mode` | `Cyc Env Mode` |
+| Echo | `Mod Wave` | `LFO Wave` |
+| Echo | `Mod Freq` | `LFO Freq` |
+| Echo | `Mod Sync` | `LFO Sync` |
+| Echo | `Mod Rate` | `LFO Synced` |
+| Echo | `Mod Phase` | `LFO Phase` |
+| Echo | `Mod 4x` | `LFO Mod x4` |
+| Meld | `A LFO 1 Type` | `A LFO 1 Wave` |
+| Meld | `A LFO 1 Retrigger` | `A LFO 1 Retrig On` |
+| Meld | `A LFO 1 Rate` | `A LFO 1 Freq` |
+| Meld | `A LFO 1 S. Rate` | `A LFO 1 Synced` |
+| Meld | `A LFO 1 Phase` | `A LFO 1 Offset` |
+| Meld | `A LFO 2 Waveform` | `A LFO 2 Wave` |
+| Meld | `A LFO 2 Rate` | `A LFO 2 Freq` |
+| Meld | `A LFO 2 S. Rate` | `A LFO 2 Synced` |
+| Meld | `A LFO 2 Retrigger` | `A LFO 2 Retrig On` |
+| Meld | `A LFO 2 Phase Offset` | `A LFO 2 Offset` |
+| Meld | `B LFO 1 Type` | `B LFO 1 Wave` |
+| Meld | `B LFO 1 Retrigger` | `B LFO 1 Retrig On` |
+| Meld | `B LFO 1 Rate` | `B LFO 1 Freq` |
+| Meld | `B LFO 1 S. Rate` | `B LFO 1 Synced` |
+| Meld | `B LFO 1 Phase` | `B LFO 1 Offset` |
+| Meld | `B LFO 2 Waveform` | `B LFO 2 Wave` |
+| Meld | `B LFO 2 Rate` | `B LFO 2 Freq` |
+| Meld | `B LFO 2 S. Rate` | `B LFO 2 Synced` |
+| Meld | `B LFO 2 Retrigger` | `B LFO 2 Retrig On` |
+| Meld | `B LFO 2 Phase Offset` | `B LFO 2 Offset` |
+| Phaser-Flanger | `Amount` | `LFO Amount` |
+| Phaser-Flanger | `Mod Wave` | `LFO Wave` |
+| Phaser-Flanger | `Mod Freq` | `LFO 1 Freq` |
+| Phaser-Flanger | `Mod Freq 2` | `LFO 2 Freq` |
+| Phaser-Flanger | `Mod Sync` | `LFO 1 Sync` |
+| Phaser-Flanger | `Mod Sync 2` | `LFO 2 Sync` |
+| Phaser-Flanger | `Mod Rate` | `LFO 1 Synced` |
+| Phaser-Flanger | `Mod Rate 2` | `LFO 2 Synced` |
+| Phaser-Flanger | `Mod Phase` | `LFO Phase` |
+| Phaser-Flanger | `Spin Enabled` | `LFO Stereo Mode` |
+| Phaser-Flanger | `Spin` | `LFO Spin` |
+| Phaser-Flanger | `Duty Cycle` | `LFO Morph` |
+| Phaser-Flanger | `Lfo Blend` | `LFO Blend` |
+| Roar | `LFO 1 Rate Mode` | `LFO 1 Mode` |
+| Roar | `LFO 1 Rate` | `LFO 1 Freq` |
+| Roar | `LFO 1 Synced Rate` | `LFO 1 Synced` |
+| Roar | `LFO 2 Rate Mode` | `LFO 2 Mode` |
+| Roar | `LFO 2 Rate` | `LFO 2 Freq` |
+| Roar | `LFO 2 Synced Rate` | `LFO 2 Synced` |
+| Roar | `Noise Rate Mode` | `Noise Mode` |
+| Roar | `Noise Rate` | `Noise Freq` |
+| Roar | `Noise Synced Rate` | `Noise Synced` |
+| Shifter | `Lfo Amount Hz` | `LFO Amt Hz` |
+| Shifter | `Lfo Amount St` | `LFO Amt St` |
+| Shifter | `Lfo Waveform` | `LFO Wave` |
+| Shifter | `Lfo Sync` | `LFO Sync` |
+| Shifter | `Lfo Rate Hz` | `LFO Freq` |
+| Shifter | `Lfo S. Rate` | `LFO Synced` |
+| Shifter | `Lfo Spin` | `LFO Stereo Mode` |
+| Shifter | `Lfo Phase` | `LFO Phase` |
+| Shifter | `Lfo Spin Amount` | `LFO Spin` |
+| Shifter | `Lfo Offset` | `LFO Offset` |
+| Shifter | `Lfo Width` | `LFO Width` |
+| Shifter | `Lfo Duty Cycle` | `LFO Morph` |
+| Wavetable | `LFO 1 Retrigger` | `LFO 1 Retrig On` |
+| Wavetable | `LFO 1 Shape` | `LFO 1 Wave` |
+| Wavetable | `LFO 1 Shaping` | `LFO 1 Morph` |
+| Wavetable | `LFO 1 Phase Offset` | `LFO 1 Offset` |
+| Wavetable | `LFO 1 Rate` | `LFO 1 Freq` |
+| Wavetable | `LFO 1 S. Rate` | `LFO 1 Synced` |
+| Wavetable | `LFO 1 Attack Time` | `LFO 1 Attack` |
+| Wavetable | `LFO 2 Retrigger` | `LFO 2 Retrig On` |
+| Wavetable | `LFO 2 Shape` | `LFO 2 Wave` |
+| Wavetable | `LFO 2 Shaping` | `LFO 2 Morph` |
+| Wavetable | `LFO 2 Phase Offset` | `LFO 2 Offset` |
+| Wavetable | `LFO 2 Rate` | `LFO 2 Freq` |
+| Wavetable | `LFO 2 S. Rate` | `LFO 2 Synced` |
+| Wavetable | `LFO 2 Attack Time` | `LFO 2 Attack` |
