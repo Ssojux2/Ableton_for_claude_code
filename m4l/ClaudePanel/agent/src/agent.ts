@@ -306,9 +306,15 @@ function anySignal(signals: AbortSignal[]): { signal: AbortSignal; dispose(): vo
 }
 
 /**
- * After a server-side fallback that happened mid-output, blocks before the last `fallback` block
- * other than text must not be echoed back (claude-api skill, shared/model-migration.md ->
- * "Echoing fallback turns back"). Everything else is passed back unchanged (same reference).
+ * Blocks before the last `fallback` block that go back: the API uses the place of a `fallback` to check the
+ * thinking around it, and a `compaction` block stands for the turns before it.
+ */
+const ECHO_BEFORE_FALLBACK = new Set(["text", "fallback", "compaction"]);
+
+/**
+ * After a server-side fallback that happened mid-output, thinking and tool_use before the last `fallback`
+ * block must not be echoed back (docs refusals-and-fallback/server-side-fallback/responses -> "Send the turn
+ * back"). Everything else is passed back unchanged (same reference).
  */
 export function echoContent(content: ContentBlock[]): ContentBlock[] {
   let last = -1;
@@ -316,7 +322,7 @@ export function echoContent(content: ContentBlock[]): ContentBlock[] {
     if (b.type === "fallback") last = i;
   });
   if (last <= 0) return content;
-  return content.filter((b, i) => i >= last || b.type === "text");
+  return content.filter((b, i) => i >= last || ECHO_BEFORE_FALLBACK.has(b.type));
 }
 
 /** The API refused the request itself (invalid or too large): sending the same history again fails again. */
@@ -330,12 +336,21 @@ function isAuthError(e: unknown): boolean {
 }
 
 export const AUTH_ERROR = "API 키가 거부되었습니다(401). 채팅 창의 API 키 버튼에서 키를 다시 넣은 뒤 메시지를 다시 보내세요.";
+export const RETENTION_ERROR =
+  "이 모델은 30일 데이터 보존이 필요합니다(400). Claude Console에서 조직이나 워크스페이스의 데이터 보존 설정을 확인하세요. " +
+  "보존을 켤 수 없으면 ~/.config/ableton-cc/env에 ABLETON_CC_MODEL=claude-opus-5-5를 적고 장치를 다시 올리면 이전 모델을 씁니다.";
 export const KEY_IN_MESSAGE = "메시지에 API 키로 보이는 글이 있어 보내지 않았습니다. 키는 채팅 창의 API 키 버튼에서 넣습니다.";
+
+/** Opus 5.6 and later refuse every request of an organization without 30-day data retention. */
+function isRetentionError(e: unknown): boolean {
+  return (e as { status?: unknown })?.status === 400 && /data[ _-]?retention/i.test(errorMessage(e));
+}
 
 function apiErrorMessage(e: unknown): string {
   const status = (e as { status?: unknown })?.status;
   const msg = errorMessage(e);
   if (isAuthError(e)) return AUTH_ERROR;
+  if (isRetentionError(e)) return RETENTION_ERROR;
   if (status === 429) return "요청 한도에 걸렸습니다(429). 잠시 뒤 다시 보내세요.";
   if (status === 529) return "API가 과부하 상태입니다(529). 잠시 뒤 다시 보내세요.";
   if (typeof status === "number") return `API 오류 ${status}: ${msg}`;
@@ -581,8 +596,9 @@ export class Agent {
           if (this.messages.length === turnStart + 1) {
             // Only the user message was added: drop it, or every later request would carry it and fail too.
             this.messages.length = turnStart;
-            message += " 이 메시지는 대화에서 뺐습니다. 다음 메시지도 같은 오류가 나면 New chat으로 다시 시작하세요.";
-          } else {
+            message += " 이 메시지는 대화에서 뺐습니다.";
+            if (!isRetentionError(e)) message += " 다음 메시지도 같은 오류가 나면 New chat으로 다시 시작하세요.";
+          } else if (!isRetentionError(e)) {
             message += " 같은 오류가 계속 나면 New chat으로 다시 시작하세요.";
           }
         }
@@ -803,14 +819,16 @@ export class Agent {
       } catch (e) {
         if (ac.signal.aborted) return null;
         if (timeout.signal.aborted) throw new Error(`API 요청이 ${Math.round(this.timeouts.requestMs / 1000)}초를 넘었습니다.`);
-        if (!this.compactOff && (e as { status?: unknown })?.status === 400 && /context_management|compact/i.test(errorMessage(e))) {
+        // Once the history holds a compaction block, every request must carry the compaction edit.
+        if (!this.compactOff && !this.historyHas("compaction") && (e as { status?: unknown })?.status === 400 && /context_management|compact/i.test(errorMessage(e))) {
           this.compactOff = true;
           this.log.error(`compaction rejected by the API; continuing without it: ${errorMessage(e)}`);
           this.hooks.onNotice?.("compaction off");
           if (this.openAssistant) this.emit({ type: "assistant_done" });
           continue;
         }
-        const bad = attempt === 0 ? this.rejectedTool(e, params) : null;
+        // Only before the first response: later, a change to `tools` invalidates the thinking blocks in the history.
+        const bad = attempt === 0 && !this.messages.some((m) => m.role === "assistant") ? this.rejectedTool(e, params) : null;
         if (bad) {
           this.dropped.add(bad);
           this.claudeTools = toClaudeTools(this.deps.tools, LOCAL_TOOLS, this.dropped);
@@ -826,6 +844,10 @@ export class Agent {
         combined.dispose();
       }
     }
+  }
+
+  private historyHas(type: string): boolean {
+    return this.messages.some((m) => m.content.some((b) => b.type === type));
   }
 
   /** For a 400 caused by one tool definition: the tool's name (by name or by `tools.N` index). */

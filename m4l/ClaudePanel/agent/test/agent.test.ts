@@ -31,7 +31,7 @@ test("text -> tool_use(set_session_state) -> end_turn", async () => {
     assert.equal(headers?.["anthropic-beta"], "compact-2026-01-12,server-side-fallback-2026-07-01");
     assert.deepEqual(params.context_management, { edits: [{ type: "compact_20260112", trigger: { type: "input_tokens", value: COMPACT_AT } }] });
     assert.equal(hasSignal, true);
-    assert.equal(params.model, "claude-opus-5-5");
+    assert.equal(params.model, "claude-opus-5-6");
     assert.equal(params.max_tokens, MAX_TOKENS);
     assert.equal(params.max_tokens, 64000);
     assert.deepEqual(params.system[0].cache_control, { type: "ephemeral" });
@@ -74,7 +74,7 @@ test("text -> tool_use(set_session_state) -> end_turn", async () => {
   // (e) usage events and cost
   const usage = ui.ofType("usage");
   assert.equal(usage.length, 2);
-  const p = PRICES["claude-opus-5-5"];
+  const p = PRICES["claude-opus-5-6"];
   const cost = (u: typeof usage1) =>
     (u.input_tokens * p.input + u.output_tokens * p.output + u.cache_read_input_tokens * p.cacheRead + u.cache_creation_input_tokens * p.cacheWrite) / 1e6;
   assert.equal(usage[0].costTurn!.toFixed(6), cost(usage1).toFixed(6));
@@ -169,6 +169,10 @@ test("fallback echo: non-text blocks before the last fallback block are not echo
   const content = [thinking("x"), text("partial"), toolUse("t", "get_track"), { type: "fallback", from: { model: "a" }, to: { model: "b" } }, thinking("y"), text("final")];
   const out = echoContent(content);
   assert.deepEqual(out.map((b) => b.type), ["text", "fallback", "thinking", "text"]);
+  // Two handovers after a compaction: the docs keep every fallback block in place; the compaction block stands for the turns before it.
+  const hop = { type: "fallback", from: { model: "a" }, to: { model: "b" } };
+  const hops = [{ type: "compaction", content: "s" }, thinking("x"), text("p"), hop, { type: "connector_text" }, toolUse("t", "get_track"), hop, thinking(""), text("final")];
+  assert.deepEqual(echoContent(hops).map((b) => b.type), ["compaction", "text", "fallback", "fallback", "thinking", "text"]);
   const plain = [thinking("x"), text("a")];
   assert.equal(echoContent(plain), plain);
 });

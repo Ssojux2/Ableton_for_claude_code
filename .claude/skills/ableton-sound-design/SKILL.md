@@ -21,7 +21,7 @@ description: Ableton Live에 악기·이펙트를 싣고(browser_search/load_bro
 - 악기는 트랙당 하나다. 악기가 있는 트랙에 악기를 `load_browser_item`으로 싣으면 기존 악기가 교체된다(`replaced: true`). `insert_device`로 두 번째 악기를 넣으면 Live가 거부한다.
 - `load_browser_item`은 batch 안에서도 undo 단계를 따로 만든다. 킷을 실은 batch를 되돌리려면 Cmd+Z가 한 번 더 필요하다.
 - 리턴 트랙 이름에는 Live가 글자를 붙인다(`Reverb` → `C-Reverb`). `sends_db` 키는 이름의 일부(`"Reverb"`)나 글자(`"C"`)로 써도 된다.
-- 서드파티 플러그인은 Configure 목록의 파라미터만 보인다.
+- 서드파티 플러그인은 Configure 목록의 파라미터만 보인다. 문서가 있는 플러그인은 `ableton-instruments`의 Configure 목록을 사용자에게 올려 달라고 한다.
 
 ## 2. 도구
 
@@ -42,7 +42,7 @@ description: Ableton Live에 악기·이펙트를 싣고(browser_search/load_bro
 
 ## 3. 레시피
 
-**파라미터 이름은 `device_catalog device="..."`로 먼저 확인한다.** 아래 이름과 다르면 카탈로그에 나온 이름을 쓴다.
+**악기 파라미터를 바꾸기 전에 그 악기의 문서를 읽는다.** `device_catalog`의 `guides`에 그 악기가 있으면 `device_catalog guide="<이름>"`으로 읽는다. 싣고 바로 설정하는 batch도 문서를 먼저 읽고 보낸다. 장치 결과의 `guide`는 문서가 있다는 표시다. 문서가 없는 장치는 `device_catalog device="..."`로 이름을 확인한다. 아래 이름과 다르면 카탈로그에 나온 이름을 쓴다.
 
 - **Rhodes 계열 키:** `insert_device "Electric"` → `set_device {"Volume": {"db": -6}}`. 더 가까운 소리는 `browser_search "Electric" roots=["sounds"]`나 "Piano"·"Keys" 프리셋을 쓴다.
 - **서브 베이스:** `insert_device "Operator"`(기본 사인) → `{"Transpose": -12, "Volume": {"db": -8}}`를 쓴다. 또는 `Drift`(Osc 1 Shape를 사인 쪽으로, 필터 낮게)를 쓴다.

@@ -43,7 +43,7 @@ export function buildSystem(instructions: string | undefined | null): string {
 
   // (e) knowledge skills on demand
   parts.push(
-    `Knowledge skills ${KNOWLEDGE_SKILLS.map((n) => "`" + n + "`").join(", ")} (templates and theory, device recipes and set_device formats, gain/EQ/compression guide) are not inlined: read them with the read_skill tool when a task needs them.`,
+    `Knowledge skills ${KNOWLEDGE_SKILLS.map((n) => "`" + n + "`").join(", ")} (templates and theory, device recipes and set_device formats, the index of instrument guides and how to read one, gain/EQ/compression guide) are not inlined: read them with the read_skill tool when a task needs them.`,
   );
 
   // (f) snapshot convention

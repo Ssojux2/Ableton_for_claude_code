@@ -29,6 +29,15 @@ def catalog_dir(tmp_path: Path, monkeypatch) -> Path:
     return path
 
 
+@pytest.fixture(autouse=True)
+def skills_dir(tmp_path: Path, monkeypatch) -> Path:
+    """An empty skills folder per test, so the repo's instrument guides never leak into tool results."""
+    path = tmp_path / "skills"
+    path.mkdir()
+    monkeypatch.setenv("ABLETON_CC_SKILLS_DIR", str(path))
+    return path
+
+
 @pytest.fixture
 def token_file(tmp_path: Path) -> Path:
     path = tmp_path / "token"

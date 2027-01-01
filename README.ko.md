@@ -30,7 +30,7 @@ https://github.com/user-attachments/assets/8f1f248d-1953-4478-8940-0c5f51e7a64c
 |---|---|
 | Remote Script `ClaudeBridge` | Live 안에서 돌면서 요청을 받는다. 접속은 127.0.0.1에서만 받고 토큰을 확인한다. |
 | MCP 서버 `ableton` | Claude Code와 `ClaudeBridge`를 잇는다. 도구는 56개다. |
-| 스킬 7개 | 작업 절차와 음악 지식이다. 비트 스케치, 믹스 점검, 곡 배치, 작곡, 사운드 디자인, 믹싱, 설치를 다룬다. |
+| 스킬 8개 | 작업 절차와 음악 지식이다. 비트 스케치, 믹스 점검, 곡 배치, 작곡, 사운드 디자인, 악기 문서, 믹싱, 설치를 다룬다. |
 | 에이전트 1개 | `session-auditor`가 세트를 읽고 상태를 보고한다. 읽기 도구만 쓴다. |
 | hook 1개 | 도구가 무언가를 지우거나 Live API를 직접 부르기 전에 확인을 묻는다. |
 | Max for Live 장치 | `AV Render`와 `AV Send`(소리에 반응하는 영상), `Claude Panel`(Live 안 채팅 패널, 빌드 필요). 선택 사항이다. |
@@ -144,6 +144,7 @@ Claude Code에 "Ableton 연결 상태 알려줘"처럼 요청한다. Claude가 `
 | `/ableton-cc:arrange-song` | Session 클립을 곡 구조로 Arrangement에 배치한다 |
 | `/ableton-cc:ableton-compose` | 코드, 드럼, 베이스, 멜로디를 만드는 절차와 장르 템플릿 |
 | `/ableton-cc:ableton-sound-design` | 악기와 이펙트를 싣고 소리를 만지는 절차 |
+| `/ableton-cc:ableton-instruments` | 악기마다 어느 파라미터가 무엇을 하는지 정리한 악기 문서 |
 | `/ableton-cc:ableton-mix` | 게인, EQ, 컴프를 다루는 가이드 |
 | `/ableton-cc:setup` | Remote Script를 설치하고 토큰을 만든다 |
 

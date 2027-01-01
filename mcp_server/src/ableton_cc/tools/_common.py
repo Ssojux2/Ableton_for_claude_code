@@ -28,8 +28,6 @@ class ToolSpec:
     destructive: bool = False
     batchable: bool = True
     read_only: bool = False
-    # Values of the `action` param that make an otherwise batchable tool unbatchable.
-    unbatchable_actions: frozenset[str] = frozenset()
     # Composite tools run their own request flow instead of forwarding to `method` once.
     composite: bool = False
 
@@ -114,6 +112,62 @@ def call(ctx: Context, tool_name: str, args: dict[str, Any]) -> dict[str, Any]:
 
     params = {k: v for k, v in args.items() if k != "ctx"}
     return forward(ctx, TOOLS[tool_name].method, params)
+
+
+# -------------------------------------------------------- re-enabling automation
+
+# DeviceParameter.automation_state. The bridge sends the number; a name is accepted as well.
+AUTOMATION_STATES = {"none": 0, "playing": 1, "overridden": 2}
+OVERRIDDEN = AUTOMATION_STATES["overridden"]
+
+
+def automation_state(value: Any) -> int | None:
+    """int as is; a name from AUTOMATION_STATES (any case) as its number; anything else None."""
+    if isinstance(value, str):
+        return AUTOMATION_STATES.get(value.strip().lower())
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    return None
+
+
+def _re_enable_one(ctx: Context, param: Any, before: int | None) -> dict[str, Any]:
+    """What happened to one parameter, without its path and name. ToolError when a bridge request fails."""
+    if not isinstance(param, str) or not param.startswith("live_set "):
+        return {"error": "no LOM path for this parameter"}
+    read = {"path": param, "props": ["automation_state"]}
+    if before is None:
+        got = forward(ctx, "lom.get", read)
+        # Checked before lom.call: on another object the same method name can act on the whole set.
+        if got.get("type") != "DeviceParameter":
+            return {"error": "not a DeviceParameter"}
+        before = automation_state((got.get("props") or {}).get("automation_state"))
+    if before != OVERRIDDEN:
+        return {"before": before, "called": False, "automation_state": before}
+    forward(ctx, "lom.call", {"path": param, "method": "re_enable_automation", "args": []})
+    after = forward(ctx, "lom.get", read)
+    return {"before": before, "called": True,
+            "automation_state": automation_state((after.get("props") or {}).get("automation_state"))}
+
+
+def re_enable_automation(ctx: Context, targets: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Turn overridden automation back on, parameter by parameter (phase-7.md 3.5).
+
+    targets: [{"param": <LOM path from the bridge>, "name": str | None, "before": int | None}], handled in order.
+    Without `before` the state is read first. Never pass a path the caller of a tool gave: on `live_set` the
+    call would be Song.re_enable_automation. Bridge errors go into the item instead of being raised, because
+    the write before this has already happened and its result must still be returned.
+    """
+    out = []
+    for target in targets:
+        item = {"param": target.get("param")}
+        if target.get("name") is not None:
+            item["name"] = target["name"]
+        try:
+            item.update(_re_enable_one(ctx, target.get("param"), target.get("before")))
+        except ToolError as e:
+            item["error"] = str(e)
+        out.append(item)
+    return out
 
 
 # tool name -> its parameter names, filled at registration (`batch` checks op params against it).

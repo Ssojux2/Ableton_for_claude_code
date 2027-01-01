@@ -30,7 +30,7 @@ https://github.com/user-attachments/assets/8f1f248d-1953-4478-8940-0c5f51e7a64c
 |---|---|
 | Remote Script `ClaudeBridge` | Live の中で動き、リクエストを受け取ります。接続は 127.0.0.1 からのみ受け付け、トークンを確認します。 |
 | MCP サーバー `ableton` | Claude Code と `ClaudeBridge` をつなぎます。ツールは 56 個です。 |
-| スキル 7 個 | 作業手順と音楽の知識です。ビートスケッチ、ミックスチェック、曲の配置、作曲、サウンドデザイン、ミキシング、セットアップを扱います。 |
+| スキル 8 個 | 作業手順と音楽の知識です。ビートスケッチ、ミックスチェック、曲の配置、作曲、サウンドデザイン、音源ガイド、ミキシング、セットアップを扱います。 |
 | エージェント 1 個 | `session-auditor` がセットを読み取り、状態を報告します。読み取りツールだけを使います。 |
 | hook 1 個 | ツールが何かを削除したり Live API を直接呼び出したりする前に確認を求めます。 |
 | Max for Live デバイス | `AV Render` と `AV Send`(音に反応する映像)、`Claude Panel`(Live 内のチャットパネル、ビルドが必要)。任意です。 |
@@ -144,6 +144,7 @@ Claude Code に「Ableton の接続状態を確認して」のように頼みま
 | `/ableton-cc:arrange-song` | Session のクリップを曲の構成として Arrangement に配置します |
 | `/ableton-cc:ableton-compose` | コード、ドラム、ベース、メロディーを作る手順とジャンル別テンプレート |
 | `/ableton-cc:ableton-sound-design` | 音源とエフェクトを読み込み、音を作り込む手順 |
+| `/ableton-cc:ableton-instruments` | 音源ごとに、どのパラメーターが何をするかをまとめたガイド |
 | `/ableton-cc:ableton-mix` | ゲイン、EQ、コンプレッサーの扱い方のガイド |
 | `/ableton-cc:setup` | Remote Script をインストールし、トークンを作成します |
 
