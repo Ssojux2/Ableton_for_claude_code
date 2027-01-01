@@ -32,6 +32,7 @@ Claude Code가 Ableton Live 12 Suite를 제어하게 하는 프로젝트다(12.4
 - LOM 호출은 Live 메인 스레드에서만 한다.
 - Live 안에서 확인해야 하는 단계(Live 재시작, Control Surface 선택, 소리 확인)는 사용자가 직접 한다. 끝냈다고 하기 전에 무엇을 확인하지 못했는지 밝힌다.
 - Live 로그는 버전마다 폴더가 다르다(`~/Library/Preferences/Ableton/Live 12.x.y/Log.txt`). 최신 경로는 `bash scripts/live_log.sh`가 알려준다. Live를 업데이트하면 Control Surface 선택을 다시 확인한다.
+- 레포는 공개다. Live의 브라우저에서 읽은 User Library 항목, 플러그인 목록, 사용자의 파일 이름을 레포의 파일(카탈로그, 문서, 테스트)과 커밋 메시지에 쓰지 않는다.
 
 ## Ableton 조작 규칙 (MCP 도구 `mcp__ableton__*`)
 
