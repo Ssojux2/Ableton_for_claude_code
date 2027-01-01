@@ -5,7 +5,7 @@
 - 종류: m4l
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 1개)
 - 출처: Ableton Live 12 Reference Manual, "Max for Live Devices" 34.3.3 MIDI Monitor, https://www.ableton.com/en/live-manual/12/max-for-live-devices/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 장치가 실리는 것과 파라미터 목록은 Live 12.4.17에서 확인했다.
 - 싣기: load_browser_item
 
 ## 쓰임새

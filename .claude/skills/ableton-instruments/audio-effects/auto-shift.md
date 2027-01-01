@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 44개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.4 Auto Shift, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 단음 소리의 음높이를 실시간으로 알아내 음계에 맞춘다. 보컬 보정, 음정 옮기기, 포먼트 바꾸기, 비브라토, MIDI 음으로 부르는 하모니에 쓴다.

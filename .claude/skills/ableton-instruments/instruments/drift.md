@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 66개)
 - 출처: Ableton Live 12 Reference Manual, "Live Instrument Reference" 32.3 Drift(32.3.1~32.3.7), https://www.ableton.com/en/live-manual/12/live-instrument-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 신호 흐름
 오실레이터 두 개와 노이즈가 소리를 만든다. 셋은 믹서에서 게인을 정하고, 각자 필터로 갈지 필터를 건너뛸지 고른다. 필터는 로우패스 하나와 하이패스 하나다. Env 1이 음량을 만든다. Env 2(또는 Cycling Envelope), LFO, 음높이, 벨로시티 같은 소스가 오실레이터의 음정, 오실레이터 1의 Shape, 로우패스 컷오프, 그리고 Mod 영역의 세 대상을 움직인다. 변조의 양은 LOM에 있지만, 어떤 소스를 쓰는지는 LOM 파라미터가 아니다. 처음 실으면 오실레이터 1은 Saw, 오실레이터 2는 한 옥타브 아래 Sine이고 노이즈 게인은 -inf dB다.

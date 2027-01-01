@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 11개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.22 Grain Delay, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 소리를 아주 짧은 알갱이로 잘라 늦게 내보낸다. 알갱이의 음높이와 시간을 흩뜨려 번진 질감, 옥타브 메아리, 잡음 같은 효과를 만든다.

@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 24개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.42 Vocoder, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 한 소리의 움직임(모듈레이터, 보통 목소리)을 다른 소리(캐리어, 보통 신스)에 입힌다. 로봇 목소리, 말하는 신스, 드럼 리듬을 입힌 패드를 만든다.
@@ -19,7 +19,7 @@
 ## 기능 → 파라미터
 | 기능 | 파라미터 | 범위·단위 | 뜻 |
 |---|---|---|---|
-| 캐리어 고르기 | 없음 | - | Carrier에서 Noise, External, Modulator, Pitch Tracking을 고른다. External이면 Audio From에서 트랙과 탭 지점도 고른다. 장치 화면에서 사용자가 한다 |
+| 캐리어 고르기 | 없음 | - | Carrier에서 Noise, External, Modulator, Pitch Tracking을 고른다. External이면 Audio From에서 트랙과 탭 지점도 고른다. 장치 화면에서 사용자가 한다. 장치의 속성에도 없어서 도구로 할 수 없다 |
 | 밴드 수와 밴드별 크기 | 없음 | - | Bands의 수와 가운데 디스플레이의 밴드별 크기는 장치 화면에서 바꾼다. 밴드가 많으면 말이 또렷하고 CPU를 더 쓴다 |
 | 밴드의 범위 | `Lower Filter Band`, `Upper Filter Band` | 1.30~3.30 (20 Hz~2 kHz, 처음 80 Hz), 2.30~4.26 (200 Hz~18 kHz, 처음 12 kHz) | 필터들이 차지하는 주파수의 아래와 위 끝. 소리가 따가우면 위를, 웅웅거리면 아래를 좁힌다. 장치 화면의 이름은 Range다 |
 | 밴드 폭 | `Filter Width` | 0.1~2 (10~200 %, 처음 100 %) | 밴드마다 걸리는 폭. 작으면 몇 개의 높이만 남아 가늘게 들린다. 100 %가 가장 정확하다. 장치 화면의 이름은 BW다 |

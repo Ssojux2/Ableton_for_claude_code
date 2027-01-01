@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 36개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.35 Shifter, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 소리의 음정을 반음으로 옮기거나(Pitch), 모든 주파수를 같은 Hz만큼 밀거나(Freq), 링 모듈레이션을 만든다(Ring). 화음이나 드럼에도 쓴다.
@@ -44,7 +44,7 @@
 | 엔벨로프 켜기 | `Env On` | Off/On (처음 Off) | 켜면 입력의 크기가 옮기는 양을 움직인다. 장치 화면의 이름은 Env Fol이다 |
 | 엔벨로프 양 | `Env Amount St`, `Env Amount Hz` | 0~1 (-24~24 st, 처음 0 st, raw 0.75가 3 st), 0~1 (-5~5 kHz, 처음 0 Hz, raw 0.75가 312 Hz) | `Env Amount St`는 Pitch에서, `Env Amount Hz`는 Freq와 Ring에서 쓴다. 둘 다 raw 0.5가 0이다 |
 | 엔벨로프 빠르기 | `Env Attack`, `Env Release` | 0~1 (0.10~30 ms, 처음 6 ms), 0~1 (0.10~400 ms, 처음 200 ms) | 소리가 커질 때와 작아질 때 따라가는 시간 |
-| MIDI로 음정 정하기 | 없음 | - | Internal과 MIDI 가운데 고르기, MIDI 소스, 피치 벤드 폭(0~24 st)은 장치 화면의 사이드체인 영역에서 사용자가 고른다 |
+| MIDI로 음정 정하기 | 없음 | - | Internal과 MIDI 가운데 고르기, MIDI 소스, 피치 벤드 폭(0~24 st)은 장치 화면의 사이드체인 영역에서 사용자가 고른다. 소스를 뺀 둘은 장치의 속성에도 있다. `## 한계`를 본다 |
 | MIDI 글라이드 | `MidiPitch Glide` | 0~1 (0 ms~20 s, 처음 0 ms, raw 0.25가 78.1 ms, 0.5가 1.25 s) | MIDI로 음정을 정할 때 다음 음까지 미끄러지는 시간. 장치 화면의 이름은 Glide다 |
 | 원음과 섞는 양 | `Dry/Wet` | 0~1 (0~100 %, 처음 100 %) | 100 %면 옮긴 소리만 나간다 |
 
@@ -104,7 +104,7 @@ Live 12.4.6까지의 이름(옛 이름 → 새 이름). 옛 이름이 거부되�
 ```
 
 ## 한계
-- MIDI로 음정을 정하는 모드와 피치 벤드 폭은 파라미터가 아니다. Max의 LOM 문서(ShifterDevice, https://docs.cycling74.com/apiref/lom/shifterdevice/)에는 장치의 속성 `pitch_mode_index`(0은 Internal, 1은 MIDI)와 `pitch_bend_range`가 있다. Live에서 확인하지 않았다 [미검증]. `lom_describe`에 나오면 `lom_set`으로 쓴다.
+- MIDI로 음정을 정하는 모드와 피치 벤드 폭은 파라미터가 아니라 장치의 속성이다. `pitch_mode_index`가 모드의 번호, `pitch_mode_list`가 이름의 목록, `pitch_bend_range`가 피치 벤드 폭이다. `lom_get`으로 읽는다. 번호는 Max의 LOM 문서(ShifterDevice, https://docs.cycling74.com/apiref/lom/shifterdevice/)에서 0이 Internal, 1이 MIDI다. 이 짝과 `lom_set`으로 쓰는 것은 확인하지 못했다 [미검증].
 - MIDI 소스 트랙은 사용자가 장치 화면에서 고른다. MIDI 모드에서는 화면의 Coarse와 Fine 대신 들어온 음이 옮기는 양을 정한다.
 - 모드마다 쓰지 않는 파라미터도 목록에 그대로 있고 값도 써진다. `Mode`를 먼저 읽는다.
 - 저역이 많은 소리를 크게 옮기면 떨리거나 흐려질 수 있다. 이때 `Pitch Window`를 바꿔 본다 [미검증].

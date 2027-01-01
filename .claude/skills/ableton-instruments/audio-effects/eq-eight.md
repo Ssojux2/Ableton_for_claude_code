@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 84개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.15 EQ Eight, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/ . 장치 객체의 속성은 Live Object Model의 Eq8Device, https://docs.cycling74.com/apiref/lom/eq8device/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 밴드 여덟 개로 주파수마다 정확히 키우거나 깎는다. 로우컷, 거슬리는 대역 덜기, 좌우나 미드·사이드를 따로 다듬는 일에 쓴다.
@@ -37,9 +37,9 @@
 | 출력 음량 | `Output` | -12~12 dB (처음 0 dB) | EQ로 바뀐 음량을 맞춘다. 장치 화면의 이름은 Gain이다 |
 | 곡선의 세기 | `Scale` | -2~2 (-200~200 %, 처음 100 %) | 게인이 있는 모든 밴드의 게인에 곱한다. 50 %면 반만 걸린다. 0 %면 게인이 모두 0 dB가 된다. 음수면 키우기와 깎기가 뒤집힐 것이다 [미검증]. High Pass와 Low Pass에는 듣지 않는다 |
 | Q 자동 조절 | `Adaptive Q` | Off/On (처음 On) | 켜면 게인을 크게 할수록 Q가 커져 폭이 좁아진다. 옛 아날로그 EQ처럼 음량이 고르게 느껴진다. 끄면 정한 Q가 그대로 걸린다 |
-| 처리 모드 | 없음 | - | 화면의 Mode. Stereo, L/R, M/S에서 고른다. 파라미터는 아니지만 장치 객체에 `global_mode`가 있다. `lom_set`으로 0이 Stereo, 1이 L/R, 2가 M/S다 [미검증] |
+| 처리 모드 | 없음 | - | 화면의 Mode. Stereo, L/R, M/S에서 고른다. 파라미터가 아니라 장치의 속성 `global_mode`다. `lom_get`으로 읽는다. 0이 Stereo, 1이 L/R, 2가 M/S라는 것과 `lom_set`으로 쓰는 것은 확인하지 못했다 [미검증] |
 | 편집할 곡선 | 없음 | - | 화면의 Edit. 어느 곡선을 화면에서 고칠지 고른다. `set_device`는 이름의 A와 B로 바로 쓰므로 바꿀 필요가 없다. 장치 객체의 이름은 `edit_mode`다 |
-| 오버샘플링 | 없음 | - | 제목 줄을 오른쪽 클릭해 켠다. 고역의 필터가 매끄러워지고 CPU를 조금 더 쓴다. 장치 객체의 이름은 `oversample`이다 [미검증] |
+| 오버샘플링 | 없음 | - | 제목 줄을 오른쪽 클릭해 켠다. 고역의 필터가 매끄러워지고 CPU를 조금 더 쓴다. 장치의 속성 `oversample`이다. `lom_set`으로 쓰는 것은 확인하지 못했다 [미검증] |
 | 밴드만 듣기 | 없음 | - | 화면의 헤드폰 버튼을 켜고 점을 누르고 있으면 그 밴드가 만지는 소리만 들린다. 사용자가 한다 |
 | 스펙트럼 보기 | 없음 | - | 화면의 Analyze. 나가는 소리의 스펙트럼을 보인다. 도구로는 읽을 수 없다 |
 
@@ -83,7 +83,7 @@
 ```
 
 ## 한계
-- 처리 모드는 파라미터가 아니라서 `set_device`로 바꿀 수 없다. 장치 경로에 `lom_describe`로 `global_mode`가 있는지 보고 `lom_set`을 쓴다. 안 되면 사용자가 화면에서 바꾼다. `lom_set`은 `batch`에 넣을 수 없다.
+- 처리 모드는 파라미터가 아니라서 `set_device`로 바꿀 수 없다. 장치의 속성 `global_mode`에 `lom_set`을 쓰고 `lom_get`으로 다시 읽는다. 안 되면 사용자가 화면에서 바꾼다. `lom_set`은 `batch`에 넣을 수 없다.
 - 모드를 L/R이나 M/S로 바꾸면 B 곡선이 살아난다. B의 처음 밴드는 A와 다르므로 `get_device`로 먼저 읽는다.
 - 스펙트럼과 곡선을 읽을 수 없다. 거슬리는 주파수는 사용자가 화면이나 귀로 찾아 알려 준다.
 - 크기에 따라 움직이는 EQ가 아니다. 큰 소리일 때만 깎으려면 Multiband Dynamics를 쓴다.

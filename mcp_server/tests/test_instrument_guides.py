@@ -5,6 +5,7 @@ fails here."""
 import json
 import math
 import re
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -13,6 +14,10 @@ import pytest
 from ableton_cc import guides, server  # noqa: F401 - server registers the tools, which fills PARAM_NAMES
 from ableton_cc.tools import TOOLS
 from ableton_cc.tools._common import PARAM_NAMES
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+from smoke_guides import indexes_in, renamed_indexes  # noqa: E402 - one reading of the indexes in the table
 
 # Every row of INDEX.md has its document. Set it to False while the guides of new rows are being written: a missing
 # document is then an expected failure.
@@ -45,6 +50,7 @@ JSON_BLOCK = re.compile(r"```json\n(.*?)\n```", re.S)
 LIST_LINE = re.compile(r"^- ([^:\n]+): (.+)$", re.M)
 OLD_NAME_LINE = re.compile(r"^- `([^`]+)` → `([^`]+)`$", re.M)
 RENAME_ROW = re.compile(r"^\| ([^|`]+) \| `([^`]+)` \| `([^`]+)` \|$", re.M)
+FOLLOWS_ROW = re.compile(r"^\| ([^|`]+) \| `[^`]+` \(\d+\) \| [^|]+ \| (\d+ `.+`) \|$", re.M)
 EXCLUDED_ROW = re.compile(r"^\| `([^`]+)` \| ([^|]+) \|$", re.M)
 
 INDEX_TEXT = (SKILL_DIR / guides.INDEX_FILE).read_text(encoding="utf-8")
@@ -104,16 +110,6 @@ def by_name(parameters):
     for p in parameters:
         out.setdefault(p["name"], p)
     return out
-
-
-def indexes_in(text):
-    """Parameter indexes written as `인덱스 36`, `인덱스 29, 36` or `인덱스 1~5`."""
-    found = set()
-    for group in re.findall(r"인덱스 (\d+(?:(?:~|, )\d+)*)", text):
-        for part in group.split(", "):
-            low, _, high = part.partition("~")
-            found |= set(range(int(low), int(high or low) + 1))
-    return found
 
 
 NOTE_NAME = re.compile(r"^[A-G][#♯b♭]?-?\d+$", re.I)
@@ -184,11 +180,22 @@ def check_params(bridge, label, params, lists):
             check_value(bridge, f"{label}: {key}", parameter, value)
 
 
-def check_recipes(bridge, slug, blocks, lists):
+def check_indexes(slug, rows, parameters):
+    """A row that gives indexes gives the ones of its own parameters, all of them."""
+    for cells in rows:
+        written = indexes_in(" | ".join(cells))
+        at = {p["i"] for p in parameters if p["name"] in NAME.findall(cells[1])}
+        assert not written or written == at, f"{slug}: {cells[1]} is at {sorted(at)}, its row says {sorted(written)}"
+
+
+def check_recipes(bridge, slug, blocks, lists, renamed=()):
+    """renamed: names that change with another parameter. By name the value can land on another parameter."""
     settable = any(p["name"] != "Device On" for parameters in lists for p in parameters)
     assert bool(blocks) == settable, f"{slug}: {len(blocks)} recipes"
     for block in blocks:
-        check_params(bridge, f"{slug}: recipe", json.loads(block), lists)
+        params = json.loads(block)
+        assert not set(params) & set(renamed), f"{slug}: use the index for {set(params) & set(renamed)}"
+        check_params(bridge, f"{slug}: recipe", params, lists)
 
 
 def check_coverage(row, rows, parameters, limits):
@@ -357,9 +364,12 @@ def test_guide(slug, bridge):
 
     if entry:
         check_coverage(row, rows, entry["parameters"], body["한계"])
+        check_indexes(slug, rows, entry["parameters"])
         check_old_names(row, text, body["헷갈리는 이름"], entry["parameters"])
     if "레시피" in body:
-        check_recipes(bridge, slug, JSON_BLOCK.findall(body["레시피"]), lists)
+        names = {p["i"]: p["name"] for p in entry["parameters"]} if entry else {}
+        renamed = {names[i] for i in renamed_indexes(text, entry["parameters"])} if entry else set()
+        check_recipes(bridge, slug, JSON_BLOCK.findall(body["레시피"]), lists, renamed)
     else:
         check_structure(bridge, slug, body)
 
@@ -397,6 +407,33 @@ def test_recipe_values_that_are_refused(bridge, device, params):
 
 def test_indexes_in():
     assert indexes_in("인덱스 2, 11 | 인덱스 30~32, 40. 12개") == {2, 11, 30, 31, 32, 40}
+
+
+def test_names_that_follow_another_value():
+    """Every parameter that docs/api-findings.md shows with a changing name has its index in the guide's table."""
+    changing = {}
+    for device, names in FOLLOWS_ROW.findall(RENAMES.read_text(encoding="utf-8")):
+        changing.setdefault(device, set()).update(int(i) for i in re.findall(r"(\d+) `", names))
+    assert {"Meld", "Tension"} <= set(changing)
+    rows = {row.name: row for row in INDEX}
+    for device, at in changing.items():
+        text = guides.guide_path(rows[device]).read_text(encoding="utf-8")
+        assert at <= renamed_indexes(text, CATALOG["devices"][device]["parameters"]), device
+
+
+def test_a_changing_name_is_written_by_index(bridge):
+    parameters = CATALOG["devices"]["Meld"]["parameters"]
+    check_recipes(bridge, "invented", ['{"8": {"norm": 0.4}}'], [parameters], {"A Osc Shape"})
+    with pytest.raises(AssertionError, match="use the index"):
+        check_recipes(bridge, "invented", ['{"A Osc Shape": {"norm": 0.4}}'], [parameters], {"A Osc Shape"})
+
+
+@pytest.mark.parametrize("text", ["인덱스 8", "인덱스 8, 16"])  # one too few, another parameter's
+def test_indexes_of_another_parameter_are_refused(text):
+    parameters = CATALOG["devices"]["Meld"]["parameters"]
+    check_indexes("invented", [["a", "`A Osc Shape`, `A Osc Tone`", "0~1", "인덱스 8, 9"]], parameters)
+    with pytest.raises(AssertionError, match="its row says"):
+        check_indexes("invented", [["a", "`A Osc Shape`, `A Osc Tone`", "0~1", text]], parameters)
 
 
 def test_lookup():

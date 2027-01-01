@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 1개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.39 Tuner, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 장치가 실리는 것과 파라미터 목록은 Live 12.4.17에서 확인했다.
 
 ## 쓰임새
 - 쓰는 곳: 한 음씩 나는 소리의 음높이와, 가장 가까운 반음에서 벗어난 정도를 사용자가 눈으로 본다. 기타나 신스를 조율할 때 쓴다.

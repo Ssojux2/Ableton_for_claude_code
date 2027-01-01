@@ -6,7 +6,7 @@
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 9개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.25 Looper, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
 - 출처(장치 속성): Cycling '74 Live Object Model, LooperDevice, https://docs.cycling74.com/apiref/lom/looperdevice/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 들어오는 소리를 녹음해 바로 되풀이하고 그 위에 겹쳐 녹음한다. 연주하면서 층을 쌓는 루프 페달과 같다.
@@ -28,8 +28,8 @@
 | 바뀌는 박자 | `Quantization` | Global, None, 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4, 1/4T, 1/8, 1/8T, 1/16, 1/16T, 1/32 (처음 Global) | 상태, 속도 화살표, `Reverse`가 바뀌는 시점. Global은 Live의 실행 퀀타이즈를 따른다 |
 | 곡의 재생과 잇기 | `Song Control` | None, Start Song, Start & Stop Song (처음 Start Song) | Start Song은 Play나 Overdub가 될 때 곡을 재생한다. Start & Stop Song은 Stop일 때 곡도 멈춘다. None은 곡에 영향을 주지 않는다 |
 | 템포 맞추기 | `Tempo Control` | None, Follow song tempo, Set & Follow song tempo (처음 Set & Follow song tempo) | Follow는 루프가 곡의 템포를 따라간다. Set & Follow는 녹음한 길이로 곡의 템포까지 바꾼다. None은 서로 따로 간다 |
-| 녹음 길이 정하기 | 없음 | - | 화면의 Record Length에서 마디 수를 고른다. 장치의 속성 `record_length_index`, `record_length_list`, `overdub_after_record`에도 있다. `lom_get`으로 읽고 `lom_set`으로 쓴다 [미검증] |
-| 버퍼 길이와 템포 보기 | 없음 | - | 장치의 속성 `loop_length`, `tempo`를 `lom_get`으로 읽는다 [미검증] |
+| 녹음 길이 정하기 | 없음 | - | 화면의 Record Length에서 마디 수를 고른다. 장치의 속성에도 있다. `record_length_list`가 목록, `record_length_index`가 고른 번호, `overdub_after_record`가 녹음 뒤에 할 일이다. `lom_get`으로 읽는다. `lom_set`으로 쓰는 것은 확인하지 못했다 [미검증] |
+| 버퍼 길이와 템포 보기 | 없음 | - | 장치의 속성 `loop_length`, `tempo`를 `lom_get`으로 읽는다 |
 | 지우기, 되돌리기, 두 배, 절반 | 없음 | - | 화면의 Clear, Undo, ×2, ÷2 단추다. bridge의 `lom_call`이 허용하지 않으므로 사용자가 누른다 |
 | 녹음한 소리 꺼내기 | 없음 | - | 사용자가 화면의 Drag me!를 트랙으로 끌어 클립으로 만든다 |
 

@@ -6,7 +6,7 @@
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 54개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.23 Hybrid Reverb, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
 - 출처(장치 속성): Cycling '74 Live Object Model, HybridReverbDevice, https://docs.cycling74.com/apiref/lom/hybridreverbdevice/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 실제 공간을 녹음한 임펄스 응답(IR)과 계산으로 만든 울림을 함께 쓴다. 사실적인 방부터 반짝이거나 일렁이는 긴 울림까지 만든다.
@@ -28,8 +28,8 @@
 | 프리딜레이 되풀이 | `Predelay FB`, `Predel. FB 16th` | 0~1 (0~95 %, 처음 0 %), 0~1 (0~95 %, 처음 0 %) | 프리딜레이의 소리를 입력으로 되돌려 메아리를 만든다. 앞은 ms, 뒤는 박자로 정할 때 쓴다. 장치 화면의 이름은 Feedback이다 |
 | 두 엔진을 잇는 방식 | `Routing` | Serial, Parallel, Algorithm, Convolution (처음 Parallel) | Algorithm과 Convolution은 그 엔진만 쓴다 |
 | 두 엔진의 비율 | `Blend` | 0~1 (100/0~0/100, 처음 50/50) | 0이면 컨볼루션만, 1이면 알고리즘만 들린다. Serial에서 1이면 컨볼루션을 먹인 알고리즘이 들린다. `Routing`이 Algorithm이나 Convolution이면 듣지 않는다 |
-| IR 고르기 | 없음 | - | 파라미터가 아니다. 장치의 속성 `ir_category_list`, `ir_file_list`를 `lom_get`으로 읽고 `ir_category_index`, `ir_file_index`를 `lom_set`으로 쓴다 [미검증]. 사용자의 오디오 파일은 사용자가 화면에 끌어 넣는다 |
-| IR의 모양 | 없음 | - | 화면의 Attack, Decay, Size. 장치의 속성 `ir_attack_time`, `ir_decay_time`(초), `ir_size_factor`(0~1)이고, `ir_time_shaping_on`이 켜져 있어야 한다 [미검증] |
+| IR 고르기 | 없음 | - | 파라미터가 아니라 장치의 속성이다. `ir_category_list`와 `ir_file_list`가 목록이고 `ir_category_index`와 `ir_file_index`가 고른 번호다. `lom_get`으로 읽는다. 번호를 `lom_set`으로 바꾸는 것은 확인하지 못했다 [미검증]. 사용자의 오디오 파일은 사용자가 화면에 끌어 넣는다 |
+| IR의 모양 | 없음 | - | 화면의 Attack, Decay, Size. 장치의 속성 `ir_attack_time`, `ir_decay_time`, `ir_size_factor`다. 켜는 스위치는 `ir_time_shaping_on`이다. 시간의 단위가 초인지, 크기의 범위가 0~1인지, `lom_set`으로 쓸 수 있는지는 확인하지 못했다 [미검증] |
 | 알고리즘 고르기 | `Algo Type` | Dark Hall, Quartz, Shimmer, Tides, Prism (처음 Dark Hall) | Dark Hall은 부드러운 중간~긴 홀이다. Quartz는 반사가 또렷해 목소리와 드럼에 맞는다. Shimmer는 음을 옮기며 쌓인다. Tides는 필터가 일렁인다. Prism은 밝고 인공적이며 드럼에 맞는다 |
 | 알고리즘만 더 늦추기 | `Algo Delay` | 0~1 (0 ms~1 s, 처음 0 ms, raw 0.5가 99.4 ms) | `Predelay`에 더해 알고리즘 엔진만 더 늦춘다. 장치 화면의 이름은 Delay다 |
 | 울림의 길이 | `Decay` | 0~1 (100 ms~60 s, 처음 3.5 s, raw 0.25가 1 s, 0.75가 15 s) | 알고리즘 꼬리가 60 dB 작아지기까지의 시간. 컨볼루션의 길이는 바꾸지 않는다 |
@@ -46,7 +46,7 @@
 | Shimmer의 양 | `Sh Shimmer` | 0~1 (0~100 %, 처음 50 %) | 음을 옮긴 소리를 피드백에 섞는 양. 0 %면 음을 옮기지 않는다 |
 | Shimmer의 음높이 | `Sh Pitch Shift` | 0~1 (-12~12 st, 처음 12 st, raw 0.5가 0 st) | 되풀이될 때마다 옮겨지는 반음 수. 장치 화면의 이름은 Pitch다 |
 | Tides의 세기 | `Ti Tide` | 0~1 (0~100 %, 처음 50 %) | 필터가 일렁이는 정도 |
-| Tides의 속도 | `Ti Rate` | 0~29 (1/128 T~4 D, 처음 1, raw 13이 1/8, 16이 1/4, 19가 1/2) | 일렁이는 속도. T는 셋잇단, D는 점음표다. raw가 클수록 느리다. 1/8, 1/4, 1/2의 raw는 카탈로그의 표시 몇 개에서 계산했다 [미검증] |
+| Tides의 속도 | `Ti Rate` | 0~29 (1/128 T~4 D, 처음 1, raw 13이 1/8, 16이 1/4, 19가 1/2) | 일렁이는 속도. T는 셋잇단, D는 점음표다. raw가 클수록 느리다. |
 | Tides의 파형과 좌우 | `Ti Waveform`, `Ti Phase` | 0~1 (0~100 %, 처음 50 %), 0~1 (0~180°, 처음 90°) | 파형은 0 %가 잡음, 50 %가 사인, 100 %가 사각이다. 위상 180°면 좌우가 반대로 움직인다. 장치 화면의 이름은 Wave와 Phase다 |
 | Prism의 대역별 길이 | `Pr Low Mult`, `Pr High Mult`, `Pr X Over` | 0~1 (10~500 %, 처음 100 %), 0~1 (10~500 %, 처음 100 %), 0~1 (400 Hz~5.5 kHz, 처음 800 Hz) | `Pr X Over`에서 저역과 고역을 나누고 저마다 꼬리 길이에 배율을 건다 |
 | Prism의 나머지 둘 | `Pr Sixth`, `Pr Seventh` | 0~1 (처음 0), 0~1 (처음 0) | 매뉴얼에 없다. 뜻을 확인하지 못했다 [미검증] |
@@ -103,6 +103,6 @@
 ```
 
 ## 한계
-- IR의 종류와 모양은 `set_device`로 바꿀 수 없다. 장치의 속성이 보이는지 `lom_describe`로 먼저 확인한다. `lom_set`은 `batch` 안에서 쓸 수 없다.
+- IR의 종류와 모양은 `set_device`로 바꿀 수 없다. 장치의 속성에 있다. 쓴 뒤에 `lom_get`으로 바뀌었는지 본다. `lom_set`은 `batch` 안에서 쓸 수 없다.
 - 어느 알고리즘의 전용 파라미터가 지금 들리는지는 `get_device`의 값만으로 알 수 없다. `Routing`과 `Algo Type`을 먼저 읽는다.
 - 사용자가 끌어 넣은 IR은 장치를 지웠다가 다시 실으면 목록에서 사라진다. 다시 끌어 넣어야 한다.

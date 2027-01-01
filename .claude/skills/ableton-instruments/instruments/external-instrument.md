@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 2개)
 - 출처: Ableton Live 12 Reference Manual, "Live Instrument Reference" 32.6 External Instrument, https://www.ableton.com/en/live-manual/12/live-instrument-reference/
-- 확인한 날: 2027-01-01. `insert_device`로 실리는 것, 파라미터 목록, MIDI To와 Audio From이 LOM에 없는 것을 Live 12.4.17에서 확인했다(`docs/api-findings.md` A8). 하드웨어를 이어서 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 장치가 실리는 것, 파라미터 목록, MIDI To와 Audio From이 LOM에 없는 것, `## 절차`의 두 `batch`는 Live 12.4.17에서 확인했다. 하드웨어를 이어서 확인한 줄은 없다.
 
 ## 쓰임새
 - 쓰는 곳: 하드웨어 신스를 Live의 악기처럼 쓴다. MIDI를 내보내고 그 소리를 같은 트랙으로 받는다. 다른 트랙에 있는 멀티팀브럴 플러그인의 한 채널을 치는 데도 쓴다.
@@ -27,7 +27,7 @@
 | MIDI 포트, 채널, 오디오 입력 고르기 | 없음 | 사용자가 장치 화면의 MIDI To와 Audio From에서 고른다. 포트가 없으면 Live의 Tempo & MIDI 설정에서 그 포트의 Track 출력을 켠다 [미검증] |
 | 지연 맞추기 | 없음 | 사용자가 장치 화면의 Hardware Latency를 움직인다 |
 | 이 장치 없이 MIDI 내보내기 | `get_track_routing`, `set_track_routing` | 악기가 없는 MIDI 트랙의 `output_type`과 `output_channel`을 고른다. 이름은 `get_track_routing`에 나온 것을 쓴다. 외부 포트로 내보내는 것은 확인하지 못했다 [미검증] |
-| 이 장치 없이 소리 받기 | `create_track`, `set_track_routing` | 오디오 트랙의 `input_type`, `input_channel`, `monitor`를 고른다 |
+| 이 장치 없이 소리 받기 | `create_track`, `get_track_routing`, `set_track_routing` | 오디오 트랙의 `input_type`, `input_channel`, `monitor`를 고른다. 이름은 컴퓨터마다 다르므로 `get_track_routing`의 목록에서 고른다 |
 
 ## 기능 → 파라미터
 | 기능 | 파라미터 | 범위·단위 | 뜻 |
@@ -59,12 +59,12 @@
 ```
 
 소리만 받는 오디오 트랙 만들기
-이 장치를 쓰지 않는 방법이다. MIDI는 악기가 없는 MIDI 트랙에서 내보내고, 소리는 이 트랙으로 받는다. 입력 채널은 `get_track_routing`에 나온 이름으로 다시 고른다. 하드웨어로 확인하지 못했다 [미검증].
+이 장치를 쓰지 않는 방법이다. MIDI는 악기가 없는 MIDI 트랙에서 내보내고, 소리는 이 트랙으로 받는다. 고를 수 있는 입력의 이름은 오디오 장치 설정에 따라 다르다. 그래서 `batch`에서는 트랙을 만들고 목록을 읽기만 한다. 그다음 `set_track_routing`의 `input_type`과 `input_channel`에 목록에 나온 이름을 주고 `monitor`는 `in`으로 한다. 목록에 오디오 인터페이스의 입력이 없으면 사용자가 Live의 Audio 설정에서 입력을 켠다. 마이크가 이어진 입력이면 소리가 스피커로 바로 나오므로 먼저 사용자에게 알린다. 하드웨어로 확인하지 못했다 [미검증].
 
 ```json
 [
   {"tool": "create_track", "params": {"kind": "audio", "name": "HW Synth In"}},
-  {"tool": "set_track_routing", "params": {"track": "$0.path", "input_type": "Ext. In", "monitor": "in"}}
+  {"tool": "get_track_routing", "params": {"track": "$0.path"}}
 ]
 ```
 

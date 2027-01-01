@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 39개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.10 Corpus, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 들어온 소리로 막대, 현, 막, 판, 관 같은 물체를 울린다. 드럼에 음정과 울림을 더하거나 잡음을 악기처럼 만든다.
@@ -43,7 +43,7 @@
 | 필터 켜기와 주파수 | `Filter On/Off`, `Mid Freq` | Off/On (처음 Off), 0~1 (50 Hz~18 kHz, 처음 1 kHz, raw 0.5가 949 Hz) | 처리된 소리에 거는 밴드패스와 그 가운데 주파수. 장치 화면의 이름은 Freq다 |
 | 필터 폭과 좌우 폭 | `Width` | 인덱스 29, 36. 인덱스 29는 0.5~9 (처음 4), 인덱스 36은 0~1 (0~100 %, 처음 100 %) | 이름이 같은 파라미터가 둘이다. 인덱스 29는 필터의 대역폭이고 장치 화면의 이름은 Bdwidth다. 인덱스 36은 좌우 폭이다. 0 %면 모노, 100 %면 공명체마다 한쪽 채널로만 나간다 |
 | MIDI로 음높이 정하기 | `MIDI Frequency` | Off/On (처음 Off) | 켜면 다른 트랙의 MIDI 음이 음높이를 정한다. 장치 화면의 이름은 Frequency다 |
-| MIDI 입력 고르기 | 없음 | - | MIDI From의 트랙과 탭 지점은 장치 화면의 사이드체인 영역에서 사용자가 고른다 |
+| MIDI 입력 고르기 | 없음 | - | MIDI From의 트랙과 탭 지점은 장치 화면의 사이드체인 영역에서 사용자가 고른다. 장치의 속성에도 없어서 도구로 할 수 없다 |
 | 음이 겹칠 때 | `MIDI Mode` | Last, Low (처음 Last) | 마지막 음을 따를지 가장 낮은 음을 따를지 |
 | 피치 벤드 폭 | `PB Range` | 0~24 st (처음 5 st) | 피치 벤드가 음높이를 옮기는 폭 |
 | 음을 뗄 때 멈추기 | `Note Off`, `Off Decay` | Off/On (처음 Off), 0~1 (0~100 %, 처음 0 %) | `Note Off`를 켜면 음을 뗄 때 울림을 죽인다. 장치 화면의 Off Decay 스위치로 본다 [미검증]. `Off Decay`는 죽이는 정도다. 0 %면 떼도 그대로 울리고 100 %면 바로 멎는다 |

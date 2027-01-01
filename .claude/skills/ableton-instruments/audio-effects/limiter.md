@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 13개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.24 Limiter, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 소리가 정한 크기를 넘지 못하게 막는다. 비율이 끝없이 큰 컴프레서와 같다. 전체 음량을 올리는 데도 쓴다.

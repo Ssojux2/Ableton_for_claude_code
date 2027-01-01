@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 18개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.5 Beat Repeat, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 들어온 소리의 짧은 조각을 붙잡아 되풀이한다. 드럼 롤, 말더듬 같은 글리치, 마디 끝의 필인에 쓴다.

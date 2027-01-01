@@ -15,12 +15,13 @@ load_browser_item. Steps, for every guide in the index of the ableton-instrument
   D1 the device loads the way the catalog says, and the result names its guide
   D2 its parameters are the ones in catalog/devices.json, in the same order
   D3 each recipe, on a freshly loaded device, writes the parameter it names and reads back as the value it asked for
+     (where the guide gives an index because the name follows another parameter's value, only the index has to match)
   R  each batch under "절차" of a rack or external device guide, moved onto the temporary tracks
   P  [info] only: property names and displays the guides mark as not verified
 
 [info] lines are for docs/api-findings.md and do not fail the run. Nothing is played. The temporary tracks are named
 CC_GUIDE_*, procedures that make tracks get the same prefix, and only tracks with that prefix are changed or deleted.
-The one procedure that listens to an audio input gets a muted track. No hardware is needed, and none is checked.
+No hardware is needed, and none is checked. Procedures do not choose a routing: its names differ between computers.
 
 A full run writes docs/guide-smoke-results.json (--only and --skip-structure do not). The repo is public: the names of
 the set's own tracks, browser hits and paths in the home folder go neither into that file nor to the terminal.
@@ -117,6 +118,7 @@ class Guide:
     entry: dict  # of catalog/devices.json
     recipes: list = field(default_factory=list)  # [(label, params)]
     procedures: list = field(default_factory=list)  # [(label, ops)]
+    renamed: set = field(default_factory=set)  # indexes of parameters whose name follows another parameter's value
 
     @property
     def track(self):
@@ -136,6 +138,33 @@ def blocks(text, title):
     return out
 
 
+def table_rows(text, title):
+    """The cells of the table rows in one `## ` section, without the header."""
+    body = text.partition(f"\n## {title}\n")[2].partition("\n## ")[0]
+    rows = [line.strip() for line in body.splitlines() if line.strip().startswith("|")]
+    return [[cell.strip() for cell in row.strip("|").split("|")] for row in rows[2:]]  # skip header, separator
+
+
+def indexes_in(text):
+    """Parameter indexes written as `인덱스 36`, `인덱스 29, 36` or `인덱스 1~5`."""
+    found = set()
+    for group in re.findall(r"인덱스 (\d+(?:(?:~|, )\d+)*)", text):
+        for part in group.split(", "):
+            low, _, high = part.partition("~")
+            found |= set(range(int(low), int(high or low) + 1))
+    return found
+
+
+def renamed_indexes(text, parameters):
+    """Indexes the table gives for a name the device has only once: that name changes with another parameter.
+
+    (A name the device has more than once gets indexes as well, but it stays the same.)
+    """
+    names = [p["name"] for p in parameters]
+    return {i for cells in table_rows(text, "기능 → 파라미터") for i in indexes_in(" | ".join(cells))
+            if i < len(names) and names.count(names[i]) == 1}
+
+
 def load_guides():
     devices = json.loads(DEVICES.read_text(encoding="utf-8"))["devices"]
     out = []
@@ -143,7 +172,9 @@ def load_guides():
         if row.kind not in ("live", "m4l"):
             continue
         text = (SKILL / guides.FOLDERS[row.group] / f"{row.slug}.md").read_text(encoding="utf-8")
-        out.append(Guide(row.slug, row.group, row.name, devices[row.name], blocks(text, "레시피"), blocks(text, "절차")))
+        entry = devices[row.name]
+        out.append(Guide(row.slug, row.group, row.name, entry, blocks(text, "레시피"), blocks(text, "절차"),
+                         renamed_indexes(text, entry["parameters"])))
     return out
 
 
@@ -155,6 +186,8 @@ def on_track(ops, track):
     out = copy.deepcopy(ops)
     for op in out:
         params = op["params"]
+        if op["tool"] == "set_track_routing":  # a monitored input would also put the microphone on the speakers
+            raise ValueError("set_track_routing: the names differ from computer to computer")
         for key in ("track", "device", "chain"):
             value = params.get(key)
             if value is None or isinstance(value, str) and REF.match(value):
@@ -167,9 +200,6 @@ def on_track(ops, track):
                 raise ValueError(f"{op['tool']} {key}={value!r} is not on the example track 0")
         if op["tool"] == "create_track":
             params["name"] = PREFIX + params["name"]
-    # A track that monitors an input would put the microphone on the speakers: mute it in the same batch.
-    out += [{"tool": "set_track", "params": {"track": op["params"]["track"], "mute": True}}
-            for op in out if op["tool"] == "set_track_routing"]
     return out
 
 
@@ -254,9 +284,10 @@ def device_name(ops, ref):
 
 
 class Smoke:
-    def __init__(self, client, catalog):
+    def __init__(self, client, catalog, renamed):
         self.client = client
         self.catalog = catalog
+        self.renamed = renamed  # {device name: indexes}, Guide.renamed
         self.tracks = {}  # name -> path of the two temporary tracks
         self.results = []
 
@@ -267,7 +298,7 @@ class Smoke:
         return result.structured_content
 
     def say(self, status, name, evidence):
-        # A refused routing lists what is available, and that has the names of the set's tracks and the audio device.
+        # An error can list what is available: for a routing, the names of the set's tracks and of the audio device.
         evidence = re.sub(r"available: .*", "available: (left out)", str(evidence).replace(str(Path.home()), "~"))
         self.results.append({"status": status, "name": name, "evidence": evidence})
         print(f"[{status}] {name} — {evidence}", flush=True)
@@ -362,7 +393,8 @@ class Smoke:
             return [f"{len(params)} values asked, {len(written)} written"]
         for (key, spec), got in zip(params.items(), written):
             index = expected_index(names, key)
-            if got["i"] != index or got["name"] != names[index]:
+            same_name = got["name"] == names[index] or index in self.renamed.get(name, ())
+            if got["i"] != index or not same_name:
                 out.append(f"{key!r} went to {got['i']} {got['name']!r}, not {index}")
                 continue
             bad = problem(spec, got, parameters[index])
@@ -433,9 +465,6 @@ async def op_problems(s, ops, op, result):
         out.append("the chain is empty after the move")
     elif op["tool"] == "get_device" and params.get("pads") and not result.get("pads"):
         out.append("no pads")
-    elif op["tool"] == "set_track_routing":
-        if result["input"]["type"]["name"] != params["input_type"] or result["monitor"] != params["monitor"]:
-            out.append("the input type or the monitor did not change")
     return [f"{op['tool']}: {x}" for x in out]
 
 
@@ -648,7 +677,8 @@ async def smoke(args, server=None):
         return 2
     chosen = [g for g in all_guides if only is None or g.slug in only]
     async with Client(server or create_server()) as client:
-        s = Smoke(client, json.loads(DEVICES.read_text(encoding="utf-8"))["devices"])
+        s = Smoke(client, json.loads(DEVICES.read_text(encoding="utf-8"))["devices"],
+                  {g.name: g.renamed for g in all_guides})
         try:
             hello = await s.tool("bridge_status")
             before = await s.all_tracks()

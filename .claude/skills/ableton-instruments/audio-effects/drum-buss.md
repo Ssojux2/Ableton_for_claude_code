@@ -5,7 +5,7 @@
 - 종류: live
 - 버전: Live 12.4.17(파라미터 이름과 범위는 `catalog/devices.json` 기준, 14개)
 - 출처: Ableton Live 12 Reference Manual, "Live Audio Effect Reference" 30.12 Drum Buss, https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/
-- 확인한 날: 2027-01-01. Live에서 소리로 확인한 줄은 없다.
+- 확인한 날: 2027-01-01. 레시피의 값이 들어가는 것은 Live 12.4.17에서 확인했다. 소리는 확인하지 않았다.
 
 ## 쓰임새
 - 쓰는 곳: 드럼 묶음에 힘과 무게를 더한다. 압축, 찌그러뜨리기, 어택 다듬기, 저역 보강이 한 장치에 들어 있다.
