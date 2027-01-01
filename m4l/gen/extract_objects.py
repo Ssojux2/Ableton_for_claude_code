@@ -43,7 +43,7 @@ NAMES = [
     # js
     "v8", "v8.codebox",
     # Claude Panel (docs/design/phase-5.md 1)
-    "jweb", "node.script", "textbutton", "pcontrol", "inlet", "outlet",
+    "jweb", "node.script", "textbutton", "panel", "live.line", "pcontrol", "inlet", "outlet",
     # Claude MIDI (docs/design/phase-7.md 3.2)
     "midiin", "midiout",
 ]
