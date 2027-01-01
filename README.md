@@ -101,7 +101,7 @@ Start Claude Code in any folder and run this command in the session.
 Claude asks for permission to run the install script. The script does the following.
 
 - Puts `ClaudeBridge` in `~/Music/Ableton/User Library/Remote Scripts/`.
-- Copies the Max for Live devices to `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/`.
+- Copies the Max for Live devices to `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/`. `Claude Panel` is copied only after you build its agent.
 - Creates a token in `~/.config/ableton-cc/token`. The Remote Script and the MCP server both read it.
 - Prepares the MCP server's Python environment with `uv`.
 

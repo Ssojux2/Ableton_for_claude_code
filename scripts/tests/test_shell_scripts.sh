@@ -84,6 +84,31 @@ run install.sh
 check "env with a final newline: no blank line added" \
   env_is "ANTHROPIC_API_KEY=sk-fake-123"$'\n'"ABLETON_CC_ROOT=$REPO"$'\n'"ABLETON_CC_UV=$UV"
 
+# --- install.sh: Claude Panel without its agent
+setup panel_not_built
+rm -r "$REPO/m4l/ClaudePanel/dist"
+run install.sh
+check "panel agent not built: install succeeds" test "$STATUS" -eq 0
+check "panel agent not built: says the panel is skipped" output_has "skipped Claude Panel"
+check "panel agent not built: no device without its agent" gone "$FX/Claude Panel"
+check "panel agent not built: the other devices are installed" test -f "$FX/AV Render.amxd"
+mkdir -p "$FX/Claude Panel"
+echo "panel" > "$FX/Claude Panel/Claude Panel.amxd"
+run install.sh
+check "device left without its agent by an older install: warns" output_has "its chat window stays empty"
+check "device left without its agent by an older install: kept" test -f "$FX/Claude Panel/Claude Panel.amxd"
+mkdir -p "$REPO/m4l/ClaudePanel/dist"
+echo "agent" > "$REPO/m4l/ClaudePanel/dist/agent.js"
+run install.sh
+check "panel agent built later: the agent is installed" test -f "$FX/Claude Panel/agent.js"
+check "panel agent built later: no warning" test "$OUT" = "${OUT/warning:/}"
+rm -r "$REPO/m4l/ClaudePanel/dist"
+echo "new panel" > "$REPO/m4l/ClaudePanel/Claude Panel.amxd"
+run install.sh
+check "working panel, agent not built here: the installed pair is left alone" \
+  test "$(cat "$FX/Claude Panel/Claude Panel.amxd")$(cat "$FX/Claude Panel/agent.js")" = "panelagent"
+check "working panel, agent not built here: no warning" test "$OUT" = "${OUT/warning:/}"
+
 # --- install.sh --uninstall
 setup uninstall_copy
 run install.sh --copy

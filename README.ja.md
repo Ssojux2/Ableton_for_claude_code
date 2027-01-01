@@ -101,7 +101,7 @@ claude --plugin-dir ./Ableton_for_claude_code
 Claude がインストールスクリプトの実行許可を求めます。スクリプトは次のことを行います。
 
 - `ClaudeBridge` を `~/Music/Ableton/User Library/Remote Scripts/` に置きます。
-- Max for Live デバイスを `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/` にコピーします。
+- Max for Live デバイスを `~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/` にコピーします。`Claude Panel` は、エージェントをビルドしたあとにだけコピーします。
 - トークンを `~/.config/ableton-cc/token` に作成します。Remote Script と MCP サーバーの両方がこれを読みます。
 - `uv` で MCP サーバーの Python 環境を準備します。
 

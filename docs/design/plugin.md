@@ -14,7 +14,7 @@
 4. **삭제 확인은 hook으로 한다.** 플러그인은 `permissions.ask`를 실을 수 없다. `hooks/hooks.json`의 `PreToolUse` hook이 7개 도구에 `"ask"`를 돌려준다. hook이 실패하면 호출을 막는다(`onFailure: "block"`).
 5. **설치는 사용자가 실행하는 스킬 `/ableton-cc:setup`이다.** `SessionStart` hook으로 Ableton 폴더에 쓰지 않는다. `scripts/install.sh`는 바꾸지 않는다.
 6. **읽기 도구 허용 목록은 README 세 파일에 설정 조각으로만 적는다.** 정확한 이름 16개를 적고 서버 전체 허용은 적지 않는다(전체 허용은 쓰기 도구까지 풀어 준다).
-7. **버전은 `0.2.0`이고 `mcp_server/pyproject.toml`과 같게 유지한다.** 테스트가 지킨다.
+7. **버전은 `0.2.1`이고 `mcp_server/pyproject.toml`과 같게 유지한다.** 테스트가 지킨다.
 8. MCP 서버, Remote Script, `scripts/`, `.claude/`, `.mcp.json`은 바꾸지 않는다. LOM 호출과 JSON-RPC 메서드 변경이 없다. 도구는 56개 그대로다.
 9. **라이선스는 MIT이고 레포는 공개다.** 루트에 `LICENSE`가 있고 `plugin.json`에 `"license": "MIT"`가 있다. 아이콘과 공개 마켓플레이스 등록은 정하지 않는다. 사용자가 정할 일이다.
 10. **설치 경로는 두 가지다.** 권장은 레포를 받아 로컬 경로로 추가하는 것이다(받은 폴더에서 읽히고 Remote Script는 symlink다). 빠른 설치는 GitHub 주소로 추가하는 것이다(플러그인 캐시에 복사되고 Remote Script도 복사다). Live 채팅 패널은 권장 경로에서만 쓴다.
@@ -66,7 +66,7 @@ docs/PLAN.md                        플러그인 항목과 "레포 구조" (plan
 ```json
 {
   "name": "ableton-cc",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Control Ableton Live 12 from Claude Code through the ClaudeBridge Remote Script.",
   "author": { "name": "ssojux2" },
   "license": "MIT",
@@ -424,6 +424,7 @@ PROJECT_SKILLS = {"ableton-compose", "ableton-mix", "ableton-sound-design", "arr
 - **문제:** 빠른 설치에서 `install.sh`는 `~/.config/ableton-cc/env`에 `ABLETON_CC_ROOT=<버전이 든 캐시 경로>`를 적는다. 이미 있는 줄은 다시 쓰지 않는다. 그래서 플러그인을 업데이트하거나 권장 경로로 옮겨도 옛 경로가 남는다.
 - **영향:** 이 값은 Claude Panel만 읽는다. 패널 번들은 git에 없으므로 빠른 설치에서는 패널이 원래 동작하지 않는다. MCP 서버와 Remote Script에는 영향이 없다.
 - **이번 결정:** `install.sh`와 `skills/setup/SKILL.md`를 바꾸지 않는다. README로 안내한다. 패널을 쓰는 사람은 권장 경로로 설치한다.
+- **0.2.1(2027-01-01):** `install.sh`는 에이전트 번들이 없으면 패널의 `.amxd`도 복사하지 않는다. 장치만 있으면 채팅 창이 비어 있기 때문이다. 빠른 설치에서 패널을 지원하지 않는다는 결정과 `ABLETON_CC_ROOT`를 적는 방식은 그대로다. 위 확인 3번의 `.amxd` 세 개는 0.1.0에서 본 결과다.
 - **빠른 설치에서 설정을 실행한 뒤 권장 경로로 옮기는 순서:** README에 네 단계를 모두 적는다.
   1. 플러그인을 바꾼다. `claude plugin uninstall ableton-cc@ableton-cc`, `claude plugin marketplace remove ableton-cc`를 실행하고 권장 경로의 세 명령을 실행한다. 이 단계를 빼면 MCP 서버가 계속 캐시 사본에서 뜬다. GitHub 마켓플레이스를 지우지 않고 로컬 마켓플레이스를 추가하면 어떻게 되는지는 확인하지 않았다.
   2. `~/.config/ableton-cc/env`에서 `ABLETON_CC_ROOT=`로 시작하는 줄을 지운다. 다른 줄은 그대로 둔다.

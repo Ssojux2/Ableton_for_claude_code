@@ -267,3 +267,10 @@
   - 실제 Anthropic API 키로 저장한 뒤 메시지가 동작하는지
   - Live에 설치된 장치는 옛 `agent.js`를 쓴다. `bash scripts/install.sh`를 다시 실행해야 새 것이 들어간다. 이 세션에서는 실행하지 않았다.
 
+## 에이전트 없는 패널 설치 수정 (2027-01-01)
+
+- 증상: 빠른 설치(0.2.0) 뒤 Claude Panel의 `Open chat`을 누르면 `jweb`이라는 글자만 보이는 빈 창이 뜬다(Live 12.4.17).
+- 원인: `install.sh`가 에이전트 번들(`dist/agent.js`)이 없어도 `Claude Panel.amxd`를 복사했다. 채팅 화면의 주소는 에이전트가 보낸다.
+- 수정: 번들이 없으면 패널을 통째로 건너뛴다. 예전 설치가 남긴 장치만 있는 폴더는 지우지 않고 경고한다. 장치와 번들이 이미 함께 설치돼 있으면 그대로 둔다.
+- 에이전트 테스트 명령은 파일을 지정하게 바꿨다. Node 22는 `node --test <폴더>`를 실행하지 못한다.
+- 버전 0.2.1: `install.sh`가 바뀌었으므로 `plugin.json`, `mcp_server/pyproject.toml`, `uv.lock`을 함께 올렸다.
