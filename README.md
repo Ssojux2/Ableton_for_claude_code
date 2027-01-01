@@ -30,7 +30,7 @@ The waits between steps are cut. The sound is Live's own output, recorded togeth
 |---|---|
 | Remote Script `ClaudeBridge` | Runs inside Live and receives requests. It accepts connections from 127.0.0.1 only and checks a token. |
 | MCP server `ableton` | Connects Claude Code to `ClaudeBridge`. 56 tools. |
-| 7 skills | Procedures and music knowledge: beat sketch, mix check, arrangement, composing, sound design, mixing, setup. |
+| 8 skills | Procedures and music knowledge: beat sketch, mix check, arrangement, composing, sound design, instrument guides, mixing, setup. |
 | 1 agent | `session-auditor` reads the set and reports its state. It only has read tools. |
 | 1 hook | Asks you before a tool deletes something or calls the Live API directly. |
 | Max for Live devices | `AV Render` and `AV Send` (audio-reactive visuals) and `Claude Panel` (a chat panel inside Live, needs a build). Optional. |
@@ -144,6 +144,7 @@ You can also call a skill by name.
 | `/ableton-cc:arrange-song` | Places Session clips in Arrangement as a song structure |
 | `/ableton-cc:ableton-compose` | How to make chords, drums, bass and melody, with genre templates |
 | `/ableton-cc:ableton-sound-design` | How to load instruments and effects and shape the sound |
+| `/ableton-cc:ableton-instruments` | Per-instrument guides: which parameter does what |
 | `/ableton-cc:ableton-mix` | A guide to gain, EQ and compression |
 | `/ableton-cc:setup` | Installs the Remote Script and creates the token |
 

@@ -130,6 +130,7 @@
   .toolbar { display: flex; gap: 6px; align-items: center; min-height: 20px; }
   #hint { flex: 1; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; gap: 6px; align-items: center; }
   #hint.err { color: var(--err); }
+  #hint.ok { color: var(--ok); }
   #hint .t { overflow: hidden; text-overflow: ellipsis; }
   #queue { display: none; flex-direction: column; gap: 3px; }
   .qitem { display: flex; gap: 6px; align-items: center; background: var(--bg); border: 1px dashed var(--line); border-radius: 4px; padding: 2px 4px 2px 8px; font-size: 12px; }
@@ -457,6 +458,17 @@
     keyMsg("저장하는 중…");
     if (!send({ type: "key_set", id: "k" + (++keySeq), key: v })) keyMsg("");
   }
+  /**
+   * A saved key closes the panel, so its message moves to the hint line. Everything else stays in the panel,
+   * also the answer to an earlier request: the message of the last one must not end up in a closed panel.
+   */
+  function keyResult(ev) {
+    if (ev.op !== "set" || !ev.ok || ev.id !== "k" + keySeq) { keyMsg(ev.message, ev.ok ? "ok" : "err"); return; }
+    keyMsg("");
+    $("keyPanel").hidden = true;
+    hint(ev.message, "ok");
+    input.focus();
+  }
   function disarmKeyClear() {
     clearTimeout(keyClearTimer);
     keyClearTimer = null;
@@ -566,7 +578,7 @@
         case "usage": renderUsage(ev); break;
         case "error": errorMsg(ev.message); break;
         case "notice": noticeMsg(ev.text); break;
-        case "key_result": keyMsg(ev.message, ev.ok ? "ok" : "err"); break;
+        case "key_result": keyResult(ev); break;
         case "clipboard": if (pendingClip[ev.id]) pendingClip[ev.id](ev); break;
       }
     };
@@ -599,7 +611,7 @@
   function hint(text, kind, action) {
     var h = $("hint");
     clearTimeout(hintTimer);
-    h.className = kind === "err" ? "err" : "";
+    h.className = kind === "err" || kind === "ok" ? kind : "";
     h.innerHTML = "";
     var t = document.createElement("span");
     t.className = "t";

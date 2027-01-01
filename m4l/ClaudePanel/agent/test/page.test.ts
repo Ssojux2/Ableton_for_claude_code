@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import html from "../../ui/index.html";
-import { KEY_MESSAGES } from "../src/keys";
+import { KEY_CLEARED, KEY_MESSAGES, KEY_SAVED, KEY_SAVED_SHADOWED } from "../src/keys";
 import { FAKE_KEY, PREFIX } from "./helpers";
 
 /** Source of one top-level function of the page script (no DOM harness here). */
@@ -65,4 +65,80 @@ test("the chat send button holds back a message with a key", () => {
   assert.ok(re);
   assert.match(FAKE_KEY, new RegExp(re[1]));
   assert.ok(re.index < src.indexOf("send(msg)"));
+});
+
+/** Runs the page's own key panel functions on stand-in elements. */
+function keyPanelPage(lastSeq = 1) {
+  const els: Record<string, { hidden: boolean; textContent: string; className: string; innerHTML: string; disabled: boolean }> = {};
+  const $ = (id: string) => (els[id] ??= { hidden: false, textContent: "", className: "", innerHTML: "", disabled: false });
+  const hints: unknown[][] = [];
+  const focused: string[] = [];
+  const names = ["keyMsg", "keyStatusText", "renderKeyPanel", "disarmKeyClear", "keyResult"];
+  const page = new Function(
+    "$", "hint", "input", "esc",
+    `var keySeq = ${lastSeq}, keySourceSeen = null, keyClearTimer = null, KEY_READONLY = "read only";
+    ${names.map((n) => pageFunction(n) + "\n  }").join("\n")}
+    return { renderKeyPanel: renderKeyPanel, keyResult: keyResult, keyMsg: keyMsg };`,
+  )($, (...a: unknown[]) => hints.push(a), { focus: () => focused.push("input") }, String) as Record<
+    "renderKeyPanel" | "keyResult" | "keyMsg",
+    (...a: unknown[]) => void
+  >;
+  const state = (keySource: string, keyStored: boolean) => page.renderKeyPanel({ keySource, keyStored, keyWritable: true, keyHelp: "" });
+  return { ...page, $, hints, focused, state };
+}
+
+test("a saved key closes the key panel; the message moves to the hint line and the focus to the chat input", () => {
+  for (const [source, message] of [["keychain", KEY_SAVED], ["env", KEY_SAVED_SHADOWED]]) {
+    const p = keyPanelPage();
+    p.$("keyPanel").hidden = true;
+    p.state("missing", false);
+    assert.equal(p.$("keyPanel").hidden, false, "opens by itself without a key");
+    p.keyMsg("저장하는 중…");
+    // The agent sends state first, then key_result.
+    p.state(source, true);
+    assert.equal(p.$("keyPanel").hidden, false, "state alone does not close it");
+    p.keyResult({ id: "k1", op: "set", ok: true, message, keySource: source, keyStored: true });
+    assert.equal(p.$("keyPanel").hidden, true);
+    assert.equal(p.$("keyMsg").textContent, "");
+    assert.deepEqual(p.hints, [[message, "ok"]]);
+    assert.deepEqual(p.focused, ["input"]);
+    p.state(source, true);
+    assert.equal(p.$("keyPanel").hidden, true, "later states leave it closed");
+    p.state("missing", false);
+    assert.equal(p.$("keyPanel").hidden, false, "opens again when the key goes missing");
+  }
+});
+
+test("a failed save and a clear leave the key panel open with the message in it", () => {
+  for (const ev of [
+    { op: "set", ok: false, message: KEY_MESSAGES.keychain_failed, cls: "err" },
+    { op: "clear", ok: true, message: KEY_CLEARED, cls: "ok" },
+    { op: "clear", ok: false, message: KEY_MESSAGES.busy, cls: "err" },
+  ]) {
+    const p = keyPanelPage();
+    p.keyResult({ id: "k1", ...ev });
+    assert.equal(p.$("keyPanel").hidden, false);
+    assert.equal(p.$("keyMsg").textContent, ev.message);
+    assert.equal(p.$("keyMsg").className, ev.cls);
+    assert.deepEqual(p.hints, []);
+    assert.deepEqual(p.focused, []);
+  }
+});
+
+test("the success of an earlier save does not close the panel on a later one", () => {
+  const p = keyPanelPage(2);
+  p.keyResult({ id: "k1", op: "set", ok: true, message: KEY_SAVED });
+  assert.equal(p.$("keyPanel").hidden, false);
+  assert.deepEqual([p.hints, p.focused], [[], []]);
+  p.keyResult({ id: "k2", op: "set", ok: false, message: KEY_MESSAGES.keychain_failed });
+  assert.equal(p.$("keyPanel").hidden, false);
+  assert.equal(p.$("keyMsg").textContent, KEY_MESSAGES.keychain_failed, "the last answer is on screen");
+  p.keyResult({ id: "k2", op: "set", ok: true, message: KEY_SAVED });
+  assert.equal(p.$("keyPanel").hidden, true);
+});
+
+test("key_result goes through keyResult and the hint line can show a success", () => {
+  assert.match(html, /case "key_result": keyResult\(ev\); break;/);
+  assert.match(pageFunction("hint"), /kind === "ok"/);
+  assert.match(html, /#hint\.ok \{/);
 });

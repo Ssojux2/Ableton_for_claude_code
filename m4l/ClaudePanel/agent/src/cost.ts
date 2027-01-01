@@ -1,5 +1,6 @@
 // USD per million tokens (docs/design/phase-5.md 4.2; claude-api skill shared/model-migration.md
-// "Migrating to Claude Opus 5.5" -> Pricing: $4 / $20, 5-minute cache writes $5, cache reads $0.20).
+// "Migrating to Claude Opus 5.5" -> Pricing: $4 / $20, 5-minute cache writes $5, cache reads $0.20;
+// "Migrating to Claude Opus 5.6": same prices). Opus 5.5 stays: ABLETON_CC_MODEL can select it, and fallbacks run on it.
 export interface Price {
   input: number;
   output: number;
@@ -8,6 +9,7 @@ export interface Price {
 }
 
 export const PRICES: Record<string, Price> = {
+  "claude-opus-5-6": { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
   "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
 };
 

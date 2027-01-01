@@ -24,7 +24,10 @@ load_browser_item, duplicate_track and duplicate_scene always make their own und
 4. Write tools return the re-read result: check it. Clip envelopes: Session clips only; the last point must be before the \
 clip end (a point at the end is moved 0.25 beat earlier).
 5. No dedicated tool: lom_describe, then lom_get / lom_set / lom_call. Saving, export, freeze, grouping and filling drum \
-pads are not possible: hand them to the user. Delete only what the user allowed."""
+pads are not possible: hand them to the user. Delete only what the user allowed.
+6. Instruments: before setting an instrument's parameters (also before a batch that loads it and sets it), check \
+device_catalog for its guide and read it with device_catalog guide="<name>". Device results carry "guide" or \
+"chain_guides" as a reminder. Parameter names that look alike mean different things on different instruments."""
 
 
 @dataclass

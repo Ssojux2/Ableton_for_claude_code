@@ -17,7 +17,7 @@ CLIP = "live_set tracks 0 clip_slots 0 clip"
 EXPECTED_TOOL_COUNT = 56
 DESTRUCTIVE = {"delete_track", "delete_scene", "delete_clip", "remove_notes", "delete_device"}
 UNBATCHABLE = DESTRUCTIVE | {"lom_set", "lom_call", "batch", "transform_notes", "arrange_sections",
-                             "browser_search", "device_catalog", "get_meters"}
+                             "browser_search", "device_catalog", "get_meters", "transport"}
 DEVICE = "live_set tracks 0 devices 1"
 CHAIN = "live_set tracks 0 devices 0 chains 0"
 
@@ -30,7 +30,7 @@ SAMPLES = {
         {"tempo": 128.0, "root_note": 9, "scale_name": "Minor", "metronome": None, "selected_track": "live_set tracks 1"},
         {"tempo": 128.0, "root_note": 9, "scale_name": "Minor", "selected_track": "live_set tracks 1"},
     ),
-    "transport": ({"action": "play", "position": 16.0}, {"action": "play", "position": 16.0}),
+    "transport": ({"action": "stop"}, {"action": "stop"}),
     "create_track": ({"kind": "midi", "name": "Bass"}, {"kind": "midi", "index": -1, "name": "Bass"}),
     "get_track": ({"track": "live_set return_tracks 0"}, {"track": "live_set return_tracks 0"}),
     "set_track": (
@@ -250,7 +250,7 @@ async def test_batch_maps_tools_to_methods_and_labels_results(client, fake_bridg
     fake_bridge.handler = handler
     result = await client.call_tool("batch", {"ops": [
         {"tool": "create_track", "params": {"kind": "midi"}},
-        {"tool": "transport", "params": {"action": "play"}},
+        {"tool": "fire_scene", "params": {"scene": 1}},
         {"tool": "add_notes", "params": {"clip": "$0.path", "notes": [{"pitch": 60, "start": 0, "duration": 1,
                                                                         "mute": None}]}},
     ], "stop_on_error": False})
@@ -258,11 +258,11 @@ async def test_batch_maps_tools_to_methods_and_labels_results(client, fake_bridg
     sent = fake_bridge.requests[0]["params"]
     assert sent == {"ops": [
         {"method": "tracks.create", "params": {"kind": "midi"}},
-        {"method": "session.transport", "params": {"action": "play"}},
+        {"method": "scenes.fire", "params": {"scene": 1}},
         {"method": "notes.add", "params": {"clip": "$0.path", "notes": [{"pitch": 60, "start": 0.0, "duration": 1.0}]}},
     ], "stop_on_error": False}
     out = result.structured_content
-    assert [r["tool"] for r in out["results"]] == ["create_track", "transport", "add_notes"]
+    assert [r["tool"] for r in out["results"]] == ["create_track", "fire_scene", "add_notes"]
     assert out["failed_at"] == 2
 
 

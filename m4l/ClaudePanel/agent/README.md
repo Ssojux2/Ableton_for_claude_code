@@ -41,9 +41,13 @@ security delete-keychain /tmp/dev.keychain-db   # 끝난 뒤
 
 Ctrl+C로 끝내면 UI 서버를 닫고, 에이전트가 띄운 MCP HTTP 서버도 stdin이 닫혀 같이 끝난다. 메시지를 보내면 실제 Anthropic API를 호출하므로 비용이 든다.
 
-설정은 `~/.config/ableton-cc/env`(`KEY=value`)나 환경 변수로 준다: `ABLETON_CC_MODEL`(기본 `claude-opus-5-5`), `ABLETON_CC_EFFORT`(기본 `high`), `ABLETON_CC_HTTP_PORT`(8765), `ABLETON_CC_ROOT`, `ABLETON_CC_UV`, `ABLETON_CC_MAX_ITER`(0, 한도 없음), `ABLETON_CC_FALLBACKS`(1), `ABLETON_CC_SPAWN`(1).
+설정은 `~/.config/ableton-cc/env`(`KEY=value`)나 환경 변수로 준다: `ABLETON_CC_MODEL`(기본 `claude-opus-5-6`), `ABLETON_CC_EFFORT`(기본 `high`), `ABLETON_CC_HTTP_PORT`(8765), `ABLETON_CC_ROOT`, `ABLETON_CC_UV`, `ABLETON_CC_MAX_ITER`(0, 한도 없음), `ABLETON_CC_FALLBACKS`(1), `ABLETON_CC_SPAWN`(1).
 
-API 키는 `ANTHROPIC_API_KEY` 환경 변수 → Keychain의 서비스 `ableton-cc` 항목 → env 파일 순서로 읽는다. Keychain에는 채팅 창의 `API 키` 버튼이나 터미널 명령(`security add-generic-password -s ableton-cc -a "$USER" -w`)으로 넣는다. 실행 중에 키를 바꿔도 대화는 이어진다. 에이전트는 키를 페이지로 돌려보내지 않는다. 키는 로그와 Max 콘솔에 나오지 않는다.
+`claude-opus-5-6`은 30일 데이터 보존이 필요하다. 보존을 끈 조직(ZDR)은 Anthropic이 허용한 경우가 아니면 400을 받는다. 그때는 `ABLETON_CC_MODEL=claude-opus-5-5`로 이전 모델을 쓴다.
+
+이 모델은 앞선 대화가 바뀐 채로 thinking 블록이 돌아오면 400을 낸다. 그래서 `system`, `tools`, 이미 응답을 받은 메시지는 고치지 않고 `messages` 끝에 붙이기만 한다.
+
+API 키는 `ANTHROPIC_API_KEY` 환경 변수 → Keychain의 서비스 `ableton-cc` 항목 → env 파일 순서로 읽는다. Keychain에는 채팅 창의 `API 키` 버튼이나 터미널 명령(`security add-generic-password -s ableton-cc -a "$USER" -w`)으로 넣는다. 실행 중에 키를 바꿔도 대화는 이어진다. 다른 조직의 키로 바꾸면 앞선 응답의 추론(thinking)은 모델에 전달되지 않는다. 에이전트는 키를 페이지로 돌려보내지 않는다. 키는 로그와 Max 콘솔에 나오지 않는다.
 
 Anthropic SDK는 프로세스 환경의 `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`도 읽는다. `ANTHROPIC_BASE_URL`이 있으면 요청과 키가 그 주소로 간다. Claude Code 세션의 셸에는 이 변수가 있을 수 있으므로, 그 셸에서 `node agent.js`로 띄워 본 결과는 Anthropic API의 결과가 아닐 수 있다.
 

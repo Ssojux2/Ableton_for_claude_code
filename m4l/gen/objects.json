@@ -548,6 +548,18 @@
     "bang"
    ]
   },
+  "midiin": {
+   "inlets": 1,
+   "outlets": 1,
+   "outlettype": [
+    "int"
+   ]
+  },
+  "midiout": {
+   "inlets": 1,
+   "outlets": 0,
+   "outlettype": []
+  },
   "mstosamps~": {
    "inlets": 1,
    "outlets": 2,

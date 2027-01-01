@@ -9,7 +9,7 @@ from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ._common import ClipPath, call, tool
+from ._common import ClipPath, call, re_enable_automation, tool
 
 VALUE_KEYS = ("value", "text", "db", "norm", "item")
 
@@ -67,11 +67,17 @@ def register(mcp: MCPServer) -> None:
         replace: bool = True,
         end: Annotated[float | None, Field(gt=0)] = None,
         align_start: bool = True,
+        re_enable: bool = False,
     ) -> dict[str, Any]:
         """Write a clip envelope: points [{"time": 0, "norm": 0.2}, {"time": 8, "text": "5 kHz"}] (one of value/text/db/norm/item each); mode steps holds, linear ramps.
         param = parameter path (e.g. '... mixer_device volume') or a name with device. end defaults to the clip length and is exclusive: a last point at end is moved to end-0.25 (see warnings). align_start sets the parameter to the first point's value before creating the envelope so t=0 reads correctly.
-        Returns the points re-read, aligned_start, warnings. One request = one undo step; use `batch` to group. Session clips only (Arrangement clips are refused by Live)."""
-        return call(ctx, "set_automation", locals())
+        Returns the points re-read, aligned_start, warnings. One request = one undo step; use `batch` to group. Session clips only (Arrangement clips are refused by Live). re_enable=true: the align_start write switches off this parameter's Arrangement automation, so it is turned back on after the write (inside batch: after the whole batch); result re_enable [{param, before, called, automation_state}] (0 none, 1 on, 2 overridden)."""
+        args = dict(locals())
+        del args["re_enable"]  # not a bridge param
+        result = call(ctx, "set_automation", args)
+        if re_enable:
+            result["re_enable"] = re_enable_automation(ctx, [{"param": result.get("param")}])
+        return result
 
     @tool(mcp)
     def clear_automation(

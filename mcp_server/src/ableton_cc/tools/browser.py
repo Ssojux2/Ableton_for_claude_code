@@ -9,7 +9,7 @@ from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
-from .. import catalog
+from .. import catalog, guides
 from ._common import TrackRef, call, forward, tool
 
 Root = Literal["instruments", "drums", "audio_effects", "midi_effects", "sounds", "max_for_live", "plugins",
@@ -86,5 +86,5 @@ def register(mcp: MCPServer) -> None:
     ) -> dict[str, Any]:
         """Load a browser item (from browser_search: uri, root, path as name_path) onto a track; device_index moves the loaded device there.
         The track is selected briefly and then restored. Loading an instrument onto a track that has one replaces it (replaced=true).
-        Returns loaded (device, with path; "$N.loaded.path" in batch), replaced, pending. The load is its own undo step, also inside batch."""
-        return call(ctx, "load_browser_item", locals())
+        Returns loaded (device, with path; "$N.loaded.path" in batch; "guide" or "chain_guides" names the instrument guide to read with device_catalog), replaced, pending. The load is its own undo step, also inside batch."""
+        return guides.attach(ctx, "load_browser_item", call(ctx, "load_browser_item", locals()))

@@ -23,7 +23,7 @@ export const HANG = Symbol("hang");
 export type Step = MessageLike | Error | typeof HANG | ((params: RequestParams) => MessageLike | Error | typeof HANG);
 
 export function msg(content: ContentBlock[], stop_reason: string, usage: UsageLike = { input_tokens: 100, output_tokens: 10 }): MessageLike {
-  return { id: `msg_${Math.random().toString(36).slice(2, 8)}`, model: "claude-opus-5-5", content, stop_reason, usage };
+  return { id: `msg_${Math.random().toString(36).slice(2, 8)}`, model: "claude-opus-5-6", content, stop_reason, usage };
 }
 
 export const thinking = (sig = "sig"): ContentBlock => ({ type: "thinking", thinking: "", signature: sig });
@@ -151,6 +151,26 @@ export function assertHistoryValid(client: FakeClient, agent: { messages: Messag
   assertToolPairs(agent.messages);
 }
 
+/**
+ * What the API checks on a thinking block that comes back: `system`, `tools` and every message before it are as
+ * they were. Messages after the last response may go (a rejected user message has no thinking after it).
+ */
+export function assertPrefixKept(client: FakeClient): void {
+  const json = (v: unknown) => JSON.stringify(v);
+  for (let i = 1; i < client.calls.length; i++) {
+    const a = client.calls[i - 1].params;
+    const b = client.calls[i].params;
+    assert.equal(json(b.system), json(a.system), `system of request ${i}`);
+    assert.equal(json(b.tools), json(a.tools), `tools of request ${i}`);
+    const kept = a.messages.map((m) => m.role).lastIndexOf("assistant") + 1;
+    assert.equal(json(b.messages.slice(0, kept)), json(a.messages.slice(0, kept)), `history of request ${i}`);
+    // A new response is bound to everything that was sent for it.
+    if (b.messages[a.messages.length]?.role === "assistant") {
+      assert.equal(json(b.messages.slice(0, a.messages.length)), json(a.messages), `history before the response to request ${i - 1}`);
+    }
+  }
+}
+
 const read = { readOnlyHint: true };
 const write = { readOnlyHint: false, destructiveHint: false };
 const destructive = { readOnlyHint: false, destructiveHint: true };
@@ -167,6 +187,6 @@ export const TOOLS: ToolInfo[] = [
   { name: "batch", description: "Batch writes", inputSchema: schema(), annotations: write },
 ];
 
-export const CFG = { model: "claude-opus-5-5", effort: "high", maxIter: 0, fallbacks: true };
+export const CFG = { model: "claude-opus-5-6", effort: "high", maxIter: 0, fallbacks: true };
 
 export const tick = () => new Promise((r) => setImmediate(r));

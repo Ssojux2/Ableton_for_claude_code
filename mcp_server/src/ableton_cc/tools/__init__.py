@@ -1,6 +1,7 @@
 """MCP tools. Most forward to one ClaudeBridge method with the same parameter names; composite tools
 (compose_*, transform_notes, arrange_sections, browser_search, get_meters, device_catalog) run their own
-flow of ordinary bridge requests (device_catalog makes none)."""
+flow of ordinary bridge requests (device_catalog makes none). transport with position and
+set_automation / set_device with re_enable send follow-up requests."""
 
 from typing import TYPE_CHECKING
 
@@ -18,7 +19,7 @@ TOOLS: dict[str, ToolSpec] = {
     "get_session_overview": ToolSpec("session.overview", **RO),
     "get_session_state": ToolSpec("session.get", **RO),
     "set_session_state": ToolSpec("session.set"),
-    "transport": ToolSpec("session.transport", unbatchable_actions=frozenset({"undo", "redo"})),
+    "transport": ToolSpec("session.transport", batchable=False),
     # tracks
     "create_track": ToolSpec("tracks.create"),
     "get_track": ToolSpec("tracks.get", **RO),

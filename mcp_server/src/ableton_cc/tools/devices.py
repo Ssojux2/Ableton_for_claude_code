@@ -9,8 +9,8 @@ from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
-from .. import catalog
-from ._common import TrackRef, call, tool
+from .. import catalog, guides
+from ._common import TrackRef, automation_state, call, forward, re_enable_automation, tool
 
 DevicePath = Annotated[str, Field(description="Device LOM path, e.g. 'live_set tracks 0 devices 1'")]
 ChainPath = Annotated[str, Field(description="Rack chain LOM path, e.g. 'live_set tracks 0 devices 0 chains 0'")]
@@ -43,7 +43,14 @@ def _find_device(devices: dict[str, Any], query: str) -> tuple[str, dict[str, An
     raise ToolError(f"ambiguous device '{query}': {names}")
 
 
-def device_catalog_result(query: str | None, device: str | None) -> dict[str, Any]:
+def device_catalog_result(query: str | None, device: str | None, guide: str | None = None) -> dict[str, Any]:
+    if guide is not None:
+        if query is not None or device is not None:
+            raise ToolError("give one of query, device, guide")
+        try:
+            return guides.read_guide(guide)
+        except ValueError as e:
+            raise ToolError(str(e)) from e
     data = catalog.load_devices()
     if data is None:
         raise ToolError(f"device catalog not found ({catalog.catalog_dir() / catalog.DEVICES_FILE}). {CATALOG_HINT}")
@@ -54,7 +61,11 @@ def device_catalog_result(query: str | None, device: str | None) -> dict[str, An
         for p in entry.get("parameters") or []:
             if isinstance(p, dict):
                 params.append({k: p.get(k) for k in ("name", "min", "max", "default", "quantized", "items", "samples")})
-        return {"name": name, "class_name": entry.get("class_name"), "type": entry.get("type"), "parameters": params}
+        out = {"name": name, "class_name": entry.get("class_name"), "type": entry.get("type"), "parameters": params}
+        slug = guides.guide_for(entry.get("class_name"), name, entry.get("class_display_name"))
+        if slug:
+            out["guide"] = slug
+        return out
     tokens = _norm(query).split()
     listed = []
     for name, entry in devices.items():
@@ -63,9 +74,32 @@ def device_catalog_result(query: str | None, device: str | None) -> dict[str, An
         haystack = " ".join(_norm(x) for x in (name, entry.get("class_name"), entry.get("class_display_name"),
                                                entry.get("type")))
         if all(t in haystack for t in tokens):
-            listed.append({"name": name, "class_name": entry.get("class_name"), "type": entry.get("type"),
-                           "params": len(entry.get("parameters") or [])})
-    return {"devices": listed, "generated_at": data.get("generated_at"), "live_version": data.get("live_version")}
+            item = {"name": name, "class_name": entry.get("class_name"), "type": entry.get("type"),
+                    "params": len(entry.get("parameters") or [])}
+            slug = guides.guide_for(entry.get("class_name"), name, entry.get("class_display_name"))
+            if slug:
+                item["guide"] = slug
+            listed.append(item)
+    out = {"devices": listed, "generated_at": data.get("generated_at"), "live_version": data.get("live_version")}
+    slugs = guides.available()
+    if slugs:
+        out["guides"] = slugs
+    return out
+
+
+def re_enable_targets(got: dict[str, Any], with_state: bool) -> list[dict[str, Any]]:
+    """Targets for re_enable_automation from a devices.get result that expanded `names`.
+
+    with_state=False leaves `before` out, so the state is read again: inside a batch, later ops may have
+    changed it since this devices.get ran.
+    """
+    targets = []
+    for d in got.get("detail") or []:
+        target = {"param": f"{got.get('path')} parameters {d.get('i')}", "name": d.get("name")}
+        if with_state:
+            target["before"] = automation_state(d.get("automation_state"))
+        targets.append(target)
+    return targets
 
 
 def register(mcp: MCPServer) -> None:
@@ -79,8 +113,8 @@ def register(mcp: MCPServer) -> None:
     ) -> dict[str, Any]:
         """Insert a built-in Live device by name onto a track (index, path, return/master) or a rack chain; index -1 = end.
         Names as in device_catalog (presets/racks/plugins: browser_search + load_browser_item).
-        Returns the new device (same shape as get_device, with path). One request = one undo step; use `batch` to group."""
-        return call(ctx, "insert_device", locals())
+        Returns the new device (same shape as get_device, with path; "guide" names the instrument guide to read with device_catalog). One request = one undo step; use `batch` to group."""
+        return guides.attach(ctx, "insert_device", call(ctx, "insert_device", locals()))
 
     @tool(mcp)
     def get_device(
@@ -89,10 +123,10 @@ def register(mcp: MCPServer) -> None:
         names: Annotated[list[ParamKey] | None, Field(max_length=64)] = None,
         pads: bool = False,
     ) -> dict[str, Any]:
-        """Device detail: type, on, parent, params as [i, name, value, text], chains (racks), sample (Simpler).
-        names = parameters to expand with min/max/default/items; pads=true lists drum pads that have chains.
+        """Device detail: type, on, parent, params as [i, name, value, text], chains (racks), sample (Simpler); "guide" names the instrument guide to read with device_catalog ("chain_guides" for an Instrument Rack).
+        names = parameters to expand with min/max/default/items and automation_state (0 none, 1 on, 2 overridden by a written value); pads=true lists drum pads that have chains.
         Read-only."""
-        return call(ctx, "get_device", locals())
+        return guides.attach(ctx, "get_device", call(ctx, "get_device", locals()))
 
     @tool(mcp)
     def set_device(
@@ -101,11 +135,18 @@ def register(mcp: MCPServer) -> None:
         params: Annotated[dict[str, ParamSpec] | None, Field(min_length=1, max_length=64)] = None,
         on: bool | None = None,
         name: str | None = None,
+        re_enable: Annotated[list[ParamKey] | None, Field(min_length=1, max_length=64)] = None,
     ) -> dict[str, Any]:
         """Set device parameters by name (fuzzy) and/or toggle the device: params {"Frequency": {"text": "1 kHz"}, "Dry/Wet": {"norm": 0.3}, "Filter Type": {"item": "Highpass"}, "Threshold": {"db": -18}, "Attack": 0.2}.
         Plain numbers are raw min..max values; text/db/norm/item are converted by Live's display. Nothing is written if any key or value is invalid.
-        Returns the written params re-read (value + text). One request = one undo step; use `batch` to group."""
-        return call(ctx, "set_device", locals())
+        Returns the written params re-read (value + text). One request = one undo step; use `batch` to group. re_enable=["Volume"] (alone: no params/on/name) writes nothing and turns those parameters' overridden automation back on; writing a value to a parameter that has Arrangement automation switches that automation off."""
+        if re_enable is None:
+            return call(ctx, "set_device", locals())
+        if params is not None or on is not None or name is not None:
+            raise ToolError("re_enable cannot be combined with params, on or name: turning automation back on discards "
+                            "a value written in the same call. Send them as separate calls.")
+        got = forward(ctx, "devices.get", {"device": device, "names": re_enable})
+        return {"path": got.get("path"), "re_enable": re_enable_automation(ctx, re_enable_targets(got, with_state=True))}
 
     @tool(mcp)
     def delete_device(ctx: Context, device: DevicePath) -> dict[str, Any]:
@@ -174,8 +215,9 @@ def register(mcp: MCPServer) -> None:
         ctx: Context,
         query: str | None = None,
         device: str | None = None,
+        guide: str | None = None,
     ) -> dict[str, Any]:
         """Built-in device names and their parameters (name, min, max, default, items) from catalog/devices.json, without asking Live.
-        No args: all devices; query filters by name/class/type; device="auto filter" gives that device's parameters.
-        Read-only. Use these names with insert_device and set_device."""
-        return device_catalog_result(query, device)
+        No args: all devices and the names of the instrument guides; query filters by name/class/type; device="auto filter" gives that device's parameters.
+        guide="<name>" returns the instrument guide (which parameter does what, look-alike names, recipes); read it before changing that instrument's parameters. Read-only. Use these names with insert_device and set_device."""
+        return device_catalog_result(query, device, guide)

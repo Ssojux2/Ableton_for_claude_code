@@ -267,3 +267,96 @@
   - 실제 Anthropic API 키로 저장한 뒤 메시지가 동작하는지
   - Live에 설치된 장치는 옛 `agent.js`를 쓴다. `bash scripts/install.sh`를 다시 실행해야 새 것이 들어간다. 이 세션에서는 실행하지 않았다.
 
+
+## Phase 7a 악기 문서 (2027-01-01)
+
+설계는 `docs/design/phase-7.md` 2절이다. 7a 가운데 Serum 2를 뺀 부분을 했다.
+
+- 새로 만든 것:
+  - 스킬 `.claude/skills/ableton-instruments/`: `SKILL.md`(규칙, 색인, 공통 규칙, 문서 형식, 추가 절차)와 악기 문서 10개(Operator, Wavetable, Drift, Analog, Meld, Electric, Collision, Tension, Sampler, Simpler).
+  - `mcp_server/src/ableton_cc/guides.py`: 색인 읽기, `guide_for`, `read_guide`, `attach`.
+  - `scripts/dump_plugin_catalog.py`: Configure가 끝난 플러그인 장치를 `catalog/plugins/<slug>.json`으로 덤프한다. Live에서 돌려 보지 않았다.
+  - 테스트 `test_instrument_guides.py`(문서 형식, 이름과 레시피를 카탈로그와 대조), `test_guides.py`(찾기, `device_catalog guide=`, 도구 결과의 `guide`·`chain_guides`, 랙 읽기 8번 제한).
+- 바뀐 것:
+  - `device_catalog`에 `guide` 인자가 생겼다. 목록에는 `guides`가, 문서가 있는 장치에는 `guide`가 붙는다.
+  - `get_device`, `insert_device`, `load_browser_item`, `get_track`, `batch`의 결과에 `guide`가 붙는다. Instrument Rack은 체인 안 장치를 `lom.get`으로 읽어 `chain_guides`를 붙인다. batch 하나에서 읽는 횟수는 모두 합쳐 8번이다.
+  - MCP `INSTRUCTIONS` 6번 줄, `CLAUDE.md` 조작 규칙 9·10, `ableton-sound-design` 스킬 두 곳, README 세 파일(스킬 8개), `docs/design/plugin.md`(개수와 버전), 패널의 스킬 목록(7개).
+  - 버전 0.3.0(`plugin.json`, `pyproject.toml`, `uv.lock`).
+- 문서를 쓴 방법: 파라미터 이름과 범위는 `catalog/devices.json`(Live 12.4.6)에서, 뜻은 Ableton Live 12 매뉴얼의 "Live Instrument Reference"에서 가져와 요약했다. Wavetable의 장치 객체 속성 이름은 Max의 LOM 문서에서 가져왔다. Operator와 Drift는 직접 썼고 나머지 8개는 서브에이전트가 같은 형식으로 썼다.
+- 확인:
+  - MCP 테스트 552개 통과(skip 9), Remote Script 오프라인 111개, `m4l/tests` 51개, node 29개, 패널 에이전트 125개, `scripts/tests/test_shell_scripts.sh` 통과. `build.py --check` 깨끗함. `claude plugin validate .` 통과(경고는 전과 같다).
+  - 문서 10개 모두 `Device On`을 뺀 모든 파라미터를 기능 표에 담았다. 레시피의 항목 값은 카탈로그의 항목과 대조했다.
+- 확인하지 못한 것(Live가 꺼져 있었다):
+  - 문서의 `[미검증]` 줄 전부와 레시피의 소리.
+  - `get_device`, `insert_device`, `load_browser_item`에 `guide`가 실제로 붙는지, Instrument Rack 프리셋에 `chain_guides`가 붙는지(설계 6.3절).
+  - 장치 객체의 속성(Wavetable의 웨이브테이블·유니즌·라우팅, Drift와 Meld의 보이스 모드, Simpler의 `voices` 등)이 `lom_describe`에 나오고 `lom_set`으로 쓰이는지.
+  - 모델이 문서를 먼저 읽고 맞는 파라미터를 바꾸는지(`scripts/produce.sh`에서 "컷오프 낮추고 어택 느리게").
+- 남은 것: Serum 2 문서(사용자가 Configure에 파라미터를 올린 뒤 덤프), `CLAUDE.md`의 `catalog/` 설명에 `plugins/<slug>.json` 더하기(덤프 파일이 생길 때), 7b, 7c.
+- 설계와 다른 곳:
+  - 문서는 11개 가운데 10개다. Serum 2가 남았는데 버전은 먼저 0.3.0으로 올렸다.
+  - 설계 6.2절의 "`test_tools.py`의 `SAMPLES`에 `guide`"는 하지 않았다. `device_catalog`는 composite 도구라서 `SAMPLES` 값이 `None`이다. `guide` 인자는 `test_guides.py`가 본다.
+  - Wavetable 문서의 장치 객체 속성 이름은 매뉴얼이 아니라 Max의 LOM 문서에서 가져왔다. 문서에 출처와 [미검증]을 적었다.
+- 추가 확인: 레시피의 `text`·`db` 값이 카탈로그의 표시 범위 안에 있다(10개 문서, 벗어난 값 0개). 레포의 스킬과 카탈로그로 서버를 거쳐 `device_catalog`를 부르면 `guides`가 10개이고, `guide=` 결과는 가장 긴 것이 15541자다(패널의 결과 한도는 30000자).
+
+## Phase 7b probe (2027-01-01, Live 12.4.17)
+
+- `scripts/smoke_ext.py`를 새로 만들었다(Opus 작성, Fable 검수). 기본 실행 6 pass / 0 fail / 35 info(네 번째 실행. 설계에 없던 A4b, A4c를 더했다). 결과는 `docs/api-findings.md`의 "Phase 7 확인" 절에 있다.
+- 설계 3.3절의 갈림:
+  - A2 통과 → Arrangement 자동화 절차를 `ableton-external` 5절과 `CLAUDE.md` 규칙 7에 넣는다.
+  - A4 복구됨 → "엔벨로프가 있는 파라미터에는 `set_device`를 쓰지 않는다"는 규칙으로 올리지 않는다. 스킬에 `re_enable_automation`을 적는다.
+  - A5 노트 클립이 없어짐 → 절차 3("엔벨로프만 든 클립을 노트 클립 위에 복제하지 않는다")을 그대로 둔다.
+  - A8 → 스킬에 "MIDI To와 Audio From은 사용자가 장치에서 고른다"라고 적는다.
+  - A9 미실행 → 지금은 "오디오 트랙은 이미 있는 Session 오디오 클립에만 쓴다"가 된다.
+- 설계 3.3절을 바꿔야 하는 것(planner에게 돌려보낸다):
+  - 절차 2의 "자동화를 고칠 때 Session 클립을 고치고 다시 복제한다"에 한 단계가 더 필요하다. `set_automation`의 `align_start` 쓰기가 Arrangement 자동화를 끈다(A4b). 다시 복제한 뒤 그 파라미터의 `re_enable_automation`을 불러야 한다.
+  - Arrangement 자동화는 클립을 지워도 남는다(A4c). 설계에는 지우는 절차가 없다. 지금 도구로는 지울 수 없다고 스킬에 적거나, 지우는 길을 따로 정해야 한다.
+  - `CC Control`에는 CC 번호를 고르는 파라미터가 없다(A6). 설계가 대안으로 둔 길은 번호를 사용자가 장치에서 골라야 한다.
+- 설계에 없던 것: `transport action=play position=N`이 N을 무시한다. 둘로 나눈다.
+  - 7b는 이것 때문에 막히지 않는다. 재생 확인은 `transport action=play` 다음에 `set_session_state position=<박>`으로 한다. 스킬 절차에 이렇게 적는다.
+  - `transport` 도구의 `position` 설명이 실제와 다른 것은 전부터 있던 결함이다. `Song.start_time`을 쓰면 풀릴 수 있다(확인하지 않았다). planner에게 넘길 항목이고 이번에 고치지 않았다.
+- 남은 확인: A7 쓰기(MIDI 포트의 Track 출력을 켠 뒤), A9(`--audio`), B1~B5(`Claude MIDI`를 만든 뒤).
+
+## Phase 7b probe 2차와 결정 (2027-01-01, Live 12.4.17)
+
+- `smoke_ext.py`에 A4d(범위 줄이기), A4e(평평한 엔벨로프), A4f(undo), A10(`Song.start_time`)을 더해 돌렸다. 7 pass / 0 fail / 59 info. 결과는 `docs/api-findings.md`의 "Phase 7 확인" 절에 있다.
+- 사용자가 권장안대로 하기로 정했다. probe 결과로 확정된 결정:
+  1. `transport`의 `position`: `Song.start_time`은 통하지 않았다(A10). MCP 서버의 `transport` 도구가 `play` 뒤에 위치를 쓴다. Remote Script는 바꾸지 않는다.
+  2. `re_enable_automation`: `lom_call` 대신 `set_automation`과 `set_device`에 `re_enable` 인자를 더한다(MCP 서버). undo 단계를 따로 만들지 않는다(A4f).
+  3. 지우기: 놓은 직후는 undo(A4f), 값을 묶으려면 평평한 엔벨로프(A4e), 자동화 자체를 없애는 것은 사용자. 범위를 옮기거나 줄여 다시 복제하지 않는다(A4d).
+  4. 재생 확인의 부작용: 0박 재생을 피하는 길이 없다(A10). `Claude MIDI` 트랙은 재생 확인을 기본으로 하지 않고, 사용자가 원할 때만 한다.
+
+## Phase 7b-2 MCP 변경 (2027-01-01)
+
+- 설계 3.5절대로 구현했다. Remote Script, 도구 수(56), 허락 목록은 그대로다.
+  - `transport action=play position=<박>`: MCP 서버가 `play` 뒤에 위치를 쓰고 다시 읽는다. 결과에 `position {requested, time, jumped}`가 붙는다. `transport`는 `batch`에 넣을 수 없다(bridge가 원래 거부했다).
+  - `set_automation re_enable=true`, `set_device re_enable=[...]`: 꺼진 자동화를 다시 켠다. 상태가 2일 때만 부른다. `batch` 안에서는 `batch`가 끝난 뒤에 한다.
+- 확인: `cd mcp_server && uv run pytest` 637 passed, 9 skipped. 패널 에이전트 빌드와 테스트 125 pass. `claude plugin validate .` 통과.
+- Live 확인(12.4.17): M2, M4, M6, M7, M8과 M5의 동작 부분이 통과했다. `batch` 안의 `set_device re_enable`도 통과했다. 결과는 `docs/api-findings.md`의 "MCP 변경 확인" 절. 서버를 프로세스 안에서 띄워 불렀다.
+- 확인하지 못한 것: M1, M3의 나머지, M9(사용자가 Live에서 해야 한다). M5의 "허락을 묻지 않는다"(Claude Code, `produce.sh` 세션, 패널에서 실제 도구로 불러야 한다). 소리.
+- 남은 문제: `re_enable`이 든 `batch`에서 그 뒤의 op가 트랙이나 장치의 번호를 바꾸면, `batch` 뒤의 다시 켜기가 다른 파라미터를 가리킬 수 있다. 3.3절의 놓기·고치기 `batch`에는 그런 op가 없다. 스킬 문구나 코드로 막을지는 planner가 정한다.
+- 문서와 스킬 문구(`CLAUDE.md` 규칙 7, `INSTRUCTIONS`, README, 스킬, 패널 `prompt.ts`)는 7b-4에서 고친다.
+
+## Phase 7b-2b 보강 (2027-01-01)
+
+- `batch`: `re_enable`이 든 op 뒤에 트랙·장치·체인의 번호를 바꿀 수 있는 도구(`create_track`, `duplicate_track`, `insert_device`, `move_device`, `insert_chain`, `load_browser_item`)가 오면 보내기 전에 거부한다.
+- `transport`: 재생은 시작됐는데 뒤 요청이 실패한 경우의 오류 문구를 셋으로 나눴다.
+- `scripts/smoke_mcp.py`: MCP 변경의 Live 확인 스크립트. `uv run --project mcp_server python scripts/smoke_mcp.py [--yes] [--midi]`.
+- 확인: `cd mcp_server && uv run pytest` 661 passed, 9 skipped. Live(12.4.17)에서 `smoke_mcp.py` 19 pass / 0 fail / 8 info.
+- 새로 확인된 것: 재생·위치·루프 쓰기는 undo 단계를 더하지 않는다(M1a, M1b). MCP `batch`와 다시 켜기는 undo 한 단계다(M9). `set_track`의 볼륨 쓰기도 자동화를 끈다(M10).
+- 확인하지 못한 것: M3의 나머지, 허락을 묻지 않는지(Claude Code, `produce.sh`, 패널), `--midi`.
+
+## Phase 7b-3 Claude MIDI 장치 (2027-01-01)
+
+- `m4l/spec/claude_midi.py`, `m4l/ClaudeMIDI/`(파라미터 41개, `js/midi.js`), `m4l/tests/test_midi_build.py`, `scripts/install.sh`(MIDI Effects/Max MIDI Effect), `scripts/smoke_ext.py --midi`.
+- 오프라인: M4L pytest 71 passed, node 47 pass, 셸 검사 통과.
+- Live 12.4.17: `smoke_ext.py --yes --midi` 13 pass / 0 fail, `smoke_mcp.py --yes --midi` 20 pass / 0 fail. 결과는 `docs/api-findings.md`의 "Claude MIDI 확인".
+- 확인하지 못한 것: 실제 MIDI 출력과 하드웨어 반응.
+
+## 패널: 키 저장 뒤 닫기, 기본 모델 Opus 5.6 (2027-01-01)
+
+- 키 저장에 성공하면 키 설정이 닫히고 안내가 입력란 아래 줄에 남는다. 저장 실패와 지우기는 닫지 않는다.
+- 기본 모델을 `claude-opus-5-6`으로 올렸다. `claude-opus-5-5` 단가는 남겼다(`ABLETON_CC_MODEL`로 되돌릴 수 있다).
+- Opus 5.6은 대화 기록을 고치면 400을 내므로 기록을 고치던 두 곳을 막았다: 대화 중간에 `tools`를 줄이는 재시도, fallback 뒤 `fallback`·`compaction` 블록을 버리던 것.
+- Opus 5.6은 30일 데이터 보존이 필요하다. 보존이 없는 조직의 400은 전용 안내로 보여 준다.
+- 패널 테스트 134 pass. 실제 API 호출과 Live 패널 창에서는 확인하지 않았다.
+- `CLAUDE.md`, `.claude/settings.json`, `scripts/produce.sh`, `docs/PLAN.md`, `docs/panel-setup.md`의 모델 이름을 Opus 5.6, Sonnet 5.6, Fable 5.2로 바꿨다. 과거 설계 문서와 확인 기록의 모델 이름은 그때 값이라 그대로 두었다.

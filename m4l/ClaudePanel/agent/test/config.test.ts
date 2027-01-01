@@ -48,7 +48,7 @@ test("settings: env file, defaults, limits; the config holds no key", async () =
   assert.equal("apiKey" in c, false);
   assert.equal("keySource" in c, false);
   const d = await loadConfig({ env: {}, confDir: confDir("") });
-  assert.equal(d.model, "claude-opus-5-5");
+  assert.equal(d.model, "claude-opus-5-6");
   assert.equal(d.effort, "high");
   assert.equal(d.httpPort, 8765);
   assert.equal(d.maxIter, 0);
