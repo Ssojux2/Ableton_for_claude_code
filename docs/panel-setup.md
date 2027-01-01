@@ -101,16 +101,16 @@ API 키를 넣는 방법은 셋이다. 하나만 하면 된다.
 
 | # | 할 일 | 통과 기준 |
 |---|---|---|
-| 15 | 장치를 다시 올린다 | 맨 아래 줄에 `version <7자>`와 `Update` 버튼이 보인다. 7자가 `git rev-parse --short=7 HEAD`와 같다 |
-| 16 | `Update`를 누른다(받을 것이 없는 상태) | 몇 초 안에 `up to date <7자>`. 대화가 그대로 있다. `panel.log`에 빌드와 설치 기록이 없다 |
-| 17 | 다른 clone이나 GitHub에서 에이전트 소스(`m4l/ClaudePanel/agent/src/`)를 조금 고친 커밋을 `main`에 올린다. 패널에 메시지를 하나 보낸 뒤 `Update`를 누른다 | 업데이트 줄이 `fetching` → … → `restarting`으로 바뀐다. 그동안 장치의 상태는 `Updating…`이다. 20초 안에 `Ready`와 `56 tools`가 보이고 업데이트 줄이 `updated <새 7자>`다. 채팅 창이 다시 열리고 업데이트 상자에 옛 커밋, 새 커밋, 커밋 제목이 있다. 앞의 대화는 없다. 채팅 창 위쪽의 커밋이 새 것이다 |
+| 15 | 장치를 다시 올린다 | 맨 아래 줄에 `Version <7자>`와 `Update` 버튼이 보인다. 7자가 `git rev-parse --short=7 HEAD`와 같다 |
+| 16 | `Update`를 누른다(받을 것이 없는 상태) | 몇 초 안에 `Latest version · <7자>`. 대화가 그대로 있다. `panel.log`에 빌드와 설치 기록이 없다 |
+| 17 | 다른 clone이나 GitHub에서 에이전트 소스(`m4l/ClaudePanel/agent/src/`)를 조금 고친 커밋을 `main`에 올린다. 패널에 메시지를 하나 보낸 뒤 `Update`를 누른다 | 업데이트 줄이 `Fetching…` → … → `Restarting…`으로 바뀐다. 그동안 장치의 상태는 `Updating…`이다. 20초 안에 `Ready`와 `56 tools`가 보이고 업데이트 줄이 `Updated to <새 7자>`다. 직접 할 일이 있으면 뒤에 `· see chat`이 붙는다. 채팅 창이 다시 열리고 업데이트 상자에 옛 커밋, 새 커밋, 커밋 제목이 있다. 앞의 대화는 없다. 채팅 창 위쪽의 커밋이 새 것이다 |
 | 18 | 17 뒤에 터미널에서 `git status --short`, `pgrep -f "ableton-cc-mcp --http"` | 추적 파일에 바뀐 것이 없다. 서버 프로세스가 하나다 |
-| 19 | 긴 작업을 시키고 도는 중에 `Update`를 누른다 | `stopped: turn running`. 작업이 계속된다 |
-| 20 | 터미널에서 `git switch -c tmp-check`를 한 뒤 누른다. `git switch main`과 `git branch -d tmp-check`로 되돌린다 | `stopped: not on main`. 채팅 창에 브랜치 이름과 명령이 보인다. HEAD가 그대로다 |
-| 21 | 추적 파일 하나에 빈 줄을 더하고 누른다. 그 뒤 되돌린다 | `stopped: local changes`. 그 파일 이름이 보인다. 파일이 그대로다 |
+| 19 | 긴 작업을 시키고 도는 중에 `Update`를 누른다 | `Not updated: a chat turn is running`. 작업이 계속된다 |
+| 20 | 터미널에서 `git switch -c tmp-check`를 한 뒤 누른다. `git switch main`과 `git branch -d tmp-check`로 되돌린다 | `Not updated: repo is not on main`. 채팅 창에 브랜치 이름과 명령이 보인다. HEAD가 그대로다 |
+| 21 | 추적 파일 하나에 빈 줄을 더하고 누른다. 그 뒤 되돌린다 | `Not updated: local file changes`. 그 파일 이름이 보인다. 파일이 그대로다 |
 | 22 | `panel.log`, Max Console을 본다 | 키 문자열과 인증 정보가 없다. `panel.log`에 단계마다 한 줄이 있다. Max Console에 커밋 제목이 없다 |
 
-17에서 업데이트 줄이 `failed: reload device`면 재시작이 옛 에이전트를 읽은 것이다. 결과를 `docs/api-findings.md`의 "패널 Update 버튼" 절에 적는다.
+17에서 업데이트 줄이 `Update failed: reload device`면 재시작이 옛 에이전트를 읽은 것이다. 결과를 `docs/api-findings.md`의 "패널 Update 버튼" 절에 적는다.
 
 키 입력까지의 결과는 `docs/api-findings.md`의 Phase 5 절에 적는다. 적을 것: Node 버전, 검색 경로, 창이 열렸는지, Keychain 프롬프트, 캐시 적중, 실제 턴 비용, Keychain에 쓸 때 대화상자가 떴는지, jweb에서 타자와 붙여넣기가 됐는지.
 
@@ -126,8 +126,8 @@ API 키를 넣는 방법은 셋이다. 하나만 하면 된다.
 - **`not the ableton server (health proof mismatch)`:** 8765 포트를 다른 프로세스가 쓰고 있다. 토큰은 보내지 않았다. `lsof -nP -iTCP:8765 -sTCP:LISTEN`으로 확인해 끄거나, env 파일에서 `ABLETON_CC_HTTP_PORT`를 바꾼다.
 - **장치가 `Node too old`다:** Max에 들어 있는 Node가 18보다 낮다. Max Console의 `node vXX` 줄에서 버전을 본다.
 - **장치가 `Live bridge down`이거나 채팅 창의 상태에 `bridge down`이 보인다:** Live 설정에서 Control Surface가 ClaudeBridge로 돼 있는지 본다. 고친 뒤 메시지를 보내면 연결을 다시 확인하고 표시가 바뀐다.
-- **업데이트 줄이 `restarting`에서 20초 넘게 멈춘다:** 장치를 지우고 브라우저에서 다시 올린다.
-- **업데이트 줄이 `stopped: …`나 `failed: …`다:** `Open chat`을 누른다. 업데이트 상자에 까닭과 할 일이 있다. 4절의 표에도 있다.
+- **업데이트 줄이 `Restarting…`에서 20초 넘게 멈춘다:** 장치를 지우고 브라우저에서 다시 올린다.
+- **업데이트 줄이 `Not updated: …`나 `Update failed: …`다:** `Open chat`을 누른다. 업데이트 상자에 까닭과 할 일이 있다. 4절의 표에도 있다.
 - **Claude Code와 동시 사용:** 두 쪽이 동시에 세트를 바꾸면 undo 단계가 섞일 수 있다. 한 번에 한 쪽만 쓴다.
 
 ## 4. 업데이트
@@ -142,7 +142,7 @@ API 키를 넣는 방법은 셋이다. 하나만 하면 된다.
 4. `scripts/install.sh`를 실행한다. 새 에이전트가 이 장치의 폴더에 들어갔는지 확인한다.
 5. 에이전트를 다시 시작한다. 바뀐 커밋과 직접 할 일을 채팅 창에 보여 준다.
 
-이미 최신이면 1번과 받기까지만 하고 `up to date`로 끝난다. 중간에 실패하면 고친 뒤 다시 누른다. 남은 단계부터 이어서 한다.
+이미 최신이면 1번과 받기까지만 하고 `Latest version`으로 끝난다. 중간에 실패하면 고친 뒤 다시 누른다. 남은 단계부터 이어서 한다.
 
 - 다시 시작하면 대화와 세션 비용 표시가 지워진다. 이미 최신이면 지워지지 않는다.
 - 기본 브라우저에 열어 둔 채팅 탭은 주소가 바뀌어 끊긴다. 장치의 `Browser`를 다시 누른다.
@@ -161,21 +161,21 @@ API 키를 넣는 방법은 셋이다. 하나만 하면 된다.
 
 ### 멈추는 경우
 
-`stopped`로 끝나면 바뀐 것이 없다.
+`Not updated`로 끝나면 바뀐 것이 없다.
 
 | 업데이트 줄 | 까닭 | 할 일 |
 |---|---|---|
-| `stopped: turn running` | 대화가 진행 중이다 | 끝나거나 `Stop`을 누른 뒤 다시 누른다 |
-| `stopped: no repo path` | 레포 위치를 모른다 | 레포 폴더에서 `bash scripts/install.sh`를 실행하고 장치를 다시 올린다 |
-| `stopped: git not found` | `git`이 없다 | 터미널에서 `xcode-select --install`을 실행한다 |
-| `stopped: not a git checkout` | git으로 받은 폴더가 아니다 | README의 업데이트 절 B를 따른다 |
-| `stopped: not on main` | 다른 브랜치다 | 터미널에서 `git switch main`을 실행한 뒤 다시 누른다 |
-| `stopped: local changes` | 추적 파일에 고친 것이 있다 | 커밋하거나 되돌린 뒤 다시 누른다 |
-| `stopped: other checkout linked` | Live의 Remote Script가 다른 폴더를 가리킨다 | 이 레포를 쓰려면 여기서 `bash scripts/install.sh`를 직접 실행한다 |
-| `stopped: copy install` | Remote Script가 복사로 설치돼 있다 | `git pull`, `npm --prefix m4l/ClaudePanel/agent run build`, `bash scripts/install.sh --copy`를 차례로 실행하고 장치를 다시 올린다 |
-| `stopped: diverged` | 로컬의 `main`과 `origin/main`이 갈라졌다 | 로컬에 지킬 커밋이 없으면 `git fetch origin`과 `git reset --hard origin/main`을 실행한다. 로컬에만 있는 커밋과 고친 추적 파일이 사라진다 |
+| `Not updated: a chat turn is running` | 대화가 진행 중이다 | 끝나거나 `Stop`을 누른 뒤 다시 누른다 |
+| `Not updated: repo path unknown` | 레포 위치를 모른다 | 레포 폴더에서 `bash scripts/install.sh`를 실행하고 장치를 다시 올린다 |
+| `Not updated: git not found` | `git`이 없다 | 터미널에서 `xcode-select --install`을 실행한다 |
+| `Not updated: not a git checkout` | git으로 받은 폴더가 아니다 | README의 업데이트 절 B를 따른다 |
+| `Not updated: repo is not on main` | 다른 브랜치다 | 터미널에서 `git switch main`을 실행한 뒤 다시 누른다 |
+| `Not updated: local file changes` | 추적 파일에 고친 것이 있다 | 커밋하거나 되돌린 뒤 다시 누른다 |
+| `Not updated: another checkout is installed` | Live의 Remote Script가 다른 폴더를 가리킨다 | 이 레포를 쓰려면 여기서 `bash scripts/install.sh`를 직접 실행한다 |
+| `Not updated: Remote Script is a copy` | Remote Script가 복사로 설치돼 있다 | `git pull`, `npm --prefix m4l/ClaudePanel/agent run build`, `bash scripts/install.sh --copy`를 차례로 실행하고 장치를 다시 올린다 |
+| `Not updated: diverged from origin` | 로컬의 `main`과 `origin/main`이 갈라졌다 | 로컬에 지킬 커밋이 없으면 `git fetch origin`과 `git reset --hard origin/main`을 실행한다. 로컬에만 있는 커밋과 고친 추적 파일이 사라진다 |
 
-`failed`로 끝나면 어느 단계인지 뒤에 나온다. `fetch`와 `merge`에서는 레포가 그대로다. 다만 `merge`가 도중에 끊겼으면 레포가 중간 상태일 수 있다. 그때는 업데이트 상자가 알려 준다. `npm`, `build`, `install`에서는 레포만 새 버전이고 패널은 옛 버전으로 돈다. `verify`, `restart`, `reload device`는 새 에이전트가 아직 쓰이지 않는다는 뜻이다. 업데이트 상자의 안내를 따른다.
+`Update failed`로 끝나면 어느 단계인지 뒤에 나온다. `fetch`와 `merge`에서는 레포가 그대로다. 다만 `merge`가 도중에 끊겼으면 레포가 중간 상태일 수 있다. 그때는 업데이트 상자가 알려 준다. `npm`, `build`, `install`에서는 레포만 새 버전이고 패널은 옛 버전으로 돈다. `verify`, `restart`, `reload device`는 새 에이전트가 아직 쓰이지 않는다는 뜻이다. 업데이트 상자의 안내를 따른다.
 
 손으로 하려면 레포 폴더에서 차례로 실행한다. 그다음 장치를 지우고 다시 올린다.
 
@@ -197,7 +197,7 @@ bash scripts/install.sh
 
 ### 처음 한 번
 
-`Update` 버튼이 없는 옛 장치를 쓰고 있으면 첫 업데이트는 위의 네 명령으로 한다. 장치를 지우고 브라우저에서 다시 올린 뒤 `Update` 버튼과 `version <7자>`가 보이면 된다.
+`Update` 버튼이 없는 옛 장치를 쓰고 있으면 첫 업데이트는 위의 네 명령으로 한다. 장치를 지우고 브라우저에서 다시 올린 뒤 `Update` 버튼과 `Version <7자>`가 보이면 된다.
 
 2027-01-01에 `main`의 히스토리를 다시 썼다. 그 전에 받은 레포에서는 `git pull`이 "divergent branches"로 멈춘다. 그때는 `git pull` 대신 아래 둘을 실행한다. 로컬에만 있는 커밋과 고친 추적 파일이 사라진다.
 

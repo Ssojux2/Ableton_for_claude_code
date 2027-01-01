@@ -78,7 +78,7 @@ def test_update_button_and_line():
     (prepend,) = targets(patcher, one(patcher, ROUTE), 3)
     assert prepend["text"] == "prepend set"
     (line,) = targets(patcher, prepend)
-    assert line["maxclass"] == "comment" and line["text"].startswith("version")
+    assert line["maxclass"] == "comment" and line["text"] == "Version …"
     assert line["presentation"] == 1
 
 

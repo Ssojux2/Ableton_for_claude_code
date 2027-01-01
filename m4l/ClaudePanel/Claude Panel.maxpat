@@ -1319,7 +1319,7 @@
 				"box": {
 					"id": "obj-39",
 					"maxclass": "comment",
-					"text": "version \u2026",
+					"text": "Version \u2026",
 					"numinlets": 1,
 					"numoutlets": 0,
 					"fontname": "Ableton Sans Medium",

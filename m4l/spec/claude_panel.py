@@ -114,7 +114,7 @@ def build(p, params, js):
     # the middle of its box (y 132) and is no Live parameter; a 1 px panel is drawn about 4 px tall
     p.ui("live.line", pos=(20, 630), size=(284.0, 5.0), presentation=(8, 130, 284, 5), border=1.0, justification=1,
          orientation=1, **themed(linecolor="live_control_fg_zombie"))
-    version = p.comment("version …", pos=(20, 455), presentation=(8, 141, 214, 18), width=214.0,
+    version = p.comment("Version …", pos=(20, 455), presentation=(8, 141, 214, 18), width=214.0,
                         **themed(textcolor="live_control_fg"))
     route.to(p.obj("prepend set", pos=(700, 280)), 3, 0).to(version)
     add_button(p, "Update", "update", node, (226, 140, 66, 20), SECONDARY, pos=(570, 480))

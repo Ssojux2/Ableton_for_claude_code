@@ -17,13 +17,16 @@ import { deviceState, maxWords, stateEvent, type Phase } from "./state";
 import { HttpUi, type UiMessage } from "./ui";
 import {
   childEnv,
+  failedDevice,
   findTools,
   killActive,
+  PHASE_DEVICE,
   PHASE_TEXT,
   readHandoff,
   RERUN_DEV,
   RESTART_FAILED,
   RESTARTING,
+  RESTARTING_DEVICE,
   runUpdate,
   spawnRun,
   UPDATING,
@@ -366,13 +369,13 @@ async function main(): Promise<void> {
     for (const end = Date.now() + 3000; ours && Date.now() < end && (await serverHealth()) !== "down"; ) await wait(250);
     log.info("update restarting");
     fastExit = true;
-    deviceLine("restarting");
+    deviceLine(RESTARTING_DEVICE);
     max.outlet("restart");
     await wait(10_000);
     // Still here: the patch did not stop us. The next message connects (and starts the server) again.
     fastExit = false;
     log.error("update restart: still running after 10 s");
-    deviceLine("failed: restart");
+    deviceLine(failedDevice("restart"));
     showUpdate({ running: false, restarting: false, lines: [RESTART_FAILED] });
   };
 
@@ -394,7 +397,7 @@ async function main(): Promise<void> {
         busy: () => agent?.isBusy ?? false,
         foreignServer: async () => !spawnedServerAlive() && (await serverHealth()) === "ok",
         progress: (step) => {
-          deviceLine(step);
+          deviceLine(PHASE_DEVICE[step]);
           showUpdate({ running: true, restarting: false, lines: [PHASE_TEXT[step]] });
         },
         log,
@@ -409,7 +412,7 @@ async function main(): Promise<void> {
       // runUpdate does not throw: this is the restart (the report could not be written, ...).
       fastExit = false;
       log.error(`update failed: ${errorMessage(e)}`);
-      deviceLine("failed: restart");
+      deviceLine(failedDevice("restart"));
       showUpdate({ running: false, restarting: false, lines: [RESTART_FAILED] });
     } finally {
       updating = false;
@@ -453,7 +456,7 @@ async function main(): Promise<void> {
     log.info(`update handoff: ${handoff.device}`);
     deviceLine(handoff.device);
   } else {
-    max.outlet("update", "version", __COMMIT__.slice(0, 7));
+    max.outlet("update", "Version", __COMMIT__.slice(0, 7));
   }
   max.outlet("url", url);
   if (stub) console.log(`ClaudePanel UI: ${url}`);

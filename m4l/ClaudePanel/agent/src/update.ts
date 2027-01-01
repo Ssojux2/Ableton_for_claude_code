@@ -189,17 +189,30 @@ export const RELOADED_OLD = "다시 시작했지만 옛 에이전트가 읽혔�
 export const RERUN_DEV = "에이전트를 다시 실행하세요.";
 export const UPDATING = "업데이트 중입니다. 끝난 뒤 다시 보내세요.";
 
-/** The word after `stopped:` on the device (4.1). */
-const STOP_WORDS: Record<StopKey, string> = {
-  busy: "turn running",
-  no_root: "no repo path",
+// The update line of the device: fixed English words and a 7-digit commit. It is one line of 214 px; the longest
+// text below ("Not updated: another checkout is installed") is 190 px wide.
+export const PHASE_DEVICE: Record<Phase, string> = {
+  checking: "Checking…",
+  fetching: "Fetching…",
+  merging: "Merging…",
+  "installing deps": "Installing deps…",
+  building: "Building…",
+  installing: "Installing…",
+};
+export const RESTARTING_DEVICE = "Restarting…";
+export const failedDevice = (what: FailKey | "restart" | "reload device") => `Update failed: ${what}`;
+
+/** The reason after `Not updated:` on the device. */
+export const STOP_WORDS: Record<StopKey, string> = {
+  busy: "a chat turn is running",
+  no_root: "repo path unknown",
   no_git: "git not found",
   not_checkout: "not a git checkout",
-  not_main: "not on main",
-  dirty: "local changes",
-  other_link: "other checkout linked",
-  copy_install: "copy install",
-  diverged: "diverged",
+  not_main: "repo is not on main",
+  dirty: "local file changes",
+  other_link: "another checkout is installed",
+  copy_install: "Remote Script is a copy",
+  diverged: "diverged from origin",
 };
 
 const STOP_LINES: Record<Exclude<StopKey, "not_main" | "dirty" | "diverged">, string[]> = {
@@ -234,11 +247,11 @@ class Halt extends Error {
 }
 
 function stop(key: StopKey, lines: string[]): Halt {
-  return new Halt({ kind: "stopped", key, device: `stopped: ${STOP_WORDS[key]}`, lines });
+  return new Halt({ kind: "stopped", key, device: `Not updated: ${STOP_WORDS[key]}`, lines });
 }
 
 function fail(key: FailKey, lines: string[]): Halt {
-  return new Halt({ kind: "failed", key, device: `failed: ${key}`, lines });
+  return new Halt({ kind: "failed", key, device: failedDevice(key), lines });
 }
 
 /** Which kinds of files changed (4.3). */
@@ -476,7 +489,7 @@ class Updater {
     const running = () => readOrNull(d.bundlePath)?.includes(d.runningBuild) ?? false;
     if (!moved && !buildNeeded && sameBytes(d.bundlePath, dist) && running()) {
       const text = `이미 최신입니다(${short(head)}).${aheadLine ? ` ${aheadLine}` : ""}`;
-      return { kind: "current", commit: head, device: `up to date ${short(head)}`, lines: [text] };
+      return { kind: "current", commit: head, device: `Latest version · ${short(head)}`, lines: [text] };
     }
 
     const dirtied = new Set<string>();
@@ -673,7 +686,7 @@ class Updater {
     if (todo.length) lines.push("직접 할 일:", ...todo.map((t) => `- ${t}`));
     if (s.restart) lines.push("대화와 세션 비용 표시는 다시 시작하면서 지워졌습니다.");
 
-    const device = `updated ${short(to)}${todo.length || paths === null ? " see chat" : ""}`;
+    const device = `Updated to ${short(to)}${todo.length || paths === null ? " · see chat" : ""}`;
     return { kind: "ready", from: s.from, to, restart: s.restart, device, lines };
   }
 }
@@ -734,6 +747,6 @@ export function readHandoff(confDir: string, build: string, now: Date): { device
   if (!(Math.abs(age) <= HANDOFF_MAX_AGE_MS)) return null;
   const lines = h.lines.slice(0, 40).map((l) => l.slice(0, 300));
   // The same build again: script start loaded the old agent.js.
-  if (h.oldBuild === build) return { device: "failed: reload device", lines: [RELOADED_OLD, ...lines] };
+  if (h.oldBuild === build) return { device: failedDevice("reload device"), lines: [RELOADED_OLD, ...lines] };
   return { device: h.device.slice(0, 35), lines };
 }
