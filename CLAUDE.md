@@ -47,6 +47,7 @@ Claude Code가 Ableton Live 12 Suite를 제어하게 하는 프로젝트다(12.4
    - 절차: `beat-sketch`(아이디어→루프), `mix-check`(미터→조정→재측정), `arrange-song`(Session→Arrangement)
    - 지식: `ableton-compose`(템플릿·이론), `ableton-sound-design`(레시피·`set_device` 형식), `ableton-instruments`(악기별 파라미터 문서), `ableton-mix`(게인·EQ·컴프 가이드)
 10. 악기 파라미터를 쓰기 전에 그 악기의 문서가 있는지 본다(`device_catalog`의 `guides`, 또는 장치 결과의 `guide`·`chain_guides`). 있으면 `device_catalog guide="<이름>"`으로 읽고 나서 쓴다. 악기를 싣고 바로 `set_device`를 하는 `batch`도 문서를 먼저 읽고 보낸다. 플러그인은 문서의 Configure 목록에 있는 이름이 `get_device`에 없으면 쓰지 않고 사용자에게 Configure를 부탁한다.
+11. Session 클립이나 씬을 실행한 트랙은 그 뒤 Arrangement를 재생하지 않는다(Live의 Back to Arrangement 버튼이 켜진 상태다. 결과의 `arrangement_overridden`이 true다). Arrangement를 들려주기 전에 `set_session_state back_to_arrangement=true`를 부르고 결과의 `arrangement_overridden`이 false인지 본다. 이 호출은 재생 중인 Session 클립을 멈춘다. 사용자가 Session을 듣고 있으면 먼저 묻는다. 화면도 바꾸려면 `view="arrangement"`를 함께 준다. `view`가 오류를 내면 `back_to_arrangement=true`만 다시 보낸다. `lom_set`으로 하지 않는다.
 
 ## 검증 명령
 

@@ -376,5 +376,4 @@
 - 하지 않음:
   - 새 세트를 열어 Remote Script를 다시 읽힌 뒤 H6, H7과 H1·H2·H3·H5의 새 bridge 쪽. `smoke_live.py`와 `smoke_sound.py`의 회귀 확인도 이때 한다.
   - 사용자 확인: `scripts/produce.sh` 세션과 패널에서 `lom_*` 없이, 허락을 묻지 않고 Arrangement로 넘어가는지. 처음 보고한 오류가 다시 나는지. Session을 듣는 중에 모델이 먼저 묻는지.
-  - `CLAUDE.md`의 조작 규칙 11(설계 6.1절). 아직 넣지 않았다.
 - 위 확인이 끝나기 전에는 보고한 오류를 고쳤다고 보지 않는다.

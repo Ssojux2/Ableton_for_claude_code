@@ -554,7 +554,7 @@ H 단계를 더한다. 관례는 지금 스크립트와 같다(`CC_MCP_` 접두�
 - `fire_clip`만으로 `Song.back_to_arranger`가 true가 된다. 재생 중에 돌려놓아도 Session 클립이 멈추고 Arrangement로 돌아온다(미검증 항목의 가정 2와 5).
 - `back_to_arrangement`는 undo 단계를 더하지 않는다(H3: a=1, b=1).
 - 사용자 결정 U5는 이렇게 갔다. MCP 서버와 플러그인은 0.3.0 그대로다(이 가지의 0.3.0이 아직 나가지 않았다). bridge만 0.3.1이다.
-- `CLAUDE.md` 조작 규칙 11(6.1절)은 넣지 않았다. 사용자에게 묻는다.
+- `CLAUDE.md` 조작 규칙 11(6.1절)은 사용자에게 물은 뒤에 넣었다(2027-01-01).
 
 더한 보완. 11절의 "Arrangement 클립 엔벨로프, Arrangement 자동화 읽기"는 그대로 범위 밖이다. 결과의 말을 고치고, 거부되는 쓰기가 값을 바꾸지 않게 한다. MCP 서버와 Remote Script의 `automation.set`을 바꾼다.
 
