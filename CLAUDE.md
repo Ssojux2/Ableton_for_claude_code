@@ -8,7 +8,7 @@ Claude Code가 Ableton Live 12 Suite를 제어하게 하는 프로젝트다(12.4
 - `mcp_server/`: Claude Code용 MCP 서버(`ableton`, mcp 2.x, stdio). 도구 56개. `.mcp.json`에 등록돼 있다.
 - `scripts/`: 설치(`install.sh`), 확인(`probe_live.py`, `smoke_*.py`), 카탈로그 생성, Ableton 작업 세션 실행(`produce.sh`).
 - `.claude/`: 에이전트(`fable-planner`, `fable-escalation`, `session-auditor`), 스킬 7개(`skills/<name>/SKILL.md`), 설정.
-- `m4l/`: M4L 장치. AV 트랙(`docs/design/av-1.md`)과 Live 채팅 패널 `ClaudePanel/`(`docs/design/phase-5.md`, 설치·확인은 `docs/panel-setup.md`). `ClaudeMIDI/`는 장치 파라미터를 MIDI 메시지(CC, Program Change, Pitch Bend, Pressure)로 내보내는 MIDI 이펙트다(`docs/design/phase-7.md` 3.2절). `m4l/gen/build.py`가 `m4l/spec/*.py`, `js/*.js`, `params.json`으로 `.amxd`를 생성한다. 생성된 `.amxd`를 Max에서 저장하지 않는다. 설치·확인은 `docs/av-setup.md`.
+- `m4l/`: M4L 장치. AV 트랙(`docs/design/av-1.md`)과 Live 채팅 패널 `ClaudePanel/`(`docs/design/phase-5.md`, 설치·확인은 `docs/panel-setup.md`). 패널의 `Update` 버튼은 레포를 `origin`의 `main`까지 올리고 패널을 다시 시작한다(`docs/design/panel-update.md`). `ClaudeMIDI/`는 장치 파라미터를 MIDI 메시지(CC, Program Change, Pitch Bend, Pressure)로 내보내는 MIDI 이펙트다(`docs/design/phase-7.md` 3.2절). `m4l/gen/build.py`가 `m4l/spec/*.py`, `js/*.js`, `params.json`으로 `.amxd`를 생성한다. 생성된 `.amxd`를 Max에서 저장하지 않는다. 설치·확인은 `docs/av-setup.md`.
 - `catalog/`: 장치 카탈로그(`devices.json`. 이름 목록은 Live의 브라우저에서 얻는다)와 공개용 브라우저 인덱스(`browser_index.json`. User Library는 이 프로젝트가 설치하는 장치만 있고 플러그인 목록은 없다). Live에서 생성한다. 거르지 않은 인덱스는 레포 밖 `~/.config/ableton-cc/browser_index.json`에 쓰고, 있으면 그것이 먼저 읽힌다.
 - `docs/`: 기획(`PLAN.md`), Phase별 설계(`design/`), API 확인 결과(`api-findings.md`), 에스컬레이션(`escalations/`).
 - `.claude-plugin/`, `agents/`, `hooks/`, `skills/setup/`, `README.md`(영어), `README.ko.md`, `README.ja.md`: 이 레포를 Claude Code 플러그인 `ableton-cc`로 쓰기 위한 파일(`docs/design/plugin.md`). `agents/session-auditor.md`는 `.claude/agents/session-auditor.md`의 사본이므로 직접 고치지 않는다.
@@ -33,6 +33,7 @@ Claude Code가 Ableton Live 12 Suite를 제어하게 하는 프로젝트다(12.4
 - Live 안에서 확인해야 하는 단계(Live 재시작, Control Surface 선택, 소리 확인)는 사용자가 직접 한다. 끝냈다고 하기 전에 무엇을 확인하지 못했는지 밝힌다.
 - Live 로그는 버전마다 폴더가 다르다(`~/Library/Preferences/Ableton/Live 12.x.y/Log.txt`). 최신 경로는 `bash scripts/live_log.sh`가 알려준다. Live를 업데이트하면 Control Surface 선택을 다시 확인한다.
 - 레포는 공개다. Live의 브라우저에서 읽은 User Library 항목, 플러그인 목록, 사용자의 파일 이름을 레포의 파일(카탈로그, 문서, 테스트)과 커밋 메시지에 쓰지 않는다.
+- 패널의 `Update` 버튼은 사용자의 클릭으로만 시작한다. 도구, `live.*` 파라미터, `receive` 상자, 채팅 창 메시지로 시작하는 길을 만들지 않는다. 버튼은 고정된 명령만 셸 없이 실행하고, `reset`·`stash`·브랜치 전환을 하지 않는다.
 
 ## Ableton 조작 규칙 (MCP 도구 `mcp__ableton__*`)
 
