@@ -218,3 +218,7 @@ test("HttpUi: the answer to key_set goes to the asking socket only", async () =>
     await ui.close();
   }
 });
+
+test("parseUiMessage: the page cannot start an update", () => {
+  assert.equal(parseUiMessage('{"type":"update"}'), null);
+});

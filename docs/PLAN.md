@@ -2,7 +2,7 @@
 
 ## Context
 
-- **목표:** Claude Code에서 Opus 5.5(`claude-opus-5-5`, effort high)가 Ableton Live를 직접 다룬다. 작곡·편곡과 사운드 디자인·믹싱 작업을 대화로 시킬 수 있어야 한다. 나중에는 Live 안에 채팅 장치를 둬서 같은 일을 Live 화면에서도 하게 한다.
+- **목표:** Claude Code에서 Opus 5.6(`claude-opus-5-6`, effort high)가 Ableton Live를 직접 다룬다. 작곡·편곡과 사운드 디자인·믹싱 작업을 대화로 시킬 수 있어야 한다. 나중에는 Live 안에 채팅 장치를 둬서 같은 일을 Live 화면에서도 하게 한다.
 - **환경:**
   - Ableton Live **12 Suite**(12.4.6에서 개발, 2026-10-26에 12.4.7로 업데이트)이고 Max for Live가 들어 있다. Remote Script는 Python 3.11.6에서 돈다.
   - macOS이고 `uv`와 `node`가 있다.
@@ -10,8 +10,8 @@
 - **사용자가 정한 것:**
   - 범위는 **공식 API(Live Object Model)로 되는 것만** 한다. 키 입력 같은 UI 자동화는 쓰지 않는다.
   - 기존 오픈소스는 참고만 하고 **새로 설계**한다.
-  - Ableton 조작은 **Claude Code와 Live 안 채팅 장치 두 곳**에서 한다. 조작 모델은 **Opus 5.5(effort high)**다(2026-10-22 변경, 처음 기획은 Fable 5.1).
-  - **개발 모델:** 코드 구현은 **Opus 5.5(effort high)**가 한다. Fable 5.1은 **계획**과 **Opus가 풀지 못한 문제**만 맡는다(아래 "개발 방식" 참고).
+  - Ableton 조작은 **Claude Code와 Live 안 채팅 장치 두 곳**에서 한다. 조작 모델은 **Opus 5.6(effort high)**다(2026-10-22 변경, 처음 기획은 Fable 5.1. 2027-01-01에 Opus 5.6, Sonnet 5.6, Fable 5.2로 올렸다).
+  - **개발 모델:** 코드 구현은 **Opus 5.6(effort high)**가 한다. Fable 5.2은 **계획**과 **Opus가 풀지 못한 문제**만 맡는다(아래 "개발 방식" 참고).
 - **기존 프로젝트에서 배울 점:**
   - ahujasid/ableton-mcp(도구 37개)와 AbletonOSC는 Arrangement·자동화·브라우저 지원이 약하다.
   - livebridge-ableton-mcp는 "API로 안 되는 것" 목록이 가장 잘 정리돼 있다. 다만 `live_eval_python`이 기본으로 켜져 있어 보안상 위험하다.
@@ -29,9 +29,9 @@
 ## 아키텍처
 
 ```
-Claude Code (Opus 5.5) ──stdio──┐ 
+Claude Code (Opus 5.6) ──stdio──┐ 
                                  ├─▶ MCP 서버 (Python, uv) ──TCP JSON-RPC(127.0.0.1, 토큰)──▶ ClaudeBridge Remote Script ──▶ Live Object Model
-Live 패널 (M4L, Opus 5.5) ─HTTP─┘         └ theory/ 작곡 헬퍼, 장치 카탈로그, 브라우저 인덱스
+Live 패널 (M4L, Opus 5.6) ─HTTP─┘         └ theory/ 작곡 헬퍼, 장치 카탈로그, 브라우저 인덱스
 ```
 
 **1. ClaudeBridge Remote Script** (`remote_script/ClaudeBridge/`, Python 3.11, 표준 라이브러리만)
@@ -88,8 +88,8 @@ Live 패널 (M4L, Opus 5.5) ─HTTP─┘         └ theory/ 작곡 헬퍼, 장
 
 **3. Claude Code 층** (`.claude/`, `CLAUDE.md`)
 - `.claude/settings.json`:
-  - 이 폴더의 기본 모델은 개발용 **`claude-opus-5-5`, effort `high`**로 둔다(설정 키 이름은 Phase 0에서 확인).
-  - Ableton을 조작하는 작업 세션도 Opus 5.5(effort high)로 연다. `scripts/produce.sh`(`claude --model claude-opus-5-5 --effort high`)로 시작한다.
+  - 이 폴더의 기본 모델은 개발용 **`claude-opus-5-6`, effort `high`**로 둔다(설정 키 이름은 Phase 0에서 확인).
+  - Ableton을 조작하는 작업 세션도 Opus 5.6(effort high)로 연다. `scripts/produce.sh`(`claude --model claude-opus-5-6 --effort high`)로 시작한다.
   - 파괴적인 도구(트랙·장치 삭제, 노트 전체 삭제)는 `permissions.ask`에 넣는다.
 - `CLAUDE.md` 작업 규칙:
   - 먼저 overview를 본다.
@@ -103,8 +103,8 @@ Live 패널 (M4L, Opus 5.5) ─HTTP─┘         └ theory/ 작곡 헬퍼, 장
   - `ableton-mix`: 게인 스테이징, 버스 구조, EQ·컴프 가이드, 미터 확인 순서
   - `ableton-lom-reference`: 범용 LOM 도구용 경로 치트시트
 - 서브에이전트:
-  - `session-auditor`: 읽기 전용이고 Sonnet 5.5로 돌린다. 세트를 분석해서 요약한다.
-  - 판단이 필요한 작곡·믹싱 결정은 메인 세션(Opus 5.5)이 맡는다.
+  - `session-auditor`: 읽기 전용이고 Sonnet 5.6로 돌린다. 세트를 분석해서 요약한다.
+  - 판단이 필요한 작곡·믹싱 결정은 메인 세션(Opus 5.6)이 맡는다.
   - 개발용 `fable-planner`, `fable-escalation`은 아래 "개발 방식"에 정리했다.
 - 플러그인 `ableton-cc` — 상세: `docs/design/plugin.md`
   - 레포 루트가 플러그인이다. 다른 폴더에서 연 세션에서도 같은 MCP 서버, 스킬, `session-auditor`를 쓴다. `.claude/`와 `.mcp.json`은 프로젝트 설정으로 그대로 둔다.
@@ -119,15 +119,15 @@ Live 패널 (M4L, Opus 5.5) ─HTTP─┘         └ theory/ 작곡 헬퍼, 장
   - `node.script`가 TypeScript 에이전트를 실행한다. esbuild가 SDK·UI HTML·스킬까지 `dist/agent.js` 한 파일로 번들하므로 장치 폴더에 `node_modules`가 없다.
   - 채팅 UI는 HTML 한 파일이다. node.script가 127.0.0.1 임시 포트로 서빙하고 `jweb`(subpatcher 플로팅 창, 안 되면 기본 브라우저)이 연다. jweb ↔ node.script는 WebSocket(URL nonce)으로 통신하고, Max 메시지로는 URL·상태·비용 숫자만 오간다.
   - `@anthropic-ai/sdk`와 `@modelcontextprotocol/sdk` 클라이언트를 쓴다. MCP 서버에 HTTP(127.0.0.1:8765, bridge 토큰을 Bearer로)로 붙어서 MCP 도구를 Claude 도구 정의로 바꾼다. 그래서 도구는 MCP 서버 한 곳에서만 정의한다. HTTP 서버는 패널이 없으면 띄우고(`--exit-with-stdin`) 장치가 사라지면 함께 끝난다.
-- 모델 API 규칙(구현할 때 claude-api 스킬의 `typescript/` 문서를 읽고 맞춘다. 기본 모델 Opus 5.5는 effort 기본값이 `medium`이므로 `high`를 명시한다):
+- 모델 API 규칙(구현할 때 claude-api 스킬의 `typescript/` 문서를 읽고 맞춘다. 기본 모델 Opus 5.6는 effort 기본값이 `medium`이므로 `high`를 명시한다):
   - `thinking`은 보내지 않는다(끌 수 없다). 깊이는 `output_config.effort`로만 조절한다(기본 `high`, `ABLETON_CC_EFFORT`).
   - 응답은 streaming으로 받고 `finalMessage()`로 마무리한다.
   - 강제 `tool_choice`는 쓰면 400이 난다. `auto`만 쓴다(`strict`는 pydantic 스키마와 맞는지 확인 전까지 쓰지 않는다).
   - `stop_reason`(`refusal`, `max_tokens`, `pause_turn`)을 내용보다 먼저 본다. 기본으로 `fallbacks: "default"`와 `server-side-fallback-2026-07-01` 베타 헤더를 넣는다.
   - 대화 기록은 덧붙이기만 한다(preserved thinking 때문에 앞의 기록을 고치지 않고 thinking 블록을 그대로 돌려보낸다). 병렬 tool_use 결과는 user 메시지 하나에 넣고 실패는 `is_error`로 보낸다.
   - 프롬프트 캐시를 위해 tools와 system은 고정한다(도구 목록은 정렬, 마지막에 `cache_control`). 세션 스냅샷은 사용자 메시지 쪽에 붙인다.
-  - 사용량은 모델 단가(Opus 5.5: 입력 $4, 출력 $20, 캐시 읽기 $0.20 / 1M 토큰)로 계산해 턴·세션 비용을 화면에 보여준다.
-- 패널이 쓰는 모델은 설정값(`ABLETON_CC_MODEL`)으로 둔다. 기본은 `claude-opus-5-5`(effort high)다.
+  - 사용량은 모델 단가(Opus 5.6: 입력 $4, 출력 $20, 캐시 읽기 $0.20 / 1M 토큰)로 계산해 턴·세션 비용을 화면에 보여준다.
+- 패널이 쓰는 모델은 설정값(`ABLETON_CC_MODEL`)으로 둔다. 기본은 `claude-opus-5-6`(effort high)다.
 - API 키는 패널만 쓴다. Live 밖에서 Claude Code로 쓸 때는 API 키가 필요 없다. 패널은 선택 사항이다.
 - 패널은 키를 환경 변수 `ANTHROPIC_API_KEY`, macOS Keychain(`security find-generic-password -s ableton-cc -w`), `~/.config/ableton-cc/env` 순서로 읽는다. 사용자는 키를 채팅 창의 키 설정에서 넣을 수 있고, 이때 키는 Keychain에 저장된다. 키는 장치를 다시 올리지 않고 바꿀 수 있다. 키는 `.amxd` 파일·Live 세트·레포·로그·대화 기록에 넣지 않는다. 채팅 창은 키를 받기만 하고 돌려받지 않는다(출처와 저장 여부만 본다). 상세는 `docs/design/phase-5.md` 10절이다.
 - 안전은 `.claude/settings.json`을 따른다: 읽기 전용은 자유, 파괴 도구와 `lom_set`/`lom_call`(`m4l/ClaudePanel/policy.json`, 테스트로 settings `ask`와 묶음)은 패널의 확인 버튼을 눌러야 실행된다. 턴당 도구 반복 30회, Stop 버튼, 요청·도구 타임아웃.
@@ -154,14 +154,14 @@ Ableton_CC/
 
 | 역할 | 모델 | 하는 일 |
 |---|---|---|
-| 구현 | **Opus 5.5, effort high** (메인 세션) | 코드 작성, 테스트, 디버깅, 리팩터링, 문서 갱신 |
-| 계획 | **Fable 5.1** (`fable-planner` 서브에이전트) | 전체 기획(이 문서), 각 Phase 시작 때 상세 설계 |
-| 에스컬레이션 | **Fable 5.1** (`fable-escalation` 서브에이전트) | Opus가 풀지 못한 문제의 원인 분석과 수정 |
-| 단순 확인 | Sonnet 5.5 (`session-auditor` 등) | 읽기 전용 분석, 반복 검증 |
+| 구현 | **Opus 5.6, effort high** (메인 세션) | 코드 작성, 테스트, 디버깅, 리팩터링, 문서 갱신 |
+| 계획 | **Fable 5.2** (`fable-planner` 서브에이전트) | 전체 기획(이 문서), 각 Phase 시작 때 상세 설계 |
+| 에스컬레이션 | **Fable 5.2** (`fable-escalation` 서브에이전트) | Opus가 풀지 못한 문제의 원인 분석과 수정 |
+| 단순 확인 | Sonnet 5.6 (`session-auditor` 등) | 읽기 전용 분석, 반복 검증 |
 
 **Phase 진행 순서**
 1. `fable-planner`가 그 Phase의 상세 설계를 `docs/design/phase-N.md`에 쓴다. 도구 목록, 인터페이스, 테스트 기준이 들어간다. 이 에이전트는 코드를 수정하지 않는다.
-2. Opus 5.5(high)가 설계대로 구현하고 테스트를 통과시킨다.
+2. Opus 5.6(high)가 설계대로 구현하고 테스트를 통과시킨다.
 3. 설계와 실제 API 동작이 다르면 Opus가 `docs/api-findings.md`에 기록하고 진행한다. 다만 설계 자체를 바꿔야 하면 1단계로 돌아간다.
 
 **에스컬레이션 기준.** 아래 중 하나라도 해당하면 Opus는 혼자 더 시도하지 않고 Fable에게 넘긴다.
@@ -183,11 +183,11 @@ Ableton_CC/
 
 ## 단계별 계획
 
-각 Phase는 위 "개발 방식"대로 진행한다. Fable 5.1이 설계하고, Opus 5.5(high)가 구현하고, 막히면 Fable에게 넘긴다.
+각 Phase는 위 "개발 방식"대로 진행한다. Fable 5.2이 설계하고, Opus 5.6(high)가 구현하고, 막히면 Fable에게 넘긴다.
 
 **Phase 0. 확인 실험 (1–2일)**
 개발 환경을 먼저 갖춘다.
-- `.claude/settings.json`(Opus 5.5 high)
+- `.claude/settings.json`(Opus 5.6 high)
 - `fable-planner`·`fable-escalation` 에이전트
 - `scripts/produce.sh`
 - 모델·effort 설정 키가 실제로 동작하는지 확인
@@ -227,17 +227,18 @@ Ableton_CC/
 
 **Phase 4. Claude Code 다듬기 (≈3일)** — 상세: `docs/design/phase-4.md`
 - 새 도구는 없다(56개 유지). Remote Script 변경은 `handlers/automation.py` 하나(핫 리로드, `config.py` 변경 없음): `set_automation`이 새 엔벨로프를 만들기 전에 파라미터를 첫 포인트 값으로 맞추고(`align_start`, t=0 읽기 오류 해결), 클립 길이와 같은 마지막 포인트는 0.25 beat 앞으로 옮긴다(`warnings`). 미터 피크 홀드는 코드가 아니라 docstring·스킬·평가 측정으로 다룬다
-- `session-auditor`(Sonnet 5.5, 읽기 전용 도구 16개만, 재생 안 함, 고정 보고 5절·600 토큰 이내). 메인 세션은 세트 정리 요청과 큰 작업 전후 비교에만 부른다
+- `session-auditor`(Sonnet 5.6, 읽기 전용 도구 16개만, 재생 안 함, 고정 보고 5절·600 토큰 이내). 메인 세션은 세트 정리 요청과 큰 작업 전후 비교에만 부른다
 - 절차 스킬 3개: `beat-sketch`(아이디어→템포·키→작곡 batch→악기 batch→재생·미터→보고), `mix-check`(스냅샷→재생→미터→batch 조정→2초 뒤 재측정·`avg` 비교), `arrange-song`(Session→구조 표→`arrange_sections`→확인). 지식은 기존 `ableton-compose/sound-design/mix` 스킬을 참조한다
 - `CLAUDE.md` 조작 규칙 9개(undo 분리 예외: `load_browser_item`·`duplicate_track/scene`, 스킬 색인), MCP `INSTRUCTIONS` 6줄, `settings.json`: 읽기 전용 도구 16개만 `permissions.allow`(사용자 결정, 설계의 49개 대신), 파괴 5개와 `lom_set/lom_call`을 `ask`(테스트로 고정)
 - 평가: 사용자가 `produce.sh` 세션에서 프롬프트 6개(비트 스케치, 필터 스윕, 믹스 점검, Arrangement 배치, 세트 정리, 삭제·undo)를 돌리고 기대 도구 흐름·통과 기준으로 채점한다. 완료 조건: 5개 이상 pass, auditor가 쓰기 도구를 안 부름
 
 **Phase 5. Live 패널 (≈1–1.5주)** — 상세: `docs/design/phase-5.md`
 - MCP 서버 HTTP 모드: `ableton-cc-mcp --http`(127.0.0.1:8765 `/mcp`, 같은 `create_server()`, `~/.config/ableton-cc/token`을 Bearer로 요구, `/health`, `--exit-with-stdin`). stdio·`.mcp.json`은 불변. Remote Script 변경 없음, 새 도구 없음(56 유지)
-- 장치 `Claude Panel`: `m4l/spec/claude_panel.py`로 생성(AV 파이프라인 재사용, 파라미터 0개). 장치 뷰는 상태·비용·버튼 4개, 채팅은 `[p claude_chat]`의 `jweb`(미검증, 대안 기본 브라우저). 공유 파일은 추가만: `install.sh`의 `M4L_DEVICES` 2줄·env 블록, `extract_objects.py` NAMES, `maxpat.py`에 `ui()`·`subpatcher()`, `test_build.py` 한 줄
+- 장치 `Claude Panel`: `m4l/spec/claude_panel.py`로 생성(AV 파이프라인 재사용, 파라미터 0개). 장치 뷰는 상태·비용·버튼 5개, 채팅은 `[p claude_chat]`의 `jweb`(미검증, 대안 기본 브라우저). 공유 파일은 추가만: `install.sh`의 `M4L_DEVICES` 2줄·env 블록, `extract_objects.py` NAMES, `maxpat.py`에 `ui()`·`subpatcher()`, `test_build.py` 한 줄
 - 에이전트(`m4l/ClaudePanel/agent/`, TypeScript, esbuild 단일 번들 `dist/agent.js`): MCP 클라이언트 → Claude 도구 변환(정렬·cache_control), 로컬 도구 `read_skill`, 절차 스킬 3개를 system에 내장, 세션 스냅샷은 user 턴, 루프 상한 30, 확인 카드(`policy.json` = settings `ask`), Stop, 턴·세션 비용. HTTP 서버가 없으면 `ABLETON_CC_UV`/`ABLETON_CC_ROOT`(install.sh가 env 파일에 기록)로 spawn
 - 키: 환경 변수 → Keychain → `~/.config/ableton-cc/env`. 로그는 `~/Library/Logs/ableton-cc/{panel,mcp-http}.log`
 - 키 입력(2026-12-31 개정, 설계 10절): 채팅 창의 키 설정에서 키를 넣고 지운다. WebSocket으로만 보내고 Keychain에 저장한다(`security -i`의 표준 입력). 실행 중에 키를 바꾼다. `.amxd`, `install.sh`, MCP 서버, Remote Script는 바뀌지 않는다. Live 체크리스트에 9~14번이 더해진다
+- 패널 Update 버튼(`docs/design/panel-update.md`): 장치의 버튼이 레포를 `origin/main`까지 fast-forward하고 에이전트를 다시 빌드·설치·재시작한다. 모델의 도구가 아니다
 - 테스트: `test_http_mode.py`(401·tools 56·CLI·stdin), `agent/test`(가짜 Anthropic·MCP: 요청 형식, append-only, 확인, stop_reason, abort, 비용), `test_panel_build.py`. Live 체크리스트 8개는 사용자(`docs/panel-setup.md`). 완료 조건: 테스트 전부 통과, "템포 100으로 바꿔줘"가 패널에서 되고, 삭제는 확인 카드를 거치며, 장치 제거 시 HTTP 서버가 끝나고, 키가 Keychain과 사용자의 env 파일 밖에는 남지 않는다(레포·`.amxd`·Live 세트·로그에 없다)
 
 **플러그인 배포** — 상세: `docs/design/plugin.md`
@@ -253,6 +254,18 @@ Ableton_CC/
   - Suite 12.4.5 이상과 Centercode 베타 등록이 필요하다.
   - 공식 API로 오디오 렌더와 샘플 임포트가 된다고 알려져 있어 "API만" 원칙에도 맞는다.
 - M4L 분석 장치: LUFS와 스펙트럼을 MCP 서버로 보내 믹싱 피드백에 쓴다.
+
+**Phase 7. 악기 문서, 외장 악기, Arrangement 자동화, Max 메시지 (7a ~ 7c)** — 상세: `docs/design/phase-7.md`
+- 사용자 결정(2026-12-31): 악기 문서는 Live 내장 악기와 VSTi/AU 플러그인부터 만들고 전부 레포에 둔다. 매뉴얼은 요약만 싣고 PDF는 넣지 않는다. 외장 악기에는 CC, Program Change, Bank Select, Pitch Bend, Aftertouch를 즉시 보내거나 타임라인에 그린다(NRPN과 SysEx는 하지 않는다). Arrangement 자동화는 엔벨로프를 쓴 Session 클립을 복제해서 놓는다(자동화 녹음, 마스터·리턴 트랙은 하지 않는다). Max는 M4L 장치의 파라미터와 장치 안의 메시지까지다
+- Remote Script는 바꾸지 않는다. 7a와 7b는 MCP 도구를 늘리지 않고, 7c에서 `max_send` 하나를 더한다(56 → 57)
+- 7a 악기 스킬: `.claude/skills/ableton-instruments/`(`SKILL.md`의 색인, `instruments/<slug>.md` 11개: Operator, Wavetable, Drift, Analog, Meld, Electric, Collision, Tension, Sampler, Simpler, Serum 2). 문서의 "기능 → 파라미터" 표는 형식이 고정이고 테스트가 이름을 `catalog/devices.json`과 `catalog/plugins/<slug>.json`에 대조한다. 문서는 `device_catalog guide="<이름>"`으로 읽는다. `get_device`, `insert_device`, `load_browser_item`, `get_track` 결과와 `batch` 안의 같은 결과에 MCP 서버가 `guide`를 붙인다(Instrument Rack은 `chain_guides`). 플러그인은 문서의 Configure 목록과 `get_device`가 다르면 쓰지 않고 사용자에게 넘긴다. Operator 문서로 형식을 먼저 굳히고 사용자가 승인한 뒤 나머지를 쓴다
+- 7a 확장(사용자 요청 2027-01-01, 상세: `docs/design/phase-7-device-guides.md`): 브라우저의 악기·오디오 이펙트·MIDI 이펙트 분류에 있는 내장 장치 85개(네이티브 67, Max for Live 18) 모두에 문서를 둔다(새 문서 75개, 폴더 `instruments/`, `audio-effects/`, `midi-effects/`). 색인은 `INDEX.md`로 옮기고, 카탈로그의 이름 목록은 Live의 브라우저에서 얻어 12.4.17에서 다시 만든다. 테스트가 "카탈로그의 모든 장치가 문서나 제외 표에 있다"와 "새 문서는 파라미터를 전부 다룬다"를 지키고, `scripts/smoke_guides.py`가 레시피를 Live에 써 본다. 스킬 이름, 스킬 수, 도구 수, Remote Script는 그대로다. 버전은 `main`에 들어갈 때 patch를 하나 올린다(7b, 7c의 번호가 그만큼 밀릴 수 있다)
+- 7b 외장 악기: M4L MIDI 이펙트 `Claude MIDI`(`m4l/spec/claude_midi.py`, 파라미터 41개: Program, Bank, Pitch Bend, Pressure, CC 슬롯 16개, `Resend`, `Send On Load`). 포트와 채널은 트랙 출력 라우팅이 정한다. 즉시 전송은 `set_device`, 타임라인은 `set_automation`이다. `scripts/smoke_ext.py`로 먼저 확인한다(복제한 Arrangement 클립의 엔벨로프가 재생되는지, 덮어쓴 자동화가 `re_enable_automation`으로 돌아오는지, 생성한 MIDI 이펙트가 실리는지 등). Arrangement 자동화 절차는 그 결과가 통과일 때만 스킬 `ableton-external`과 `CLAUDE.md` 규칙 7에 넣는다
+- 7b probe 뒤의 사용자 결정(2027-01-01, Live 12.4.17): Arrangement 자동화는 통과했다. MCP 서버의 기존 도구 셋을 고친다(설계 3.5절). `transport`는 `play` 다음에 위치를 쓰고 `batch`에 넣을 수 없다. `set_automation`과 `set_device`에 `re_enable` 인자를 더해 꺼진 자동화를 허락 없이 다시 켠다. Remote Script, 도구 수, 허락 목록은 그대로다. Arrangement 자동화는 읽을 수 없고 골라서 지울 수 없다. 놓은 직후에는 undo, 값을 묶는 것은 평평한 엔벨로프, 자동화 자체를 지우는 것은 사용자가 한다. 범위를 옮기거나 줄여 다시 복제하지 않는다. `Claude MIDI` 트랙은 재생 확인을 기본으로 하지 않는다
+- 7c Max 메시지: M4L 장치 `Claude Hub`(`node.script`, 127.0.0.1만, 포트는 `~/.config/ableton-cc/hub.json`, bridge 토큰의 HMAC 증명을 확인한 뒤에만 보낸다)가 `forward`로 사용자의 `[receive claude.<이름>]`에 메시지를 넘긴다. 도구 `max_send(target, message)`는 `claude.` 접두사만 받고, 한 방향이며, undo 단계가 아니다. ask 목록 세 곳(`.claude/settings.json`, `hooks/hooks.json`, `m4l/ClaudePanel/policy.json`)에 넣는다. "공식 Live API만"이라는 범위의 예외로 `CLAUDE.md`에 적는다
+- 버전: 7a 0.3.0, 7b 0.3.1, 7c 0.3.2(`plugin.json` = `mcp_server/pyproject.toml`)
+- 완료 조건: 오프라인 테스트 전부 통과, `claude plugin validate .` 통과, `smoke_ext.py`의 필수 단계 통과, 사용자가 Live에서 하는 확인(Serum 2의 Configure, MIDI Monitor, `[r claude.test]`)이 끝났거나 `docs/progress.md`에 남아 있다
+- 정하지 않은 것(설계 10절): 오디오 트랙의 빈 자동화 클립(Remote Script의 허용 목록 한 줄이 필요하다), `max_send` 문자열에 공백을 허용할지, 하드웨어 CC 문서, `set_track`에도 `re_enable`을 둘지, 0박 재생을 줄이려고 Remote Script의 `transport`를 고칠지
 
 **AV 트랙. 라이브 오디오 비주얼 (AV-1 ~ AV-5)** — 상세: `docs/design/av-1.md`
 - 라이브 오디오 비주얼은 M4L 장치 세 개로 만든다: `m4l/AVRender`(마스터, Jitter `jit.world` 창), `m4l/AVSend`(트랙, 분석), `m4l/AVNotes`(MIDI 트랙). 장치끼리는 named `jit.matrix`를 공유한다. 출력은 두 번째 화면이나 프로젝터에 전체화면으로 띄운다.

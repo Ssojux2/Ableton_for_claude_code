@@ -1,5 +1,7 @@
-// Build-time constant injected by esbuild (build.mjs).
+// Build-time constants injected by esbuild (build.mjs).
 declare const __BUILD__: string;
+/** 40 hex digits, the same with `-dirty`, or "unknown". */
+declare const __COMMIT__: string;
 
 declare module "*.md" {
   const text: string;

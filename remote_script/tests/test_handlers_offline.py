@@ -169,7 +169,12 @@ class HandlerTest(_BridgeTestBase):
         self.assertEqual(view["props"]["selected_track"]["path"], "live_set tracks 0")
         moved = self.call("lom.set", {"path": "live_set view", "prop": "selected_track", "value": "live_set tracks 1"})
         self.assertEqual(moved["value"]["path"], "live_set tracks 1")
-        self.assertInvalid("lom.set", {"path": "live_set", "prop": "loop", "value": 1}, "bool")
+        for value in (1, 0):  # Max writes bools as 0 and 1
+            self.assertIs(self.call("lom.set", {"path": "live_set", "prop": "loop", "value": value})["value"],
+                          bool(value))
+        for value in (2, -1, 1.0, "true"):
+            self.assertInvalid("lom.set", {"path": "live_set", "prop": "loop", "value": value},
+                               "value: 'loop' is a bool; pass true or false")
         created = self.call("lom.call", {"path": "live_set tracks 0 clip_slots 3", "method": "create_clip",
                                          "args": [4.0]})
         self.assertEqual(created["result"]["path"], "live_set tracks 0 clip_slots 3 clip")
@@ -222,6 +227,94 @@ class HandlerTest(_BridgeTestBase):
             self.assertEqual(dispatcher.timeout_for("tracks.get"), 1.0)
         finally:
             del config.METHOD_TIMEOUTS["tracks.get"]
+
+
+class HandoverTest(_BridgeTestBase):
+    """Session -> Arrangement: the five classes named View, and the new result fields
+    (docs/design/arrange-handover.md 7.1, R1-R11)."""
+
+    def setUp(self):
+        super().setUp()
+        # The fake Application is shared by every test.
+        saved = fake_live.APP.view
+        self.addCleanup(setattr, fake_live.APP, "view", saved)
+        fake_live.APP.view = fake_live.ApplicationView(fake_live.APP)
+
+    def fire(self):
+        self.call("clips.create_session", {"track": 0, "slot": 0, "length_beats": 4})
+        self.call("clips.fire", {"slot": "live_set tracks 0 clip_slots 0"})
+
+    def lom(self, path):
+        """(type, props of the default summary, methods) of one object."""
+        got, described = self.call("lom.get", {"path": path}), self.call("lom.describe", {"path": path})
+        self.assertEqual(got["type"], described["type"])
+        return got["type"], got["props"], described["methods"]
+
+    def test_application_view(self):
+        kind, props, methods = self.lom("live_app view")
+        self.assertEqual(kind, "View")
+        self.assertEqual(props, {"focused_document_view": "Session", "browse_mode": False})
+        self.assertEqual(methods, ["available_main_views", "focus_view", "hide_view", "is_view_visible", "show_view"])
+
+    def test_song_view(self):
+        kind, props, methods = self.lom("live_set view")
+        self.assertEqual(kind, "View")
+        self.assertEqual(props["selected_track"]["path"], "live_set tracks 0")
+        self.assertEqual(methods, ["select_device"])
+
+    def test_other_views_have_a_summary_but_no_methods(self):
+        kind, props, methods = self.lom("live_set tracks 0 view")
+        self.assertEqual((kind, props, methods), ("View", {"is_collapsed": False}, []))
+        self.assertInvalid("lom.call", {"path": "live_set tracks 0 view", "method": "focus_view", "args": ["Session"]},
+                           "method not allowed: View.focus_view")
+
+    def call_app_view(self, method, *args):
+        return self.call("lom.call", {"path": "live_app view", "method": method, "args": list(args)})["result"]
+
+    def test_focus_view(self):
+        for name, view in (("Arranger", "arrangement"), ("Session", "session")):
+            self.call_app_view("focus_view", name)
+            self.assertEqual(self.call("session.get")["view"], view)
+        self.assertTrue(self.call_app_view("is_view_visible", "Session"))
+        self.assertIn("Arranger", self.call_app_view("available_main_views"))
+
+    def test_view_methods_that_imitate_the_mouse_are_refused(self):
+        for method in ("scroll_view", "zoom_view", "toggle_browse"):
+            self.assertInvalid("lom.call", {"path": "live_app view", "method": method}, "not allowed")
+
+    def test_state(self):
+        state = self.call("session.get")
+        self.assertIs(state["arrangement_overridden"], False)
+        self.assertEqual(state["view"], "session")
+        self.fire()
+        self.assertIs(self.call("session.get")["arrangement_overridden"], True)
+        lit = {"path": "live_set", "prop": "back_to_arranger"}
+        self.call("lom.set", dict(lit, value=True))  # does nothing, like in Live
+        self.assertIs(self.call("session.get")["arrangement_overridden"], True)
+        self.call("lom.set", dict(lit, value=False))
+        self.assertIs(self.call("session.get")["arrangement_overridden"], False)
+
+    def test_overview_has_the_key_only_when_overridden(self):
+        self.assertNotIn("arrangement_overridden", self.call("session.overview"))
+        self.fire()
+        self.assertIs(self.call("session.overview")["arrangement_overridden"], True)
+
+    def test_track(self):
+        self.fire()
+        self.assertIs(self.call("tracks.get", {"track": 0})["arrangement_overridden"], True)
+        self.assertIs(self.call("tracks.get", {"track": 1})["arrangement_overridden"], False)
+        for path in ("live_set return_tracks 0", "live_set master_track"):
+            self.assertNotIn("arrangement_overridden", self.call("tracks.get", {"track": path}))
+
+    def test_scene_overrides_every_track(self):
+        self.call("scenes.fire", {"scene": 3})
+        self.assertTrue(all(self.call("tracks.get", {"track": i})["arrangement_overridden"] for i in (0, 1)))
+
+    def test_what_cannot_be_read_is_null(self):
+        fake_live.APP.view.focused_document_view = "Detail"
+        self.assertIsNone(self.call("session.get")["view"])
+        del fake_live.APP.view
+        self.assertIsNone(self.call("session.get")["view"])
 
 
 class MixerTest(_BridgeTestBase):

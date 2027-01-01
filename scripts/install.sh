@@ -20,6 +20,8 @@ M4L_DEVICES=(
   # Neither is installed until the agent is built: the device alone opens an empty chat window.
   "ClaudePanel/Claude Panel.amxd|Audio Effects/Max Audio Effect/Claude Panel"
   "ClaudePanel/dist/agent.js|Audio Effects/Max Audio Effect/Claude Panel"
+  # Claude MIDI (docs/design/phase-7.md 3.2)
+  "ClaudeMIDI/Claude MIDI.amxd|MIDI Effects/Max MIDI Effect"
 )
 
 mode="link"
@@ -131,6 +133,7 @@ cat <<'EOF'
   3. 빈 세트를 연다.
   4. AV 장치는 브라우저 User Library > Presets > Audio Effects > Max Audio Effect에 있다 (docs/av-setup.md).
   5. Claude Panel은 에이전트를 빌드했을 때만 같은 위치의 Claude Panel 폴더에 있다 (docs/panel-setup.md).
+  6. Claude MIDI는 브라우저 User Library > Presets > MIDI Effects > Max MIDI Effect에 있다.
 확인:
   grep -n ClaudeBridge "$(bash scripts/live_log.sh)" | tail -5
   uv run --python 3.11 scripts/probe_live.py

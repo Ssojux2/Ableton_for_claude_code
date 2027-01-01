@@ -2,9 +2,13 @@
 
 Audio effect for any track; audio passes straight through. node.script runs the bundled agent
 (m4l/ClaudePanel/dist/agent.js, installed next to the .amxd). The agent serves the chat UI on a
-127.0.0.1 port and sends only `url`, `status` and `cost` messages back to the patch; the chat
-itself is a jweb in the [p claude_chat] window (or the default browser via the Browser button).
+127.0.0.1 port and sends only `url`, `status`, `cost`, `update` and `restart` messages back to the
+patch; the chat itself is a jweb in the [p claude_chat] window (or the default browser via the
+Browser button).
 js/fit.js keeps the jweb as large as that window, so the page reflows when the window is resized.
+
+The Update button (docs/design/panel-update.md) is the only way an update of the checkout starts. It must
+stay out of the model's reach: no live.* parameter and no receive object in this patch.
 """
 
 DEVICE = {"name": "Claude Panel", "dir": "ClaudePanel", "type": "audio_effect", "width": 300}
@@ -34,12 +38,12 @@ def build(p, params, js):
 
     # agent: started once, 500 ms after the device is ready
     node = p.obj("node.script agent.js @watch 0", pos=(200, 200), width=200.0)
-    p.obj("live.thisdevice", pos=(200, 20)).to(p.obj("delay 500", pos=(200, 60))).to(
-        p.msg("script start", pos=(200, 100))).to(node)
+    start = p.msg("script start", pos=(200, 100))
+    p.obj("live.thisdevice", pos=(200, 20)).to(p.obj("delay 500", pos=(200, 60))).to(start).to(node)
     node.to(p.obj("print ClaudePanel", pos=(420, 240)), 1, 0)
 
-    # agent -> patch: url (chat window), status line, cost line
-    route = node.to(p.obj("route url status cost", pos=(200, 240)))
+    # agent -> patch: url (chat window), status line, cost line, update line, restart
+    route = node.to(p.obj("route url status cost update restart", pos=(200, 240)))
     chat = p.subpatcher("claude_chat", chat_window(Patcher, js), pos=(200, 330))
     # the window opens at the jweb size, without toolbars, so its whole content area is the page
     chat.data["patcher"].update(rect=[100.0, 100.0, CHAT_W, CHAT_H], toolbarvisible=0)
@@ -60,3 +64,15 @@ def build(p, params, js):
         button = p.ui("textbutton", pos=(20 + 110 * i, 480), size=(66.0, 20.0),
                       presentation=(x, 50, 66, 20), text=label)
         button.to(p.msg(message, pos=(20 + 110 * i, 510))).to(dst)
+
+    # update: its own row, away from the buttons pressed all the time
+    update = p.ui("textbutton", pos=(460, 480), size=(66.0, 20.0), presentation=(8, 76, 66, 20), text="Update")
+    update.to(p.msg("update", pos=(460, 510))).to(node)
+    version = p.comment("version …", pos=(20, 455), presentation=(80, 77, 212, 18), width=212.0)
+    route.to(p.obj("prepend set", pos=(680, 280)), 3, 0).to(version)
+
+    # restart after an update: stop the agent, then start it from the new agent.js. The old process has to be
+    # gone by then (its shutdown() waits up to 2 s), or `script start` may be ignored.
+    again = route.to(p.obj("t b b", pos=(560, 100)), 4, 0)
+    again.to(p.msg("script stop", pos=(620, 140)), 1, 0).to(node)
+    again.to(p.obj("delay 3000", pos=(560, 60)), 0, 0).to(start)

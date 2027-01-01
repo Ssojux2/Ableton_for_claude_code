@@ -30,7 +30,7 @@ https://github.com/user-attachments/assets/8f1f248d-1953-4478-8940-0c5f51e7a64c
 |---|---|
 | Remote Script `ClaudeBridge` | Live 안에서 돌면서 요청을 받는다. 접속은 127.0.0.1에서만 받고 토큰을 확인한다. |
 | MCP 서버 `ableton` | Claude Code와 `ClaudeBridge`를 잇는다. 도구는 56개다. |
-| 스킬 7개 | 작업 절차와 음악 지식이다. 비트 스케치, 믹스 점검, 곡 배치, 작곡, 사운드 디자인, 믹싱, 설치를 다룬다. |
+| 스킬 8개 | 작업 절차와 음악 지식이다. 비트 스케치, 믹스 점검, 곡 배치, 작곡, 사운드 디자인, 장치 문서, 믹싱, 설치를 다룬다. |
 | 에이전트 1개 | `session-auditor`가 세트를 읽고 상태를 보고한다. 읽기 도구만 쓴다. |
 | hook 1개 | 도구가 무언가를 지우거나 Live API를 직접 부르기 전에 확인을 묻는다. |
 | Max for Live 장치 | `AV Render`와 `AV Send`(소리에 반응하는 영상), `Claude Panel`(Live 안 채팅 패널, 빌드 필요). 선택 사항이다. |
@@ -144,6 +144,7 @@ Claude Code에 "Ableton 연결 상태 알려줘"처럼 요청한다. Claude가 `
 | `/ableton-cc:arrange-song` | Session 클립을 곡 구조로 Arrangement에 배치한다 |
 | `/ableton-cc:ableton-compose` | 코드, 드럼, 베이스, 멜로디를 만드는 절차와 장르 템플릿 |
 | `/ableton-cc:ableton-sound-design` | 악기와 이펙트를 싣고 소리를 만지는 절차 |
+| `/ableton-cc:ableton-instruments` | 내장 악기·오디오 이펙트·MIDI 이펙트마다 어느 파라미터가 무엇을 하는지 정리한 장치 문서 |
 | `/ableton-cc:ableton-mix` | 게인, EQ, 컴프를 다루는 가이드 |
 | `/ableton-cc:setup` | Remote Script를 설치하고 토큰을 만든다 |
 
@@ -203,16 +204,16 @@ MCP 서버 전체를 허용하지 않는다. 전체를 허용하면 쓰기 도�
 
 ## 내 라이브러리로 검색하기
 
-`browser_search`는 `catalog/browser_index.json`에서 찾는다. 레포에 든 파일은 만든 사람의 Live 라이브러리로 만든 것이다(Live 12.4.6, 8,611개). 그래서 사용자에게 없는 팩과 플러그인이 나올 수 있고, 사용자의 것은 들어 있지 않다.
+`browser_search`는 Live 브라우저의 인덱스에서 찾는다. 레포에 든 `catalog/browser_index.json`은 Live 12.4.17 Suite에서 만든 것이다(8,547개). User Library와 플러그인은 빼고 만들었다. 그래서 사용자의 것은 들어 있지 않고, 설치하지 않은 기본 콘텐츠가 나올 수 있다.
 
-내 라이브러리로 다시 만들려면 설치 방법 A를 쓴다. ClaudeBridge를 켠 채 Live를 열고 아래를 실행한다.
+내 라이브러리의 인덱스를 만들려면 설치 방법 A를 쓴다. ClaudeBridge를 켠 채 Live를 열고 아래를 실행한다.
 
 ```
 cd ./Ableton_for_claude_code
 uv run --python 3.11 scripts/build_browser_index.py
 ```
 
-스크립트는 Live 브라우저를 읽기만 한다. MCP 서버는 새 파일을 알아서 읽는다.
+스크립트는 Live 브라우저를 읽기만 한다. 결과는 레포 밖의 `~/.config/ableton-cc/browser_index.json`에 쓴다. 이 파일이 있으면 MCP 서버가 먼저 읽는다.
 
 `catalog/devices.json`에는 Live 기본 장치의 파라미터가 들어 있다. Live 버전에 따라 장치가 다르지 않으면 다시 만들 필요가 없다.
 
@@ -225,7 +226,9 @@ cd ./Ableton_for_claude_code
 git pull
 ```
 
-다음 Claude Code 세션부터 반영된다. 열려 있는 세션에서는 `/reload-plugins`를 실행한다. Remote Script가 바뀌었으면 Live에서 새 세트를 연다. `remote_script/ClaudeBridge/config.py`가 바뀌었으면 Live를 재시작한다.
+다음 Claude Code 세션부터 반영된다. 열려 있는 세션에서는 `/reload-plugins`를 실행한다. Remote Script가 바뀌었으면 Live에서 새 세트를 연다. `remote_script/ClaudeBridge/config.py`가 바뀌었으면 Live를 재시작한다. Claude Panel을 쓰면 장치의 `Update` 버튼이 같은 일을 하고 패널도 다시 빌드해 설치한다. 자세한 것은 `docs/panel-setup.md` 4절에 있다.
+
+2027-01-01에 `main`의 히스토리를 다시 썼다. 그 전에 받은 레포에서는 `git pull`이 "divergent branches"로 멈춘다. 그때는 `git fetch origin`을 실행한 뒤 `git reset --hard origin/main`을 실행한다. 로컬에서 커밋하거나 고친 것은 사라진다.
 
 **B. GitHub에서 바로 설치한 경우**
 

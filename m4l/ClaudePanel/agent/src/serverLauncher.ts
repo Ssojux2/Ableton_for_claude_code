@@ -120,6 +120,11 @@ export async function ensureMcpServer(cfg: LauncherConfig, log: Logger, pollMs =
   throw new Error(NOT_REACHABLE);
 }
 
+/** true while the server this process started is running (false: none was started, or another process owns the port). */
+export function spawnedServerAlive(): boolean {
+  return child !== null && !exited(child);
+}
+
 /** Closes the spawned server's stdin so it shuts down (used on exit). */
 export function stopSpawnedServer(): void {
   if (child && !exited(child)) {

@@ -30,7 +30,7 @@ The waits between steps are cut. The sound is Live's own output, recorded togeth
 |---|---|
 | Remote Script `ClaudeBridge` | Runs inside Live and receives requests. It accepts connections from 127.0.0.1 only and checks a token. |
 | MCP server `ableton` | Connects Claude Code to `ClaudeBridge`. 56 tools. |
-| 7 skills | Procedures and music knowledge: beat sketch, mix check, arrangement, composing, sound design, mixing, setup. |
+| 8 skills | Procedures and music knowledge: beat sketch, mix check, arrangement, composing, sound design, device guides, mixing, setup. |
 | 1 agent | `session-auditor` reads the set and reports its state. It only has read tools. |
 | 1 hook | Asks you before a tool deletes something or calls the Live API directly. |
 | Max for Live devices | `AV Render` and `AV Send` (audio-reactive visuals) and `Claude Panel` (a chat panel inside Live, needs a build). Optional. |
@@ -144,6 +144,7 @@ You can also call a skill by name.
 | `/ableton-cc:arrange-song` | Places Session clips in Arrangement as a song structure |
 | `/ableton-cc:ableton-compose` | How to make chords, drums, bass and melody, with genre templates |
 | `/ableton-cc:ableton-sound-design` | How to load instruments and effects and shape the sound |
+| `/ableton-cc:ableton-instruments` | Guides for Live's built-in instruments, audio effects and MIDI effects: which parameter does what |
 | `/ableton-cc:ableton-mix` | A guide to gain, EQ and compression |
 | `/ableton-cc:setup` | Installs the Remote Script and creates the token |
 
@@ -203,16 +204,16 @@ Do not allow the whole MCP server. That would let the write tools run without as
 
 ## Use your own library in searches
 
-`browser_search` looks in `catalog/browser_index.json`. The file in the repository was made from the author's Live library (Live 12.4.6, 8,611 items), so it can list packs and plug-ins you do not have, and it does not know yours.
+`browser_search` looks in an index of Live's browser. The one in the repository, `catalog/browser_index.json`, was made from a Live 12.4.17 Suite (8,547 items). It leaves out the User Library and plug-ins, so it does not know yours, and it can list factory content you have not installed.
 
-To rebuild it from your own library, use install way A. Open Live with ClaudeBridge on, then run this.
+To make an index of your own library, use install way A. Open Live with ClaudeBridge on, then run this.
 
 ```
 cd ./Ableton_for_claude_code
 uv run --python 3.11 scripts/build_browser_index.py
 ```
 
-The script only reads Live's browser. The MCP server picks up the new file by itself.
+The script only reads Live's browser. It writes `~/.config/ableton-cc/browser_index.json`, outside the repository, and the MCP server uses that file first when it exists.
 
 `catalog/devices.json` lists the parameters of Live's built-in devices. You do not need to rebuild it unless your Live version has different devices.
 
@@ -225,7 +226,9 @@ cd ./Ableton_for_claude_code
 git pull
 ```
 
-The change applies from the next Claude Code session. In an open session run `/reload-plugins`. If the Remote Script changed, open a new set in Live. If `remote_script/ClaudeBridge/config.py` changed, restart Live.
+The change applies from the next Claude Code session. In an open session run `/reload-plugins`. If the Remote Script changed, open a new set in Live. If `remote_script/ClaudeBridge/config.py` changed, restart Live. If you use the Claude Panel, the `Update` button on the device does the same and also rebuilds and installs the panel. Details are in section 4 of `docs/panel-setup.md` (in Korean).
+
+The history of `main` was rewritten on 2027-01-01. In a clone made before that date, `git pull` stops with "divergent branches". In that case run `git fetch origin` and then `git reset --hard origin/main`. Anything you committed or changed locally is lost.
 
 **B. Straight from GitHub**
 

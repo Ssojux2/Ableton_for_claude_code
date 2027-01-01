@@ -17,7 +17,10 @@ CLIP = "live_set tracks 0 clip_slots 0 clip"
 EXPECTED_TOOL_COUNT = 56
 DESTRUCTIVE = {"delete_track", "delete_scene", "delete_clip", "remove_notes", "delete_device"}
 UNBATCHABLE = DESTRUCTIVE | {"lom_set", "lom_call", "batch", "transform_notes", "arrange_sections",
-                             "browser_search", "device_catalog", "get_meters"}
+                             "browser_search", "device_catalog", "get_meters", "transport"}
+# Tools that send one more request after their own, to read back what Live applied (test_handover.py).
+FOLLOW_UP = {"lom_set"}
+MAX_TEXT = 2048  # where Claude Code before v2.1.296 cuts server instructions and tool descriptions (4,096 since then)
 DEVICE = "live_set tracks 0 devices 1"
 CHAIN = "live_set tracks 0 devices 0 chains 0"
 
@@ -30,7 +33,7 @@ SAMPLES = {
         {"tempo": 128.0, "root_note": 9, "scale_name": "Minor", "metronome": None, "selected_track": "live_set tracks 1"},
         {"tempo": 128.0, "root_note": 9, "scale_name": "Minor", "selected_track": "live_set tracks 1"},
     ),
-    "transport": ({"action": "play", "position": 16.0}, {"action": "play", "position": 16.0}),
+    "transport": ({"action": "tap_tempo"}, {"action": "tap_tempo"}),
     "create_track": ({"kind": "midi", "name": "Bass"}, {"kind": "midi", "index": -1, "name": "Bass"}),
     "get_track": ({"track": "live_set return_tracks 0"}, {"track": "live_set return_tracks 0"}),
     "set_track": (
@@ -165,9 +168,13 @@ async def test_tool_forwards_method_and_params(name, client, fake_bridge):
     args, expected = SAMPLES[name]
     result = await client.call_tool(name, args)
     assert not result.is_error, result.content
+    if name in FOLLOW_UP:
+        assert fake_bridge.requests[0] == {"method": TOOLS[name].method, "params": expected}
+        return
     assert fake_bridge.requests == [{"method": TOOLS[name].method, "params": expected}]
     if name != "batch":
-        assert result.structured_content == {"echo": TOOLS[name].method, "params": expected}
+        version = {"bridge_version": "fake"} if name == "bridge_status" else {}  # from the answer to `auth`
+        assert result.structured_content == {"echo": TOOLS[name].method, "params": expected, **version}
 
 
 async def test_list_tools_count_and_annotations(client):
@@ -183,6 +190,7 @@ async def test_list_tools_count_and_annotations(client):
         assert spec.batchable == (name not in UNBATCHABLE), name
         assert 1 <= len(t.description.splitlines()) <= 3, name
         assert not t.description.startswith(" ")
+        assert len(t.description) <= MAX_TEXT, name
     assert "$N.field" in tools["batch"].description
     assert '"$0.path"' in tools["batch"].description
     assert "Cmd+Z" in tools["batch"].description
@@ -192,6 +200,7 @@ async def test_list_tools_count_and_annotations(client):
 async def test_server_identity(client):
     assert client.server_info.name == "ableton"
     assert client.instructions == INSTRUCTIONS
+    assert len(INSTRUCTIONS) <= MAX_TEXT
 
 
 async def test_add_notes_pitch_out_of_range_never_reaches_bridge(client, fake_bridge):
@@ -250,7 +259,7 @@ async def test_batch_maps_tools_to_methods_and_labels_results(client, fake_bridg
     fake_bridge.handler = handler
     result = await client.call_tool("batch", {"ops": [
         {"tool": "create_track", "params": {"kind": "midi"}},
-        {"tool": "transport", "params": {"action": "play"}},
+        {"tool": "fire_scene", "params": {"scene": 1}},
         {"tool": "add_notes", "params": {"clip": "$0.path", "notes": [{"pitch": 60, "start": 0, "duration": 1,
                                                                         "mute": None}]}},
     ], "stop_on_error": False})
@@ -258,11 +267,11 @@ async def test_batch_maps_tools_to_methods_and_labels_results(client, fake_bridg
     sent = fake_bridge.requests[0]["params"]
     assert sent == {"ops": [
         {"method": "tracks.create", "params": {"kind": "midi"}},
-        {"method": "session.transport", "params": {"action": "play"}},
+        {"method": "scenes.fire", "params": {"scene": 1}},
         {"method": "notes.add", "params": {"clip": "$0.path", "notes": [{"pitch": 60, "start": 0.0, "duration": 1.0}]}},
     ], "stop_on_error": False}
     out = result.structured_content
-    assert [r["tool"] for r in out["results"]] == ["create_track", "transport", "add_notes"]
+    assert [r["tool"] for r in out["results"]] == ["create_track", "fire_scene", "add_notes"]
     assert out["failed_at"] == 2
 
 

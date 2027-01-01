@@ -1,6 +1,6 @@
 [project]
 name = "ableton-cc-mcp"
-version = "0.2.1"
+version = "0.3.1"
 description = "MCP server that forwards Claude Code tool calls to the ClaudeBridge Remote Script in Ableton Live"
 requires-python = ">=3.11"
 dependencies = [

@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import type { KeySource } from "./keys";
 
 /** Settings only. The API key is not here: keys.ts KeyStore holds it. */
@@ -10,6 +10,9 @@ export interface Config {
   httpPort: number;
   root: string | null;
   uv: string;
+  /** ABLETON_CC_NODE / ABLETON_CC_NPM: used by the Update button; null = look in the usual places (update.ts findTools). */
+  node: string | null;
+  npm: string | null;
   /** Tool-loop cap per turn; 0 = none (Claude Code has none either). */
   maxIter: number;
   /** Input tokens at which the API compacts the conversation (server-side, at least 50k). */
@@ -22,7 +25,7 @@ export interface Config {
   logDir: string;
 }
 
-export const DEFAULT_MODEL = "claude-opus-5-5";
+export const DEFAULT_MODEL = "claude-opus-5-6";
 export const DEFAULT_EFFORT = "high";
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 export const KEY_HELP = 'security add-generic-password -s ableton-cc -a "$USER" -w';
@@ -74,6 +77,16 @@ function findUv(home: string): string {
   return "uv";
 }
 
+/** An absolute path to an existing file, or null. */
+function filePath(v: string | undefined): string | null {
+  if (!v || !isAbsolute(v)) return null;
+  try {
+    return statSync(v).isFile() ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 function guessRoot(bundleDir: string | undefined): string | null {
   if (!bundleDir) return null;
   // Repo layout: <root>/m4l/ClaudePanel/dist/agent.js
@@ -104,6 +117,8 @@ export async function loadConfig(opts: LoadOptions = {}): Promise<Config> {
     httpPort: intOr(get("ABLETON_CC_HTTP_PORT"), 8765),
     root: get("ABLETON_CC_ROOT") ?? guessRoot(opts.bundleDir),
     uv: get("ABLETON_CC_UV") ?? findUv(home),
+    node: filePath(get("ABLETON_CC_NODE")),
+    npm: filePath(get("ABLETON_CC_NPM")),
     maxIter: intOr(get("ABLETON_CC_MAX_ITER"), 0),
     compactAt: Math.max(MIN_COMPACT_AT, intOr(get("ABLETON_CC_COMPACT_AT"), DEFAULT_COMPACT_AT)),
     fallbacks: !["0", "false", "no", "off"].includes((get("ABLETON_CC_FALLBACKS") ?? "1").toLowerCase()),

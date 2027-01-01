@@ -22,7 +22,8 @@ PYPROJECT = tomllib.loads(read("mcp_server/pyproject.toml"))
 PLUGIN_PREFIX = f"mcp__plugin_{MANIFEST['name']}_{SERVER}__"
 PROJECT_PREFIX = "mcp__ableton__"
 READ_ONLY = {PLUGIN_PREFIX + name for name, spec in TOOLS.items() if spec.read_only}
-PROJECT_SKILLS = {"ableton-compose", "ableton-mix", "ableton-sound-design", "arrange-song", "beat-sketch", "mix-check"}
+PROJECT_SKILLS = {"ableton-compose", "ableton-instruments", "ableton-mix", "ableton-sound-design", "arrange-song",
+                  "beat-sketch", "mix-check"}
 
 REPO_SLUG = "Ssojux2/Ableton_for_claude_code"
 REPO_URL = f"https://github.com/{REPO_SLUG}"  # the only address the READMEs may name

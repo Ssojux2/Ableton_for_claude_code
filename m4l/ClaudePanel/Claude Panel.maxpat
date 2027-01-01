@@ -99,6 +99,26 @@
 			{
 				"box": {
 					"id": "obj-4",
+					"maxclass": "message",
+					"text": "script start",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"fontname": "Ableton Sans Medium",
+					"fontsize": 10.0,
+					"patching_rect": [
+						200.0,
+						100.0,
+						94.0,
+						20.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-5",
 					"maxclass": "newobj",
 					"text": "live.thisdevice",
 					"numinlets": 1,
@@ -120,7 +140,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-5",
+					"id": "obj-6",
 					"maxclass": "newobj",
 					"text": "delay 500",
 					"numinlets": 2,
@@ -134,26 +154,6 @@
 						200.0,
 						60.0,
 						73.0,
-						20.0
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-6",
-					"maxclass": "message",
-					"text": "script start",
-					"numinlets": 2,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"fontname": "Ableton Sans Medium",
-					"fontsize": 10.0,
-					"patching_rect": [
-						200.0,
-						100.0,
-						94.0,
 						20.0
 					]
 				}
@@ -180,10 +180,12 @@
 				"box": {
 					"id": "obj-8",
 					"maxclass": "newobj",
-					"text": "route url status cost",
+					"text": "route url status cost update restart",
 					"numinlets": 2,
-					"numoutlets": 4,
+					"numoutlets": 6,
 					"outlettype": [
+						"",
+						"",
 						"",
 						"",
 						"",
@@ -194,7 +196,7 @@
 					"patching_rect": [
 						200.0,
 						240.0,
-						157.0,
+						262.0,
 						20.0
 					]
 				}
@@ -682,6 +684,160 @@
 						20.0
 					]
 				}
+			},
+			{
+				"box": {
+					"id": "obj-25",
+					"maxclass": "textbutton",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"int"
+					],
+					"fontname": "Ableton Sans Medium",
+					"fontsize": 10.0,
+					"text": "Update",
+					"patching_rect": [
+						460.0,
+						480.0,
+						66.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						8.0,
+						76.0,
+						66.0,
+						20.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-26",
+					"maxclass": "message",
+					"text": "update",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"fontname": "Ableton Sans Medium",
+					"fontsize": 10.0,
+					"patching_rect": [
+						460.0,
+						510.0,
+						52.0,
+						20.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-27",
+					"maxclass": "comment",
+					"text": "version \u2026",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"fontname": "Ableton Sans Medium",
+					"fontsize": 10.0,
+					"patching_rect": [
+						20.0,
+						455.0,
+						212.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						80.0,
+						77.0,
+						212.0,
+						18.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-28",
+					"maxclass": "newobj",
+					"text": "prepend set",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"fontname": "Ableton Sans Medium",
+					"fontsize": 10.0,
+					"patching_rect": [
+						680.0,
+						280.0,
+						87.0,
+						20.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-29",
+					"maxclass": "newobj",
+					"text": "t b b",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"bang",
+						"bang"
+					],
+					"fontname": "Ableton Sans Medium",
+					"fontsize": 10.0,
+					"patching_rect": [
+						560.0,
+						100.0,
+						45.0,
+						20.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-30",
+					"maxclass": "message",
+					"text": "script stop",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"fontname": "Ableton Sans Medium",
+					"fontsize": 10.0,
+					"patching_rect": [
+						620.0,
+						140.0,
+						87.0,
+						20.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-31",
+					"maxclass": "newobj",
+					"text": "delay 3000",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"bang"
+					],
+					"fontname": "Ableton Sans Medium",
+					"fontsize": 10.0,
+					"patching_rect": [
+						560.0,
+						60.0,
+						80.0,
+						20.0
+					]
+				}
 			}
 		],
 		"lines": [
@@ -712,31 +868,31 @@
 			{
 				"patchline": {
 					"source": [
+						"obj-5",
+						0
+					],
+					"destination": [
+						"obj-6",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-6",
+						0
+					],
+					"destination": [
 						"obj-4",
 						0
-					],
-					"destination": [
-						"obj-5",
-						0
 					]
 				}
 			},
 			{
 				"patchline": {
 					"source": [
-						"obj-5",
-						0
-					],
-					"destination": [
-						"obj-6",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-6",
+						"obj-4",
 						0
 					],
 					"destination": [
@@ -957,6 +1113,114 @@
 					],
 					"destination": [
 						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-25",
+						0
+					],
+					"destination": [
+						"obj-26",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-26",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-8",
+						3
+					],
+					"destination": [
+						"obj-28",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-28",
+						0
+					],
+					"destination": [
+						"obj-27",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-8",
+						4
+					],
+					"destination": [
+						"obj-29",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-29",
+						1
+					],
+					"destination": [
+						"obj-30",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-30",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-29",
+						0
+					],
+					"destination": [
+						"obj-31",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-31",
+						0
+					],
+					"destination": [
+						"obj-4",
 						0
 					]
 				}

@@ -2,7 +2,7 @@
 // Inside Max: `node.script agent.js`. Outside Max: `node dist/agent.js` (max-api is stubbed).
 import Anthropic from "@anthropic-ai/sdk";
 import { execFile } from "node:child_process";
-import { userInfo } from "node:os";
+import { homedir, userInfo } from "node:os";
 import html from "../../ui/index.html";
 import { Agent, type AgentEvent, type HistoryItem, type ImageInput, type StreamLike, type SubmitMode } from "./agent";
 import { NO_KEY, SwappableClient } from "./apiClient";
@@ -12,9 +12,26 @@ import { isDefaultTarget, keychainTarget, SecurityKeychain } from "./keychain";
 import { handleKeyMessage, KeyStore } from "./keys";
 import { errorMessage, FileLogger, redact, type Logger } from "./log";
 import { McpBridge } from "./mcp";
-import { ensureMcpServer, mcpUrl, readToken, stopSpawnedServer } from "./serverLauncher";
+import { checkHealth, ensureMcpServer, mcpUrl, readToken, spawnedServerAlive, stopSpawnedServer } from "./serverLauncher";
 import { stateEvent } from "./state";
 import { HttpUi, type UiMessage } from "./ui";
+import {
+  childEnv,
+  findTools,
+  killActive,
+  PHASE_TEXT,
+  readHandoff,
+  RERUN_DEV,
+  RESTART_FAILED,
+  RESTARTING,
+  runUpdate,
+  spawnRun,
+  UPDATING,
+  writeHandoff,
+  type Outcome,
+  type Run,
+  type UpdateEvent,
+} from "./update";
 
 interface MaxApi {
   post(...args: unknown[]): void;
@@ -69,6 +86,13 @@ async function main(): Promise<void> {
   let clearedPending = false;
   /** The last turn ended with a 401: read the key sources again before the next message. */
   let reloadOnSubmit = false;
+  /** An update is running, up to the end of the wait for the restart. No turn starts meanwhile. */
+  let updating = false;
+  /** The update box of the chat window, sent again to a page that connects later. */
+  let updateView: UpdateEvent | null = null;
+  let closing = false;
+  /** Everything shutdown() would wait for is done: end at once, before the patch sends `script start`. */
+  let fastExit = false;
 
   const ui = new HttpUi({ html, log, clipboard: new Clipboard() });
   const { url } = await ui.start();
@@ -217,7 +241,10 @@ async function main(): Promise<void> {
     else sendCleared();
   };
 
+  const refuseWhileUpdating = () => ui.broadcast({ type: "error", message: UPDATING });
+
   const submit = async (text: string, images?: ImageInput[], mode: SubmitMode = "queue") => {
+    if (updating) return refuseWhileUpdating();
     if (agent?.isBusy) return agent.submit(text, images, mode);
     if (!keys.apiKey || reloadOnSubmit) {
       // The key may have been added or fixed in the terminal or the env file.
@@ -235,6 +262,7 @@ async function main(): Promise<void> {
     }
     if (!agent || !bridgeClient.connected) await connect();
     if (!agent) return; // connect() already reported why
+    if (updating) return refuseWhileUpdating(); // the button was pressed while this message was waiting above
     await agent.submit(text, images, mode);
   };
 
@@ -242,6 +270,7 @@ async function main(): Promise<void> {
   ui.onConnect((ws) => {
     ui.send(ws, currentState());
     ui.send(ws, { type: "history", items: historyItems() });
+    if (updateView) ui.send(ws, updateView);
     if (agent) {
       ui.send(ws, agent.usageEvent());
       ui.send(ws, agent.queueEvent());
@@ -279,9 +308,101 @@ async function main(): Promise<void> {
     }
   });
 
+  // ------------------------------------------------------------------ update (docs/design/panel-update.md)
+  const showUpdate = (view: Omit<UpdateEvent, "type">) => {
+    updateView = { type: "update", ...view };
+    ui.broadcast(updateView);
+  };
+  /** Fixed English words and a 7-digit commit only: commit titles and file names go to the chat window. */
+  const deviceLine = (text: string) => {
+    max.outlet("update", ...maxWords(text));
+    max.post(`ClaudePanel update: ${text}`);
+  };
+  const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  const serverHealth = async () => {
+    try {
+      return await checkHealth(cfg.httpPort, readToken(cfg.tokenPath));
+    } catch {
+      return "down"; // no token: nothing of ours can be running
+    }
+  };
+  /** killActive() in shutdown() ends the running command; this keeps the next one from starting. */
+  const runUnlessClosing: Run = async (file, args, opts) =>
+    closing ? { code: null, stdout: "", stderr: "the agent is closing", timedOut: false } : spawnRun(file, args, opts);
+
+  /** S9: hand the report over, end our MCP server, ask the patch to stop and start this script. */
+  const restart = async (o: Extract<Outcome, { kind: "ready" }>) => {
+    writeHandoff(cfg.confDir, {
+      v: 1,
+      at: new Date().toISOString(),
+      oldBuild: __BUILD__,
+      commit: o.to,
+      device: o.device,
+      lines: o.lines,
+    });
+    showUpdate({ running: true, restarting: true, lines: [RESTARTING] });
+    // A connect that is still running could start the server again after it was stopped.
+    if (connecting) await connecting;
+    // The new agent must not find the old server while it is ending: it would attach and lose it.
+    const ours = spawnedServerAlive();
+    await Promise.race([bridgeClient.close(), wait(2000)]); // the same limit as in shutdown()
+    stopSpawnedServer();
+    for (const end = Date.now() + 3000; ours && Date.now() < end && (await serverHealth()) !== "down"; ) await wait(250);
+    log.info("update restarting");
+    fastExit = true;
+    deviceLine("restarting");
+    max.outlet("restart");
+    await wait(10_000);
+    // Still here: the patch did not stop us. The next message connects (and starts the server) again.
+    fastExit = false;
+    log.error("update restart: still running after 10 s");
+    deviceLine("failed: restart");
+    showUpdate({ running: false, restarting: false, lines: [RESTART_FAILED] });
+  };
+
+  const update = async () => {
+    if (updating) return;
+    updating = true;
+    try {
+      const home = homedir();
+      const tools = findTools(cfg, home, process.execPath);
+      const o = await runUpdate({
+        root: cfg.root,
+        bundlePath: __filename,
+        runningBuild: __BUILD__,
+        home,
+        tools,
+        env: childEnv(home, tools, cfg.uv, process.env),
+        run: runUnlessClosing,
+        busy: () => agent?.isBusy ?? false,
+        foreignServer: async () => !spawnedServerAlive() && (await serverHealth()) === "ok",
+        progress: (phase) => {
+          deviceLine(phase);
+          showUpdate({ running: true, restarting: false, lines: [PHASE_TEXT[phase]] });
+        },
+        log,
+        secrets: keys.secrets,
+      });
+      if (closing) return;
+      if (o.kind === "ready" && o.restart && !stub) return await restart(o);
+      deviceLine(o.device);
+      const lines = o.kind === "ready" && o.restart ? [...o.lines, RERUN_DEV] : o.lines;
+      showUpdate({ running: false, restarting: false, lines });
+    } catch (e) {
+      // runUpdate does not throw: this is the restart (the report could not be written, ...).
+      fastExit = false;
+      log.error(`update failed: ${errorMessage(e)}`);
+      deviceLine("failed: restart");
+      showUpdate({ running: false, restarting: false, lines: [RESTART_FAILED] });
+    } finally {
+      updating = false;
+    }
+  };
+
   // ------------------------------------------------------------------ Max wiring
   max.addHandler("new", () => newChat());
   max.addHandler("abort", () => agent?.abort());
+  max.addHandler("update", () => void update()); // the only way an update starts; arguments are ignored
   max.addHandler("browser", () => {
     execFile("/usr/bin/open", [ui.url], (err) => {
       if (err) postError(`open failed: ${errorMessage(err)}`);
@@ -289,11 +410,12 @@ async function main(): Promise<void> {
   });
 
   // ------------------------------------------------------------------ shutdown
-  let closing = false;
   const shutdown = async (why: string) => {
     if (closing) return;
     closing = true;
     log.info(`shutdown (${why})`);
+    killActive(); // npm or install.sh of an update must not outlive the device
+    if (fastExit) process.exit(0);
     agent?.abort();
     try {
       await Promise.race([Promise.all([ui.close(), bridgeClient.close()]), new Promise((r) => setTimeout(r, 2000))]);
@@ -307,6 +429,14 @@ async function main(): Promise<void> {
   process.on("SIGTERM", () => void shutdown("SIGTERM"));
   process.on("unhandledRejection", (e) => log.error(`unhandled rejection: ${errorMessage(e)}`));
 
+  const handoff = readHandoff(cfg.confDir, __BUILD__, new Date());
+  if (handoff) {
+    updateView = { type: "update", running: false, restarting: false, lines: handoff.lines };
+    log.info(`update handoff: ${handoff.device}`);
+    deviceLine(handoff.device);
+  } else {
+    max.outlet("update", "version", __COMMIT__.slice(0, 7));
+  }
   max.outlet("url", url);
   if (stub) console.log(`ClaudePanel UI: ${url}`);
   applyKey();

@@ -21,7 +21,7 @@ export function buildSystem(instructions: string | undefined | null): string {
   // (b) server instructions from MCP initialize
   parts.push(`<server_instructions>\n${(instructions ?? "").trim()}\n</server_instructions>`);
 
-  // (c) operating rules (CLAUDE.md "Ableton 조작 규칙" 2, 3, 4, 5, 7, 8) + panel confirmation
+  // (c) operating rules (CLAUDE.md "Ableton 조작 규칙" 2, 3, 4, 5, 7, 8, 11) + panel confirmation
   parts.push(
     [
       "<rules>",
@@ -32,6 +32,7 @@ export function buildSystem(instructions: string | undefined | null): string {
       "5. Automation: Session clip envelopes only (no Arrangement clip envelopes, no automation recording). set_automation aligns t=0 to the first point's value; keep the last point before the clip end (a point at the end is moved 0.25 beat earlier).",
       "6. After changing levels, wait about 2 seconds, then measure again with get_meters samples=10 interval_ms=300 and compare avg.",
       "7. Destructive tools (delete_*, remove_notes, lom_set, lom_call) go through a confirm button in the panel. If the user denies a call, tell them and suggest another way; never work around a denial with a different tool.",
+      "8. A launched Session clip or scene keeps its track off the Arrangement (arrangement_overridden: true in results). To hear the Arrangement, first call set_session_state back_to_arrangement=true and check arrangement_overridden is false. It stops those Session clips, so ask first if the user is listening to them. Add view=\"arrangement\" to switch the view; if view fails, send back_to_arrangement=true alone. Do not use lom_set for this.",
       "</rules>",
     ].join("\n"),
   );
@@ -43,7 +44,7 @@ export function buildSystem(instructions: string | undefined | null): string {
 
   // (e) knowledge skills on demand
   parts.push(
-    `Knowledge skills ${KNOWLEDGE_SKILLS.map((n) => "`" + n + "`").join(", ")} (templates and theory, device recipes and set_device formats, gain/EQ/compression guide) are not inlined: read them with the read_skill tool when a task needs them.`,
+    `Knowledge skills ${KNOWLEDGE_SKILLS.map((n) => "`" + n + "`").join(", ")} (templates and theory, device recipes and set_device formats, the list of device guides (instruments, audio effects, MIDI effects) and how to read one, gain/EQ/compression guide) are not inlined: read them with the read_skill tool when a task needs them.`,
   );
 
   // (f) snapshot convention

@@ -159,7 +159,7 @@ def param_payload(param, full=False):
     return out
 
 
-_DISPLAY_RE = re.compile(r"(-?\d+(?:\.\d+)?)\s*([A-Za-z%]*)")
+_DISPLAY_RE = re.compile(r"(-?(?:\d+(?:\.\d+)?|\.\d+))\s*([A-Za-z%]*)")
 _FRACTION_RE = re.compile(r"^(-?\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)")
 
 
@@ -167,7 +167,7 @@ def display_number(text):
     """Number shown in a parameter's display text, in a unit-consistent scale.
 
     "1.02 kHz" -> 1020, "1.20 s" -> 1200 (ms scale, so "999 ms" < "1.00 s"), "25L" -> -25, "C" -> 0,
-    "-inf dB" -> -inf, "1/4" -> 0.25 (sync rates). None when the text has no number.
+    "-inf dB" -> -inf, "1/4" -> 0.25 (sync rates), ".1" -> 0.1. None when the text has no number.
     """
     if not isinstance(text, str):
         return None
@@ -792,4 +792,7 @@ def track_detail(track, song):
             out["arrangement_truncated"] = len(arrangement)
         out["playing_slot_index"] = track.playing_slot_index
         out["fired_slot_index"] = track.fired_slot_index
+        overridden = safe(track, "back_to_arranger")
+        if overridden is not None:
+            out["arrangement_overridden"] = bool(overridden)
     return out

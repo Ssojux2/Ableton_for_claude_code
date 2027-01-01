@@ -10,6 +10,14 @@ MAX_SCENES = 64
 # value (verified on 12.4.6). session.set reports them under "pending".
 DEFERRED = {"loop": "loop", "record_mode": "record_mode", "position": "current_song_time"}
 TRANSPORT_ACTIONS = ("play", "stop", "continue", "stop_all_clips", "undo", "redo", "tap_tempo")
+MAIN_VIEWS = {"Session": "session", "Arranger": "arrangement"}
+
+
+def _main_view():
+    try:
+        return MAIN_VIEWS.get(str(common.app().view.focused_document_view))
+    except Exception:
+        return None
 
 
 def _compact_track(track, index, max_scenes, include_clips):
@@ -62,6 +70,8 @@ def overview(song, params):
         "returns": [_compact_bus(t, i) for i, t in enumerate(song.return_tracks)],
         "master": _compact_bus(song.master_track),
     }
+    if common.safe(song, "back_to_arranger"):
+        out["arrangement_overridden"] = True
     if len(tracks) > MAX_TRACKS:
         out["truncated"] = True
     if len(scenes) <= MAX_SCENES:
@@ -82,6 +92,7 @@ def overview(song, params):
 def state(song):
     view = song.view
     detail = view.detail_clip
+    overridden = common.safe(song, "back_to_arranger")
     return {
         "tempo": round(song.tempo, 3),
         "signature": [song.signature_numerator, song.signature_denominator],
@@ -91,6 +102,8 @@ def state(song):
         "metronome": bool(song.metronome),
         "record_mode": bool(song.record_mode),
         "session_record": bool(song.session_record),
+        "arrangement_overridden": None if overridden is None else bool(overridden),
+        "view": _main_view(),
         "scale": {"root": song.root_note, "root_name": common.root_name(song.root_note),
                   "name": song.scale_name, "mode": bool(song.scale_mode)},
         "can_undo": bool(song.can_undo),

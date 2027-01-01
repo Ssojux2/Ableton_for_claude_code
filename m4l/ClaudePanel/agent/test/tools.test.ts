@@ -29,12 +29,12 @@ test("toClaudeTools: input_schema, sorted, cache_control on the last tool only",
   assert.equal(JSON.stringify(toClaudeTools([...TOOLS].reverse())), JSON.stringify(out), "order-independent");
 });
 
-test("read_skill is a local tool with the six skill names", () => {
+test("read_skill is a local tool with the seven skill names", () => {
   const rs = toClaudeTools(TOOLS).find((t) => t.name === "read_skill")!;
   const schema = rs.input_schema as { properties: { name: { enum: string[] } }; required: string[] };
-  assert.deepEqual([...schema.properties.name.enum].sort(), ["ableton-compose", "ableton-mix", "ableton-sound-design", "arrange-song", "beat-sketch", "mix-check"]);
+  assert.deepEqual([...schema.properties.name.enum].sort(), ["ableton-compose", "ableton-instruments", "ableton-mix", "ableton-sound-design", "arrange-song", "beat-sketch", "mix-check"]);
   assert.deepEqual(schema.required, ["name"]);
-  assert.equal(SKILL_NAMES.length, 6);
+  assert.equal(SKILL_NAMES.length, 7);
 });
 
 test("read_skill(mix-check) returns the SKILL.md text", () => {
@@ -72,7 +72,7 @@ test("system prompt: fixed, has server instructions, procedure skills inline, kn
   assert.equal(s, buildSystem("RULES-XYZ"));
   assert.match(s, /<server_instructions>\nRULES-XYZ\n<\/server_instructions>/);
   for (const n of ["beat-sketch", "mix-check", "arrange-song"]) assert.ok(s.includes(`<skill name="${n}">`), n);
-  for (const n of ["ableton-compose", "ableton-sound-design", "ableton-mix"]) {
+  for (const n of ["ableton-compose", "ableton-sound-design", "ableton-instruments", "ableton-mix"]) {
     assert.ok(!s.includes(`<skill name="${n}">`), n);
     assert.ok(s.includes(n), n);
   }

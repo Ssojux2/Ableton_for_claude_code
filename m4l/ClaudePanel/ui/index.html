@@ -62,6 +62,8 @@
   button.danger { color: var(--err); }
   label.check { font-size: 12px; color: var(--muted); display: flex; gap: 4px; align-items: center; cursor: pointer; white-space: nowrap; }
   #banner { display: none; background: #4a3b12; color: #f4e3a4; padding: 6px 10px; font-size: 12px; border-bottom: 1px solid var(--line); }
+  #update { background: var(--panel); border-bottom: 1px solid var(--line); padding: 6px 10px; font-size: 12px; display: flex; gap: 8px; align-items: flex-start; }
+  #updateLines { flex: 1; min-width: 0; max-height: 35vh; overflow-y: auto; overflow-wrap: anywhere; user-select: text; }
   [hidden] { display: none !important; }
   #keyPanel { background: var(--panel); border-bottom: 1px solid var(--line); padding: 6px 10px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   #keyStatus, #keyMsg, #keyAlt { flex-basis: 100%; }
@@ -130,6 +132,7 @@
   .toolbar { display: flex; gap: 6px; align-items: center; min-height: 20px; }
   #hint { flex: 1; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; gap: 6px; align-items: center; }
   #hint.err { color: var(--err); }
+  #hint.ok { color: var(--ok); }
   #hint .t { overflow: hidden; text-overflow: ellipsis; }
   #queue { display: none; flex-direction: column; gap: 3px; }
   .qitem { display: flex; gap: 6px; align-items: center; background: var(--bg); border: 1px dashed var(--line); border-radius: 4px; padding: 2px 4px 2px 8px; font-size: 12px; }
@@ -191,6 +194,7 @@
   </div>
 </header>
 <div id="banner"></div>
+<div id="update" hidden><div id="updateLines"></div><button id="updateClose" class="mini">닫기</button></div>
 <div id="keyPanel" hidden>
   <div id="keyStatus"></div>
   <input type="password" id="keyInput" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1024" placeholder="API 키">
@@ -224,6 +228,7 @@
   var log = $("log"), input = $("input"), keyInput = $("keyInput");
   var nonce = new URLSearchParams(location.search).get("k") || "";
   var ws = null, state = null, busy = false, openAssistant = null, retry = 0;
+  var restarting = false; // the agent is about to be replaced: its address and nonce end with it
   var chips = {}, cards = {};
   var pendingClip = {}, clipSeq = 0;
 
@@ -403,7 +408,7 @@
     var st = $("status");
     st.className = busy ? "busy" : (/^ready/.test(s.status) && s.bridge === "ok" && s.keySource !== "missing" ? "ok" : (/^ready/.test(s.status) ? "" : "bad"));
     $("statusText").textContent = s.status + (s.bridge === "down" ? " · bridge down" : "");
-    $("meta").textContent = s.model + " · effort " + s.effort + " · " + s.tools + " tools · key " + s.keySource;
+    $("meta").textContent = s.model + " · effort " + s.effort + " · " + s.tools + " tools · key " + s.keySource + " · " + String(s.commit || "unknown").slice(0, 7);
     $("confirmAll").checked = !!s.confirmAllWrites;
     $("stop").disabled = !busy;
     renderSendButtons();
@@ -418,6 +423,20 @@
     } else {
       banner.style.display = "none";
     }
+  }
+
+  /** Progress and result of the Update button on the device. Lines may hold commit titles: text only. */
+  function renderUpdate(ev) {
+    var box = $("updateLines");
+    box.textContent = "";
+    (ev.lines || []).forEach(function (line) {
+      var d = document.createElement("div");
+      d.textContent = line;
+      box.appendChild(d);
+    });
+    $("updateClose").hidden = !!ev.running;
+    $("update").hidden = false;
+    restarting = !!ev.restarting;
   }
 
   // ---------------------------------------------------------------- API key
@@ -456,6 +475,17 @@
     if (!/^[A-Za-z0-9_-]{20,256}$/.test(v)) { keyMsg(KEY_FORMAT, "err"); return; }
     keyMsg("저장하는 중…");
     if (!send({ type: "key_set", id: "k" + (++keySeq), key: v })) keyMsg("");
+  }
+  /**
+   * A saved key closes the panel, so its message moves to the hint line. Everything else stays in the panel,
+   * also the answer to an earlier request: the message of the last one must not end up in a closed panel.
+   */
+  function keyResult(ev) {
+    if (ev.op !== "set" || !ev.ok || ev.id !== "k" + keySeq) { keyMsg(ev.message, ev.ok ? "ok" : "err"); return; }
+    keyMsg("");
+    $("keyPanel").hidden = true;
+    hint(ev.message, "ok");
+    input.focus();
   }
   function disarmKeyClear() {
     clearTimeout(keyClearTimer);
@@ -566,15 +596,22 @@
         case "usage": renderUsage(ev); break;
         case "error": errorMsg(ev.message); break;
         case "notice": noticeMsg(ev.text); break;
-        case "key_result": keyMsg(ev.message, ev.ok ? "ok" : "err"); break;
+        case "key_result": keyResult(ev); break;
+        case "update": renderUpdate(ev); break;
         case "clipboard": if (pendingClip[ev.id]) pendingClip[ev.id](ev); break;
       }
     };
-    ws.onclose = function () {
-      $("status").className = "bad";
-      $("statusText").textContent = "panel disconnected, retrying…";
-      setTimeout(connect, Math.min(5000, 500 * Math.pow(2, retry++)));
-    };
+    ws.onclose = socketClosed;
+  }
+  function socketClosed() {
+    $("status").className = "bad";
+    if (restarting) {
+      // The new agent has a new address. The chat window in Live gets it from the device; a browser tab does not.
+      $("statusText").textContent = "패널이 다시 시작했습니다. 장치의 Open chat이나 Browser를 다시 누르세요.";
+      return;
+    }
+    $("statusText").textContent = "panel disconnected, retrying…";
+    setTimeout(connect, Math.min(5000, 500 * Math.pow(2, retry++)));
   }
 
   // ---------------------------------------------------------------- clipboard bridge
@@ -599,7 +636,7 @@
   function hint(text, kind, action) {
     var h = $("hint");
     clearTimeout(hintTimer);
-    h.className = kind === "err" ? "err" : "";
+    h.className = kind === "err" || kind === "ok" ? kind : "";
     h.innerHTML = "";
     var t = document.createElement("span");
     t.className = "t";
@@ -940,6 +977,7 @@
   keepFocus($("imageBtn"));
   $("pasteBtn").onclick = function () { pasteFromNode(false); };
   ["keyPaste", "keySave", "keyClear", "keyCancel"].forEach(function (id) { keepFocus($(id)); });
+  $("updateClose").onclick = function () { $("update").hidden = true; };
   $("keyBtn").onclick = function () {
     var p = $("keyPanel");
     p.hidden = !p.hidden;

@@ -18,19 +18,21 @@ setup() {
   REPO="$dir/repo"
   HOME="$dir/home"
   mkdir -p "$HOME" "$dir/bin" "$REPO/scripts" "$REPO/mcp_server" "$REPO/remote_script/ClaudeBridge" \
-    "$REPO/m4l/AVRender" "$REPO/m4l/ClaudePanel/dist"
+    "$REPO/m4l/AVRender" "$REPO/m4l/ClaudePanel/dist" "$REPO/m4l/ClaudeMIDI"
   export HOME
   cp "$SCRIPTS/install.sh" "$SCRIPTS/live_log.sh" "$REPO/scripts/"
   echo "# bridge" > "$REPO/remote_script/ClaudeBridge/__init__.py"
   echo "render" > "$REPO/m4l/AVRender/AV Render.amxd"
   echo "panel" > "$REPO/m4l/ClaudePanel/Claude Panel.amxd"
   echo "agent" > "$REPO/m4l/ClaudePanel/dist/agent.js"
+  echo "midi" > "$REPO/m4l/ClaudeMIDI/Claude MIDI.amxd"
   printf '#!/bin/sh\nexit 0\n' > "$dir/bin/uv"
   chmod +x "$dir/bin/uv"
   UV="$dir/bin/uv"
   CONF="$HOME/.config/ableton-cc"
   BRIDGE="$HOME/Music/Ableton/User Library/Remote Scripts/ClaudeBridge"
   FX="$HOME/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect"
+  MIDI_FX="$HOME/Music/Ableton/User Library/Presets/MIDI Effects/Max MIDI Effect"
 }
 
 run() { # run <script> [args...] -> OUT, STATUS
@@ -114,6 +116,7 @@ setup uninstall_copy
 run install.sh --copy
 check "--copy installs the bridge as a real folder" test -d "$BRIDGE" -a ! -L "$BRIDGE"
 check "--copy installs the panel agent" test -f "$FX/Claude Panel/agent.js"
+check "--copy installs Claude MIDI with the MIDI effects" test -f "$MIDI_FX/Claude MIDI.amxd"
 run install.sh --uninstall
 check "--uninstall after --copy: exits non-zero" test "$STATUS" -ne 0
 check "--uninstall after --copy: says why" output_has "is not a symlink; remove it by hand"
@@ -121,10 +124,13 @@ check "--uninstall after --copy: the bridge folder is left alone" test -f "$BRID
 check "--uninstall after --copy: panel device removed" gone "$FX/Claude Panel/Claude Panel.amxd"
 check "--uninstall after --copy: panel agent removed" gone "$FX/Claude Panel/agent.js"
 check "--uninstall after --copy: AV Render removed" gone "$FX/AV Render.amxd"
+check "--uninstall after --copy: Claude MIDI removed" gone "$MIDI_FX/Claude MIDI.amxd"
 
 setup uninstall_link
 run install.sh
 check "default install links the bridge" test -L "$BRIDGE"
+check "default install copies Claude MIDI (Live does not list symlinked files)" \
+  test -f "$MIDI_FX/Claude MIDI.amxd" -a ! -L "$MIDI_FX/Claude MIDI.amxd"
 run install.sh --uninstall
 check "--uninstall after a symlink install: exits 0" test "$STATUS" -eq 0
 check "--uninstall after a symlink install: link removed" gone "$BRIDGE"
