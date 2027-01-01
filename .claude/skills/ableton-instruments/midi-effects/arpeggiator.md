@@ -73,5 +73,5 @@
 
 ## 한계
 - 연주 결과는 클립에 적히지 않는다. 클립의 노트를 읽으면 원래 화음만 보인다.
-- 스윙의 세기(Global Groove Amount)는 장치 밖의 값이다.
+- 스윙의 세기는 장치 밖의 값이다. Live 화면의 이름은 Global Groove Amount다.
 - 매뉴얼은 `Style`의 이름마다 뜻을 풀지 않는다. Converge, Pinky Up, Thumb Up 등은 장치 화면의 패턴 그림을 보거나 들어서 고른다.

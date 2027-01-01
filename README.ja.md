@@ -30,7 +30,7 @@ https://github.com/user-attachments/assets/8f1f248d-1953-4478-8940-0c5f51e7a64c
 |---|---|
 | Remote Script `ClaudeBridge` | Live の中で動き、リクエストを受け取ります。接続は 127.0.0.1 からのみ受け付け、トークンを確認します。 |
 | MCP サーバー `ableton` | Claude Code と `ClaudeBridge` をつなぎます。ツールは 56 個です。 |
-| スキル 8 個 | 作業手順と音楽の知識です。ビートスケッチ、ミックスチェック、曲の配置、作曲、サウンドデザイン、音源ガイド、ミキシング、セットアップを扱います。 |
+| スキル 8 個 | 作業手順と音楽の知識です。ビートスケッチ、ミックスチェック、曲の配置、作曲、サウンドデザイン、デバイスガイド、ミキシング、セットアップを扱います。 |
 | エージェント 1 個 | `session-auditor` がセットを読み取り、状態を報告します。読み取りツールだけを使います。 |
 | hook 1 個 | ツールが何かを削除したり Live API を直接呼び出したりする前に確認を求めます。 |
 | Max for Live デバイス | `AV Render` と `AV Send`(音に反応する映像)、`Claude Panel`(Live 内のチャットパネル、ビルドが必要)。任意です。 |
@@ -144,7 +144,7 @@ Claude Code に「Ableton の接続状態を確認して」のように頼みま
 | `/ableton-cc:arrange-song` | Session のクリップを曲の構成として Arrangement に配置します |
 | `/ableton-cc:ableton-compose` | コード、ドラム、ベース、メロディーを作る手順とジャンル別テンプレート |
 | `/ableton-cc:ableton-sound-design` | 音源とエフェクトを読み込み、音を作り込む手順 |
-| `/ableton-cc:ableton-instruments` | 音源ごとに、どのパラメーターが何をするかをまとめたガイド |
+| `/ableton-cc:ableton-instruments` | 内蔵の音源・オーディオエフェクト・MIDI エフェクトごとに、どのパラメーターが何をするかをまとめたガイド |
 | `/ableton-cc:ableton-mix` | ゲイン、EQ、コンプレッサーの扱い方のガイド |
 | `/ableton-cc:setup` | Remote Script をインストールし、トークンを作成します |
 
@@ -204,16 +204,16 @@ MCP サーバー全体は許可しないでください。全体を許可する�
 
 ## 自分のライブラリで検索する
 
-`browser_search` は `catalog/browser_index.json` から探します。リポジトリに入っているファイルは、作者の Live ライブラリから作ったものです(Live 12.4.6、8,611 件)。そのため、あなたが持っていないパックやプラグインが出てくることがあり、あなたのライブラリの内容は含まれていません。
+`browser_search` は Live のブラウザーのインデックスから探します。リポジトリに入っている `catalog/browser_index.json` は、Live 12.4.17 Suite から作ったものです(8,547 件)。User Library とプラグインは除いてあります。そのため、あなたのライブラリの内容は含まれず、インストールしていない標準コンテンツが出てくることがあります。
 
-自分のライブラリで作り直すには、インストール方法 A を使います。ClaudeBridge を有効にした状態で Live を開き、次を実行します。
+自分のライブラリのインデックスを作るには、インストール方法 A を使います。ClaudeBridge を有効にした状態で Live を開き、次を実行します。
 
 ```
 cd ./Ableton_for_claude_code
 uv run --python 3.11 scripts/build_browser_index.py
 ```
 
-スクリプトは Live のブラウザーを読み取るだけです。MCP サーバーは新しいファイルを自動的に読み込みます。
+スクリプトは Live のブラウザーを読み取るだけです。結果はリポジトリの外の `~/.config/ableton-cc/browser_index.json` に書き込みます。このファイルがあれば、MCP サーバーはそちらを先に読み込みます。
 
 `catalog/devices.json` には Live 内蔵デバイスのパラメーターが入っています。Live のバージョンによってデバイスが違わない限り、作り直す必要はありません。
 

@@ -34,7 +34,7 @@
 | LFO 2 속도 | `LFO 2 Sync`, `LFO 2 Freq`, `LFO 2 Synced` | Off/On (처음 Off), 0~1 (0.01~40 Hz, 처음 0.5 Hz, raw 0.5가 0.63 Hz), 0~21 (8~1/64, 처음 2) | LFO 2는 늘 삼각파다. Off면 `LFO 2 Freq`, On이면 `LFO 2 Synced`만 쓴다 |
 | 두 LFO의 비율 | `LFO Blend` | 0~1 (0~100 %, 처음 0 %) | 0 %는 LFO 1만, 100 %는 LFO 2만 쓴다. 장치 화면의 이름은 LFO2 Mix다 |
 | LFO 파형 치우침 | `LFO Morph` | 0~1 (-100~100 %, 처음 10 %, raw 0.5가 0 %) | 양수면 파형이 주기의 앞쪽으로, 음수면 뒤쪽으로 몰린다. Random과 Random S&H에서는 듣지 않는다. 장치 화면의 이름은 Duty Cycle이다 |
-| LFO 좌우 관계 | `LFO Stereo Mode` | Off/On (처음 Off) | 좌우 LFO의 시점(Phase)을 어긋나게 할지 빠르기(Spin)를 어긋나게 할지. 이 장치만 항목이 Off/On이다. On이 Spin인 것으로 본다 [미검증] |
+| LFO 좌우 관계 | `LFO Stereo Mode` | Off/On (처음 Off) | 좌우 LFO의 시점을 어긋나게 할지 빠르기를 어긋나게 할지. 다른 장치의 항목은 Phase와 Spin인데 이 장치만 Off/On이다. On이 Spin, 곧 빠르기인 것으로 본다 [미검증] |
 | LFO 좌우 시점 차이 | `LFO Phase` | 0~1 (0~360°, 처음 0°) | 180°면 좌우가 정반대로 움직인다. `LFO Stereo Mode`가 Off일 때 쓰는 것으로 본다 [미검증] |
 | LFO 좌우 빠르기 차이 | `LFO Spin` | 0~1 (0~50 %, 처음 0 %) | 좌우 LFO가 서로 다른 빠르기로 돈다. `LFO Stereo Mode`가 On일 때 쓰는 것으로 본다 [미검증] |
 | 엔벨로프 켜기와 양 | `Env Enabled`, `Env Amount` | Off/On (처음 On), 0~1 (-1~1, 처음 0, raw 0.5가 0) | 입력의 크기로 효과를 움직인다. 양이 0이면 켜져 있어도 듣지 않는다. 음수면 거꾸로 움직인다. 장치 화면의 이름은 Env Fol이다 |
@@ -52,7 +52,7 @@
 - `Env Amount`와 `LFO Morph`는 raw 0.5가 0이다. `{"norm": 0}`은 음수 끝이다.
 - `Spread`는 골의 간격이다. 좌우 폭은 `LFO Phase`나 `LFO Spin`으로 만든다.
 
-Live 12.4.6까지의 이름(옛 이름 → 새 이름).
+Live 12.4.6까지의 이름(옛 이름 → 새 이름). 옛 이름이 거부되지 않고 비슷한 이름에 들어갈 수 있다. `Spin Enabled`를 쓰면 `Env Enabled`가 바뀐다 [미검증].
 
 - `Amount` → `LFO Amount`
 - `Mod Wave` → `LFO Wave`

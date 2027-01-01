@@ -31,7 +31,7 @@
 | 필터 켜기 | 없음 | - | 파라미터 목록에 필터 스위치가 없다. 매뉴얼에서도 찾지 못했다. 필터를 바꿔도 소리가 그대로면 장치 화면에 스위치가 있는지 사용자에게 묻는다 [미검증] |
 | 필터 종류 | `1 Filter Type`, `2 Filter Type`, `3 Filter Type`, `4 Filter Type`, `5 Filter Type`, `6 Filter Type`, `7 Filter Type`, `8 Filter Type` | LP 1, LP 2, BP 1, BP 2, HP 1, HP 2, Notch (처음 LP 1) | 저역 통과, 대역 통과, 고역 통과가 둘씩이고 Notch가 하나다. 1과 2의 차이는 매뉴얼에 없다. 2가 더 가파를 것으로 본다 [미검증] |
 | 필터 주파수 | `1 Filter Freq`, `2 Filter Freq`, `3 Filter Freq`, `4 Filter Freq`, `5 Filter Freq`, `6 Filter Freq`, `7 Filter Freq`, `8 Filter Freq` | 0~1 (30 Hz~18.5 kHz, 처음 18.5 kHz, raw 0.25가 149 Hz, 0.5가 745 Hz, 0.75가 3.71 kHz) | 필터가 걸리는 주파수 |
-| 필터 레저넌스 | `1 Filter Res`, `2 Filter Res`, `3 Filter Res`, `4 Filter Res`, `5 Filter Res`, `6 Filter Res`, `7 Filter Res`, `8 Filter Res` | 0~1 (표시 0.30~10.0, 처음 0.70, raw 0.5가 1.73) | 필터 주파수 근처를 키운다 |
+| 필터 레조넌스 | `1 Filter Res`, `2 Filter Res`, `3 Filter Res`, `4 Filter Res`, `5 Filter Res`, `6 Filter Res`, `7 Filter Res`, `8 Filter Res` | 0~1 (표시 0.30~10.0, 처음 0.70, raw 0.5가 1.73) | 필터 주파수 근처를 키운다 |
 | 벨로시티로 필터 바꾸기 | `1 Filter <- Vel`, `2 Filter <- Vel`, `3 Filter <- Vel`, `4 Filter <- Vel`, `5 Filter <- Vel`, `6 Filter <- Vel`, `7 Filter <- Vel`, `8 Filter <- Vel` | 0~1 (0~100 %, 처음 0 %) | 노트의 벨로시티가 필터 주파수를 움직이는 정도 |
 | 무작위로 필터 바꾸기 | `1 Filter <- Random`, `2 Filter <- Random`, `3 Filter <- Random`, `4 Filter <- Random`, `5 Filter <- Random`, `6 Filter <- Random`, `7 Filter <- Random`, `8 Filter <- Random` | 0~1 (0~100 %, 처음 0 %) | 칠 때마다 필터 주파수가 달라지는 정도 |
 | 엔벨로프 방식 | `1 Envelope Type`, `2 Envelope Type`, `3 Envelope Type`, `4 Envelope Type`, `5 Envelope Type`, `6 Envelope Type`, `7 Envelope Type`, `8 Envelope Type` | Trigger, Gate (처음 Trigger) | Trigger는 노트를 떼는 때와 상관없이 잦아든다. Gate는 노트를 뗄 때까지 기다렸다가 잦아든다 |

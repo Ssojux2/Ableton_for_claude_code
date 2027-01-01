@@ -72,5 +72,5 @@
 
 ## 한계
 - 컴프레서의 어택, 릴리스, 비율, 메이크업은 정해져 있다.
-- Force To Note와 저역 미터(Bass Meter)는 장치 화면에만 있다.
+- Force To Note와 Bass Meter는 장치 화면에만 있다.
 - `Boom Audition`을 켠 채로 두면 드럼이 거의 들리지 않는다. 쓴 뒤에 꺼졌는지 `get_device`로 확인한다.

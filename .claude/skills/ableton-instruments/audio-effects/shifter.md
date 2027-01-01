@@ -57,7 +57,7 @@
 - `Wide`는 좌우 폭을 정하는 양이 아니라 스위치다. `LFO Width`는 Random S&H에서만 쓴다.
 - Auto Shift는 단음의 음높이를 알아내 음계에 맞춘다. Shifter는 음높이를 알아내지 않는다. 보컬 보정은 Auto Shift로 한다.
 
-Live 12.4.6까지의 이름(옛 이름 → 새 이름). `LFO Stereo Mode`는 항목도 Off, On에서 Phase, Spin으로 바뀌었다.
+Live 12.4.6까지의 이름(옛 이름 → 새 이름). 옛 이름이 거부되지 않고 비슷한 이름에 들어갈 수 있다. `Lfo Rate Hz`를 쓰면 `LFO Amt Hz`가, `Lfo Spin`을 쓰면 `LFO Spin`이 바뀐다 [미검증]. `LFO Stereo Mode`는 항목도 Off, On에서 Phase, Spin으로 바뀌었다.
 
 - `Lfo Amount Hz` → `LFO Amt Hz`
 - `Lfo Amount St` → `LFO Amt St`

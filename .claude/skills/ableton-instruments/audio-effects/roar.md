@@ -83,7 +83,8 @@
 - `Blend`에는 `text`를 쓰지 않는다. `50 / 50`이 나눗셈으로 읽힌다. `{"norm": 0.5}`로 쓴다.
 - `FB Note`에도 `text`를 쓰지 않는다. `C2`가 숫자 2로 읽힌다. MIDI 노트 번호를 숫자로 쓴다.
 
-Live 12.4.6까지의 이름
+Live 12.4.6까지의 이름(옛 이름 → 새 이름).
+
 - `LFO 1 Rate Mode` → `LFO 1 Mode`
 - `LFO 1 Rate` → `LFO 1 Freq`
 - `LFO 1 Synced Rate` → `LFO 1 Synced`

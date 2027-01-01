@@ -70,7 +70,7 @@ def register(mcp: MCPServer) -> None:
         limit: Annotated[int, Field(ge=1, le=200)] = 20,
         live: bool = False,
     ) -> dict[str, Any]:
-        """Find loadable browser items (devices, presets .adv, racks/drum kits .adg, samples, plugins) by name; uses catalog/browser_index.json, falls back to a live search.
+        """Find loadable browser items (devices, presets .adv, racks/drum kits .adg, samples, plugins) by name; uses the browser index (your local one built by scripts/build_browser_index.py when it exists, else the bundled public one, which leaves out your User Library and plug-ins) and falls back to a live search.
         roots: instruments drums audio_effects midi_effects sounds max_for_live plugins user_library samples; kinds: device preset rack sample plugin m4l.
         Read-only. Pass an item's uri + root + path to load_browser_item."""
         return search(ctx, query, roots, kinds, limit, live)
@@ -86,5 +86,5 @@ def register(mcp: MCPServer) -> None:
     ) -> dict[str, Any]:
         """Load a browser item (from browser_search: uri, root, path as name_path) onto a track; device_index moves the loaded device there.
         The track is selected briefly and then restored. Loading an instrument onto a track that has one replaces it (replaced=true).
-        Returns loaded (device, with path; "$N.loaded.path" in batch; "guide" or "chain_guides" names the instrument guide to read with device_catalog), replaced, pending. The load is its own undo step, also inside batch."""
+        Returns loaded (device, with path; "$N.loaded.path" in batch; "guide" or "chain_guides" names the device guide to read with device_catalog), replaced, pending. The load is its own undo step, also inside batch."""
         return guides.attach(ctx, "load_browser_item", call(ctx, "load_browser_item", locals()))

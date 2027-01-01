@@ -117,8 +117,8 @@ def register(mcp: MCPServer) -> None:
         index: Annotated[int, Field(ge=-1)] = -1,
     ) -> dict[str, Any]:
         """Insert a built-in Live device by name onto a track (index, path, return/master) or a rack chain; index -1 = end.
-        Names as in device_catalog (presets/racks/plugins: browser_search + load_browser_item).
-        Returns the new device (same shape as get_device, with path; "guide" names the instrument guide to read with device_catalog). One request = one undo step; use `batch` to group."""
+        Names as in device_catalog (entries marked via="load_browser_item", presets, racks and plugins: load_browser_item).
+        Returns the new device (same shape as get_device, with path; "guide" names the device guide to read with device_catalog). One request = one undo step; use `batch` to group."""
         return guides.attach(ctx, "insert_device", call(ctx, "insert_device", locals()))
 
     @tool(mcp)
@@ -128,7 +128,7 @@ def register(mcp: MCPServer) -> None:
         names: Annotated[list[ParamKey] | None, Field(max_length=64)] = None,
         pads: bool = False,
     ) -> dict[str, Any]:
-        """Device detail: type, on, parent, params as [i, name, value, text], chains (racks), sample (Simpler); "guide" names the instrument guide to read with device_catalog ("chain_guides" for an Instrument Rack).
+        """Device detail: type, on, parent, params as [i, name, value, text], chains (racks), sample (Simpler); "guide" names the device guide to read with device_catalog ("chain_guides" for the devices in a rack's chains).
         names = parameters to expand with min/max/default/items and automation_state (0 none, 1 on, 2 overridden by a written value); pads=true lists drum pads that have chains.
         Read-only."""
         return guides.attach(ctx, "get_device", call(ctx, "get_device", locals()))
@@ -142,7 +142,7 @@ def register(mcp: MCPServer) -> None:
         name: str | None = None,
         re_enable: Annotated[list[ParamKey] | None, Field(min_length=1, max_length=64)] = None,
     ) -> dict[str, Any]:
-        """Set device parameters by name (fuzzy) and/or toggle the device: params {"Frequency": {"text": "1 kHz"}, "Dry/Wet": {"norm": 0.3}, "Filter Type": {"item": "Highpass"}, "Threshold": {"db": -18}, "Attack": 0.2}.
+        """Set device parameters by name (fuzzy) and/or toggle the device: params {"Frequency": {"text": "1 kHz"}, "Dry/Wet": {"norm": 0.3}, "Filter Type": {"item": "High-pass"}, "Threshold": {"db": -18}, "Attack": 0.2}.
         Plain numbers are raw min..max values; text/db/norm/item are converted by Live's display. Nothing is written if any key or value is invalid.
         Returns the written params re-read (value + text). One request = one undo step; use `batch` to group. re_enable=["Volume"] (alone: no params/on/name) writes nothing and turns those parameters' overridden automation back on; writing a value to a parameter that has Arrangement automation switches that automation off."""
         if re_enable is None:
@@ -223,6 +223,6 @@ def register(mcp: MCPServer) -> None:
         guide: str | None = None,
     ) -> dict[str, Any]:
         """Built-in device names and their parameters (name, min, max, default, items) from catalog/devices.json, without asking Live.
-        No args: all devices and the names of the instrument guides; query filters by name/class/type; device="auto filter" gives that device's parameters.
-        guide="<name>" returns the instrument guide (which parameter does what, look-alike names, recipes); read it before changing that instrument's parameters. Read-only. Use these names with insert_device and set_device."""
+        No args: all devices and the names of the device guides; query filters by name/class/type; device="auto filter" gives that device's parameters (and, for via="load_browser_item", the browser uri/root/name_path to load it with).
+        guide="<name>" returns the device guide (which parameter does what, look-alike names, recipes, limits); read it before changing that device's parameters. Read-only. Use these names with insert_device and set_device."""
         return device_catalog_result(query, device, guide)

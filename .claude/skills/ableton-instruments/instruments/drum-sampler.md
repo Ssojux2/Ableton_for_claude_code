@@ -25,7 +25,7 @@
 | 필터 켜기 | `Filter On` | Off/On (처음 On) | 필터를 켠다 |
 | 필터 종류 | `Filter Type` | Low-Pass 12dB, Low-Pass 24dB, High-Pass 24dB, Peak (처음 Low-Pass 24dB) | 저역 통과 둘, 고역 통과 하나, 한 대역을 키우거나 줄이는 Peak |
 | 필터 주파수 | `Filter Freq` | 0~1 (30 Hz~22 kHz, 처음 22 kHz, raw 0.25가 156 Hz, 0.5가 812 Hz, 0.75가 4.23 kHz) | 필터가 걸리는 주파수 |
-| 필터 레저넌스 | `Filter Res` | 0~1 (0~90 %, 처음 0 %) | 필터 주파수 근처를 키운다. Low-Pass와 High-Pass에서 쓴다 |
+| 필터 레조넌스 | `Filter Res` | 0~1 (0~90 %, 처음 0 %) | 필터 주파수 근처를 키운다. Low-Pass와 High-Pass에서 쓴다 |
 | Peak 필터의 게인 | `Filter Gain` | 0~1 (-12~12 dB, 처음 0 dB) | Peak에서 그 대역을 키우거나 줄이는 양. 다른 종류에서는 듣지 않는 것으로 본다 [미검증] |
 | 출력 음량과 팬 | `Volume`, `Pan` | 0~1 (-36~36 dB, 처음 -12 dB, raw 0.5가 0 dB), 0~1 (50L~50R, 처음 C) | 이 장치의 출력 크기와 좌우 위치 |
 | 벨로시티로 음량 바꾸기 | `Vel > Vol` | 0~1 (0~100 %, 처음 35 %) | 세게 칠수록 커지는 정도. 0 %면 모든 노트가 같은 크기다 |

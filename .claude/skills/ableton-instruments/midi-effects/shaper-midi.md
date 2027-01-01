@@ -42,7 +42,7 @@ MIDI 노트가 들어올 때마다 사용자가 그린 곡선을 돌려 고른 �
 - `Rate`가 둘이다. 이름으로 쓰면 인덱스 4(시간)에 들어간다. 이 장치는 처음부터 Sync라서 그 값은 듣지 않는다. 박자는 `"11"`을 키로 쓴다.
 - `Time Mode`의 항목 Time은 속도의 단위이고, 장치 화면의 Time은 `Echo Time`이다.
 - 오디오 이펙트 `Shaper`와 다르다. `Shaper`는 계속 돌거나 버튼으로 돌고, 이 장치는 노트마다 돈다. `Trigger Mode`, `Phase`, `Manual`은 여기에 없다.
-- `Velocity`는 % 로 정하는 양이다. Envelope MIDI의 `Velocity`는 켜고 끄는 스위치다.
+- `Velocity`는 %로 정하는 양이다. Envelope MIDI의 `Velocity`는 켜고 끄는 스위치다.
 - 이 장치로 움직이는 파라미터는 방식에 따라 다르다. Modulation이면 `set_device`로 그 파라미터의 기준값을 계속 바꿀 수 있다. Remote Control이면 손으로 바꿀 수 없다. `set_device`로 쓰면 어떻게 되는지는 확인하지 못했다 [미검증].
 
 ## 레시피
