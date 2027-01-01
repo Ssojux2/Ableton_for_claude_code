@@ -12,7 +12,7 @@ description: Ableton Live에서 코드·드럼·베이스·멜로디를 compose_
 3. 트랙·클립 생성과 작곡은 **batch 하나**로 보낸다. 순서는 `create_track` → `create_session_clip track="$N.path"` → `compose_* clip="$M.path"`이다. batch 하나가 undo 한 단계라서 Cmd+Z 한 번에 모두 돌아간다. 템포 변경은 별도 요청이라 undo가 따로 된다.
 4. `get_clip`(note_count) 또는 `get_notes`로 결과를 확인한다.
 5. 사용자가 결과를 미리 보고 싶어 하면 `commit=false`(기본)로 preview를 먼저 보여 준다.
-6. 곡 구조는 Session 클립을 만든 뒤 `arrange_sections`로 Arrangement에 깐다.
+6. 곡 구조는 Session 클립을 만든 뒤 `arrange_sections`로 Arrangement에 깐다. Session 클립을 실행한 적이 있으면 그 트랙은 Arrangement를 재생하지 않는다(결과의 `arrangement_overridden`). 듣기 전에 `set_session_state back_to_arrangement=true`를 부른다(`arrange-song` 5단계).
 7. 고칠 때는 `transform_notes`를 쓴다(조옮김, 퀀타이즈, 스윙, 휴먼라이즈, 벨로시티, 스케일 맞춤). 요청 하나가 undo 한 단계다.
 
 **악기:** compose 도구는 MIDI 노트만 만든다. 소리가 나려면 악기를 싣는다. 절차와 레시피는 `ableton-sound-design` 스킬에 있다.

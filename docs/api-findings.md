@@ -393,3 +393,59 @@
 `scripts/smoke_mcp.py --yes --midi`는 20 pass / 0 fail / 8 info였다(M5: `Claude MIDI`의 `CC 1`에 `re_enable`을 부르면 상태가 1이라 `called: false`).
 
 확인하지 못한 것: 트랙 출력으로 MIDI 메시지가 실제로 나가는지(`MIDI Monitor`나 하드웨어로 사용자가 본다), Bank와 Program의 전송 순서, 세트를 다시 열 때 저장값을 다시 보내는지.
+
+## Arrangement 넘기기 확인 (2027-01-01, `docs/design/arrange-handover.md`)
+
+아래 표는 고치기 전에 Live 12.4.17, bridge 0.3.0의 빈 세트에서 재현한 것이다.
+
+| 항목 | 확인한 것 |
+|---|---|
+| `Song.back_to_arranger` | Live의 Back to Arrangement 버튼이 켜져 있으면 true다. false를 쓰면 버튼을 누른 것이 된다. true를 쓰면 아무 일도 없다 |
+| 쓴 값이 읽히는 때 | false를 쓰고 같은 tick에 읽으면 true다. 다음 요청에서 false로 읽힌다 |
+| `fire_scene` 뒤 | 실행한 트랙은 멈춘 뒤에도 Arrangement를 재생하지 않는다. `playing_slot_index`가 0이다. 그 트랙의 `Track.back_to_arranger`가 true다. 다른 트랙의 빈 슬롯도 건드린다. 곡의 값도 true가 된다 |
+| `Song.back_to_arranger = false` 뒤 | `transport play position=0`에서 그 트랙의 `playing_slot_index`가 -1이다. 모든 트랙이 돌아온다 |
+| `Track.back_to_arranger = false` | 그 트랙만 돌아온다 |
+| `session.transport stop` | 같은 tick의 결과는 `is_playing: true`다 |
+| `View` | `Song.View`와 `Application.View`의 타입 이름이 모두 `View`다. 그래서 `live_app view`의 기본 요약이 비었고 `focus_view`가 거부됐다. 트랙과 Arrangement 클립의 `view`도 기본 요약이 비었다 |
+
+고친 MCP 서버를 bridge 0.3.0의 Live 12.4.17에 붙여 `smoke_mcp.py --yes`를 돌렸다(2027-01-01, coordinator가 실행). 26 pass / 0 fail / 19 info. H8을 더한 뒤 다시 돌렸다: 31 pass / 0 fail / 19 info. 다시 읽힌 bridge에서는 아직 돌리지 않았다.
+
+| 단계 | 옛 bridge(0.3.0) | 다시 읽힌 bridge |
+|---|---|---|
+| H0 | 옛 bridge로 감지했다. `methods`가 빈 목록이다 | 하지 않음 |
+| H1 | 통과. `arrange_sections`와 `transport`의 `arrangement_overridden`이 true이고 경고가 하나씩 있다. `playing_slot_index`는 0이다 | 하지 않음 |
+| H2 | 통과. 두 결과가 false이고 경고가 없다. `playing_slot_index`는 -1이다 | 하지 않음 |
+| H3 | a=1, b=1. `back_to_arrangement`는 undo 단계를 더하지 않는다. 부르기 전에 버튼은 켜져 있었다 | 뷰 쓰기는 하지 않음 |
+| H4 | 재생 중에 돌려놓으면 `arrangement_overridden`이 false, `playing_slot_index`가 -1이 된다. 재생은 이어진다(`is_playing` true, 1.60 → 2.21박) | 하지 않음 |
+| H5 | 통과. `lom_set`의 `value`가 false이고 `note`가 있다. 0을 주면 `is a bool` 오류다 | 하지 않음 |
+| H6 | 통과. `needs a newer ClaudeBridge` 오류가 나온다 | 하지 않음 |
+| H7 | 대상이 아님 | 하지 않음 |
+| H8 | 통과(둘째 실행). `get_automation`과 `clear_automation`(param, all)에 `note`가 붙는다. `set_automation`은 보내기 전에 거부되고, 앞뒤의 값(0.2)과 `automation_state`(0)가 같다 | 하지 않음 |
+| H9 | 통과. `stop`의 `is_playing`이 false다. 다시 읽은 `play`는 true다 | 하지 않음 |
+
+Arrangement 클립에 엔벨로프 도구를 쓸 때(2027-01-01, coordinator가 Live에서 실행. 12.4.17, bridge 0.3.0). Session 클립에 엔벨로프 둘(믹서 볼륨, Operator `Filter Freq`)을 쓰고 `arrange_sections`로 놓은 뒤 그 Arrangement 클립에 불렀다.
+
+- `set_automation`: Live의 `RuntimeError: Not a session clip or parameter belongs to another track.`가 그대로 나온다. 사용자가 본 오류의 다른 후보다.
+- `get_automation`: `exists: false`다. 자동화는 따라갔는데(A2, A3) 없다고 읽힌다.
+- `clear_automation`(`param`, `all`): `exists_after: false`다. 지운 것이 없는데 지운 것처럼 읽힌다.
+
+고친 뒤에는 `set_automation`을 쓰기 전에 거부하고, 나머지 둘의 결과에 `note`를 붙인다.
+
+코드를 읽고 찾은 것(Live에서 재지 않았다): bridge 0.3.0의 `set_envelope`는 `align_start`의 첫 값을 파라미터에 쓴 다음에 엔벨로프를 만든다. 그래서 Arrangement 클립에서 거부돼도 첫 값은 쓰였다. 값을 쓰면 Arrangement 자동화가 꺼진다(A4b). MCP 서버와 bridge가 쓰기 전에 거부하게 고쳤다. bridge 0.3.0에 붙으면 `batch` 안의 `set_automation`은 아직 막히지 않는다. H8이 앞뒤 값이 같은지 판정한다.
+
+설계 10절의 항목.
+
+| 번호 | 항목 | 결과 |
+|---|---|---|
+| 1 | 사용자가 본 오류가 재현한 것과 같은지 | 하지 않음. 사용자가 `produce.sh`에서 본다 |
+| 2 | `fire_clip`만으로 곡의 값이 true가 되는지 | 된다. H1과, coordinator가 BridgeClient로 따로 부른 확인에서 봤다 |
+| 3 | 재생 중에 돌려놓을 때의 동작 | Session 클립이 멈추고 재생은 이어진다(H4). 소리는 확인하지 않았다 |
+| 4 | 돌려놓기와 뷰 쓰기의 undo 단계 | 돌려놓기는 더하지 않는다(H3). 뷰 쓰기는 하지 않음 |
+| 5 | `focus_view`가 메인 화면을 바꾸는지 | 하지 않음(H6, 사용자의 눈) |
+| 6 | `is_view_visible`, `available_main_views`의 호출과 반환 | 하지 않음(H7) |
+| 7 | `Track.View`, `Clip.View`, `Device.View`의 멤버 | 하지 않음(H7) |
+| 8 | `play`, `continue`, `stop_all_clips`의 같은 tick 결과 | 하지 않음. H9는 다시 읽은 `play` 결과만 찍으므로 낡았는지는 알 수 없다 |
+| 9 | 새 인자가 허락을 묻지 않는지 | 하지 않음. 사용자가 본다 |
+| 10 | 그룹 트랙의 `Track.back_to_arranger` | 하지 않음 |
+| 11 | 옛 bridge의 `lom.get props=["focused_document_view"]` | 쓰지 않으므로 하지 않음 |
+| 12 | Claude Code가 설명을 자르는 길이 | 문서(`code.claude.com/docs/en/mcp`)에서 확인했다. v2.1.296부터 서버 `instructions`와 처음부터 실리는 도구의 설명은 4,096자, 도구 검색으로 싣는 설명은 16,384자다. 그 전에는 2,048자였다. 테스트는 설계대로 2,048자로 묶어 둔다 |

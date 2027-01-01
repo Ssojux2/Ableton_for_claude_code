@@ -56,7 +56,7 @@ docs/PLAN.md                        플러그인 항목과 "레포 구조" (plan
 | 설치 스킬 | 없음(`bash scripts/install.sh`) | `skills/setup` → `/ableton-cc:setup` |
 | 에이전트 | `.claude/agents/*` 3개 | `agents/session-auditor.md` 1개 → `ableton-cc:session-auditor` |
 | 삭제 확인 | `.claude/settings.json`의 `permissions.ask` | `hooks/hooks.json` |
-| 조작 규칙 | `CLAUDE.md` | MCP 서버의 `INSTRUCTIONS` 7줄과 스킬. `CLAUDE.md`는 플러그인에서 읽히지 않는다 |
+| 조작 규칙 | `CLAUDE.md` | MCP 서버의 `INSTRUCTIONS` 8줄과 스킬. `CLAUDE.md`는 플러그인에서 읽히지 않는다 |
 | 모델 설정 | `.claude/settings.json` | 없음. 사용자가 고른다 |
 
 루트의 `skills/`, `agents/`, `hooks/`는 프로젝트로 열 때 읽히지 않는다. 그래서 프로젝트 쪽 동작은 바뀌지 않는다.
@@ -446,7 +446,8 @@ PROJECT_SKILLS = {"ableton-compose", "ableton-mix", "ableton-sound-design", "arr
 - `assets/` 아래 파일(데모 영상, 후원 QR 이미지)은 문서다. 이 파일만 바뀌면 올리지 않는다. README의 데모 주소와 `DEMO_URL`을 바꾸는 것도 문서와 테스트의 변경이므로 올리지 않는다. 데모를 더한 커밋도 `0.2.0` 그대로다.
 - Phase 7a(2027-01-01)는 스킬 `ableton-instruments`와 악기 문서를 더하고 MCP 도구 결과에 `guide`를 붙인다. 실리는 것이 바뀌므로 `0.3.0`으로 올린다(`docs/design/phase-7.md` 0절 20번).
 - 로컬 설치는 `version`으로 고정되지 않는다. 받은 폴더에서 읽히므로 `git pull`이 곧 업데이트다(11절 확인 5번). GitHub 주소로 받은 설치는 `version`이 받는 판을 정한다. 버전을 올리지 않은 커밋은 그 사용자에게 전달되지 않는다(11절 확인 6번).
-- bridge 버전(`config.py`, 0.3.0)은 따로 간다.
+- Session → Arrangement 넘기기 수정(`docs/design/arrange-handover.md`)은 MCP 도구의 인자와 결과, 스킬, Remote Script를 바꾼다. 실리는 것이 바뀌지만 `0.3.0`이 아직 나가지 않았다. 같은 PR로 나가므로 `0.3.0`에 함께 나가고 버전은 더 올리지 않는다.
+- bridge 버전(`config.py`)은 따로 간다. 위 수정에서 0.3.1로 올렸다.
 
 ## 13. 구현 순서
 

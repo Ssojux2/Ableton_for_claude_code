@@ -31,6 +31,7 @@ description: 아이디어 한 줄("90 BPM 로파이 8마디", "하우스 루프"
 7. **정리:** `transport action=stop`.
    - 보고: 트랙 표(이름, 악기, 클립 길이, 볼륨)
    - undo 안내: "Cmd+Z 4번 = 킷 로드 1 + batch B 1 + batch A 1 + 템포 1". 킷 로드는 batch 안에서도 단계를 따로 만든다.
+   - `fire_scene`으로 들은 트랙은 Arrangement 대신 Session을 따른다(`arrangement_overridden`). Session 루프를 만드는 동안에는 그대로 둔다. Arrangement로 보낼 때 `arrange-song` 5단계가 돌려놓는다.
 
 ## 규칙
 

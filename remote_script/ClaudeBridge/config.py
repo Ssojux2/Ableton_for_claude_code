@@ -1,6 +1,6 @@
 import os
 
-BRIDGE_VERSION = "0.3.0"
+BRIDGE_VERSION = "0.3.1"
 
 HOST = "127.0.0.1"
 PORT = 9890

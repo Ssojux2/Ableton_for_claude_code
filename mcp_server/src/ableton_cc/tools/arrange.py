@@ -7,7 +7,7 @@ from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, ConfigDict, Field
 
-from ._common import ClipPath, forward, tool
+from ._common import ARRANGEMENT_OVERRIDDEN, ClipPath, arrangement_overridden, forward, tool
 
 MAX_BATCH_OPS = 64
 MAX_COPIES = 256
@@ -61,7 +61,7 @@ def register(mcp: MCPServer) -> None:
     ) -> dict[str, Any]:
         """Lay out song form in the Arrangement: for each section (name, bars, Session clip paths) copy the clips to fill its bars in order.
         start_bar from 0; beats_per_bar defaults to the set's signature; fill=false places each clip once.
-        Overlapping Arrangement clips are overwritten by Live; the whole call is one undo step (undo_steps > 1 only past 64 copies)."""
+        Overlapping Arrangement clips are overwritten by Live; the whole call is one undo step (undo_steps > 1 only past 64 copies). The result has arrangement_overridden: if true, launched Session clips keep some tracks from playing the Arrangement; call set_session_state back_to_arrangement=true before playing it."""
         if beats_per_bar is None:
             numerator, denominator = forward(ctx, "session.get")["signature"]
             beats_per_bar = numerator * 4.0 / denominator
@@ -97,5 +97,8 @@ def register(mcp: MCPServer) -> None:
                         or abs(float(placed.get("length", expected_length)) - expected_length) > 1e-3):
                     warnings.append(f"copy of {op['params']['clip']} at {expected_start}: Live placed it at "
                                     f"{placed.get('start_time')} with length {placed.get('length')}")
+        overridden = arrangement_overridden(ctx)
+        if overridden:
+            warnings.append(ARRANGEMENT_OVERRIDDEN)
         return {"beats_per_bar": beats_per_bar, "sections": summary, "ops": len(ops), "failed": failed,
-                "undo_steps": undo_steps, "warnings": warnings}
+                "undo_steps": undo_steps, "arrangement_overridden": overridden, "warnings": warnings}

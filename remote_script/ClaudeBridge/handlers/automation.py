@@ -19,6 +19,8 @@ MAX_STEPS = 2048
 LINEAR_GRID = 0.25
 VALUE_KEYS = ("value", "text", "db", "norm", "item")
 TRACK_HINT = " (the parameter must belong to the clip's track)"
+ARRANGEMENT_REFUSED = ("Arrangement clips cannot take envelopes (Live refuses). Write the envelope on a Session clip, "
+                       "then copy it with duplicate_clip_to_arrangement or arrange_sections. Nothing was changed.")
 
 
 def _resolve(song, params):
@@ -122,6 +124,9 @@ def _steps(points, end, mode, quantized):
 
 def set_envelope(song, params):
     clip, param, ref = _resolve(song, params)
+    # Live refuses only when the envelope is created, and align_start has written the parameter by then.
+    if clip.is_arrangement_clip:
+        raise invalid(ARRANGEMENT_REFUSED)
     mode = opt(params, "mode", "str", "steps")
     if mode not in ("steps", "linear"):
         raise invalid("mode must be steps or linear")

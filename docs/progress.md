@@ -360,3 +360,21 @@
 - Opus 5.6은 30일 데이터 보존이 필요하다. 보존이 없는 조직의 400은 전용 안내로 보여 준다.
 - 패널 테스트 134 pass. 실제 API 호출과 Live 패널 창에서는 확인하지 않았다.
 - `CLAUDE.md`, `.claude/settings.json`, `scripts/produce.sh`, `docs/PLAN.md`, `docs/panel-setup.md`의 모델 이름을 Opus 5.6, Sonnet 5.6, Fable 5.2로 바꿨다. 과거 설계 문서와 확인 기록의 모델 이름은 그때 값이라 그대로 두었다.
+
+## Session에서 Arrangement로 넘어가기 수정 (2027-01-01, 구현. 옛 bridge의 Live 확인까지)
+
+- 설계: `docs/design/arrange-handover.md`(fable-planner). 구현은 Opus 5.6.
+- MCP 서버:
+  - `set_session_state`에 `back_to_arrangement`와 `view`를 더했다. 둘은 다른 키와 함께 줄 수 없고 `batch`에 넣을 수 없다.
+  - `transport`의 `play`·`stop`·`continue`·`stop_all_clips`와 `lom_set`은 둘째 요청으로 다시 읽은 값을 돌려준다.
+  - 위치를 준 `transport play`와 `arrange_sections`의 결과에 `arrangement_overridden`이 있다. true면 경고가 붙는다.
+- Remote Script(0.3.1): `session.get`에 `arrangement_overridden`과 `view`, `session.overview`와 `tracks.get`에 `arrangement_overridden`을 더했다. `lom`은 이름이 같은 `View`를 구별한다. `lom.set`은 bool에 0과 1을 받는다.
+- 문구: `INSTRUCTIONS` 7번, 패널 `prompt.ts` 규칙 8, 스킬 다섯 개. 도구 수(56)와 허락 목록은 그대로다.
+- 버전: MCP 서버와 플러그인은 0.3.0 그대로다. 0.3.0이 아직 나가지 않았고 같은 PR로 나간다. bridge만 0.3.1이다.
+- 보완: Arrangement 클립의 `set_automation`은 MCP 서버와 bridge가 쓰기 전에 거부하고 할 일을 알려 준다. 전에는 거부되기 전에 파라미터 값이 바뀌었다. `batch` 안에서는 다시 읽힌 bridge만 막는다. `get_automation`과 `clear_automation`의 결과에는 `note`가 붙는다.
+- 확인: 오프라인 테스트. Live 12.4.17, bridge 0.3.0에서 `smoke_mcp.py --yes` 31 pass / 0 fail / 19 info(H8을 더하기 전 실행은 26 pass). 결과는 `docs/api-findings.md`의 "Arrangement 넘기기 확인".
+- 하지 않음:
+  - 새 세트를 열어 Remote Script를 다시 읽힌 뒤 H6, H7과 H1·H2·H3·H5의 새 bridge 쪽. `smoke_live.py`와 `smoke_sound.py`의 회귀 확인도 이때 한다.
+  - 사용자 확인: `scripts/produce.sh` 세션과 패널에서 `lom_*` 없이, 허락을 묻지 않고 Arrangement로 넘어가는지. 처음 보고한 오류가 다시 나는지. Session을 듣는 중에 모델이 먼저 묻는지.
+  - `CLAUDE.md`의 조작 규칙 11(설계 6.1절). 아직 넣지 않았다.
+- 위 확인이 끝나기 전에는 보고한 오류를 고쳤다고 보지 않는다.

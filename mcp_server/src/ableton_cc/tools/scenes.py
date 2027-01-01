@@ -47,5 +47,5 @@ def register(mcp: MCPServer) -> None:
     def fire_scene(ctx: Context, scene: SceneRef) -> dict[str, Any]:
         """Launch a scene (all its clip slots), quantized like a click in Live.
         scene = index or path.
-        Starts playback; returns whether the song is playing."""
+        Starts playback; returns whether the song is playing. Its tracks then follow Session, not the Arrangement, until set_session_state back_to_arrangement=true."""
         return call(ctx, "fire_scene", locals())

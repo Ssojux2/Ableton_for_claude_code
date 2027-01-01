@@ -14,7 +14,8 @@ def put(position):
 
 
 def state(time, tempo=120.0, is_playing=True):
-    return {"tempo": tempo, "is_playing": is_playing, "time": time, "loop": {"on": False, "start": 0.0, "length": 4.0}}
+    return {"tempo": tempo, "is_playing": is_playing, "time": time, "loop": {"on": False, "start": 0.0, "length": 4.0},
+            "arrangement_overridden": False, "view": "session"}
 
 
 def bridge(*reads):
@@ -39,7 +40,7 @@ def error_text(result) -> str:
     return " ".join(getattr(c, "text", "") for c in result.content)
 
 
-@pytest.mark.parametrize("action", ["play", "stop", "continue", "stop_all_clips", "undo", "redo", "tap_tempo"])
+@pytest.mark.parametrize("action", ["undo", "redo", "tap_tempo"])
 async def test_without_position_is_one_request(action, client, fake_bridge):
     fake_bridge.handler = lambda m, p: {**state(1.0), "changed": False}
     got = structured(await client.call_tool("transport", {"action": action}))
